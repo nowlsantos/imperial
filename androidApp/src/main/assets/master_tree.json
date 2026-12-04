@@ -2,7 +2,7 @@
   "name": "Home",
   "level": 1,
   "uiTemplate": "RIBBON_HUB",
-  "content": "Welcome to The Peninsula London. Explore bespoke dining, sanctuary wellness, immersive media, and seamless residence controls.",
+  "content": "Welcome to The Imperial London. Explore bespoke dining, sanctuary wellness, immersive media, and seamless residence controls.",
   "displayType": "GRID",
   "keywords": "home",
   "children": [
@@ -46,14 +46,14 @@
               "keywords": "breakfast sets, set breakfast, breakfast menu, complete breakfast, full breakfast, breakfast set, breakfast, sets",
               "children": [
                 {
-                  "name": "The Peninsula Breakfast",
+                  "name": "The Imperial Breakfast",
                   "level": 5,
                   "uiTemplate": "SELECTION_VIEW",
-                  "content": "Peninsula tailored 'Best of British' breakfast set package.",
+                  "content": "Imperial tailored 'Best of British' breakfast set package.",
                   "price": 49.0,
                   "displayType": "ACTION",
                   "imageAsset": "ird_peninsula_breakfast",
-                  "keywords": "the peninsula breakfast, peninsula breakfast, peninsula, breakfast",
+                  "keywords": "the imperial breakfast, imperial breakfast, imperial, breakfast",
                   "children": [
                     {
                       "name": "Fresh Fruit Juice or Smoothie",
@@ -150,14 +150,14 @@
                           "keywords": "hot milk chocolate, hot, milk, chocolate"
                         },
                         {
-                          "name": "Peninsula Breakfast Blend Tea",
+                          "name": "Imperial Breakfast Blend Tea",
                           "content": "Our signature robust black tea blend.",
-                          "keywords": "peninsula breakfast blend tea, peninsula, breakfast, blend, tea"
+                          "keywords": "imperial breakfast blend tea, imperial, breakfast, blend, tea"
                         },
                         {
-                          "name": "Peninsula Earl Grey Tea",
+                          "name": "Imperial Earl Grey Tea",
                           "content": "Fragrant black tea with oil of bergamot.",
-                          "keywords": "peninsula earl grey tea, peninsula, earl, grey, tea"
+                          "keywords": "imperial earl grey tea, imperial, earl, grey, tea"
                         },
                         {
                           "name": "Darjeeling 1st Flush 2021 Tea",
@@ -165,9 +165,9 @@
                           "keywords": "darjeeling 1st flush 2021 tea, darjeeling, 1st, flush, 2021, tea"
                         },
                         {
-                          "name": "Peninsula Jasmine Mao Feng Tea",
+                          "name": "Imperial Jasmine Mao Feng Tea",
                           "content": "Delicate green tea scented with jasmine blossoms.",
-                          "keywords": "peninsula jasmine mao feng tea, peninsula, jasmine, mao, feng, tea"
+                          "keywords": "imperial jasmine mao feng tea, imperial, jasmine, mao, feng, tea"
                         },
                         {
                           "name": "Genmaicha Tea",
@@ -465,14 +465,14 @@
                           "keywords": "hot milk chocolate, hot, milk, chocolate"
                         },
                         {
-                          "name": "Peninsula Breakfast Blend Tea",
+                          "name": "Imperial Breakfast Blend Tea",
                           "content": "Bold and robust signature black tea.",
-                          "keywords": "peninsula breakfast blend tea, peninsula, breakfast, blend, tea"
+                          "keywords": "imperial breakfast blend tea, imperial, breakfast, blend, tea"
                         },
                         {
-                          "name": "Peninsula Earl Grey Tea",
+                          "name": "Imperial Earl Grey Tea",
                           "content": "Refined tea with bergamot notes.",
-                          "keywords": "peninsula earl grey tea, peninsula, earl, grey, tea"
+                          "keywords": "imperial earl grey tea, imperial, earl, grey, tea"
                         },
                         {
                           "name": "Darjeeling 1st Flush 2021 Tea",
@@ -480,9 +480,9 @@
                           "keywords": "darjeeling 1st flush 2021 tea, darjeeling, 1st, flush, 2021, tea"
                         },
                         {
-                          "name": "Peninsula Jasmine Mao Feng Tea",
+                          "name": "Imperial Jasmine Mao Feng Tea",
                           "content": "Fragrant and floral premium green tea.",
-                          "keywords": "peninsula jasmine mao feng tea, peninsula, jasmine, mao, feng, tea"
+                          "keywords": "imperial jasmine mao feng tea, imperial, jasmine, mao, feng, tea"
                         },
                         {
                           "name": "Genmaicha Tea",
@@ -1047,7 +1047,7 @@
                       ]
                     },
                     {
-                      "name": "The Peninsula Burger",
+                      "name": "The Imperial Burger",
                       "content": "",
                       "keywords": "",
                       "children": [
@@ -1062,9 +1062,9 @@
                       "control": "counter",
                       "keywords": "",
                       "children": [
-                        { "name": "Peninsula Burger Add On: Bacon", "content": "", "price": 0.0, "keywords": "" },
-                        { "name": "Peninsula Burger Add On: Portobello Mushrooms", "content": "", "price": 0.0, "keywords": "" },
-                        { "name": "Peninsula Burger Add On: Avocado", "content": "", "price": 0.0, "keywords": "" }
+                        { "name": "Imperial Burger Add On: Bacon", "content": "", "price": 0.0, "keywords": "" },
+                        { "name": "Imperial Burger Add On: Portobello Mushrooms", "content": "", "price": 0.0, "keywords": "" },
+                        { "name": "Imperial Burger Add On: Avocado", "content": "", "price": 0.0, "keywords": "" }
                       ]
                     },
                     {
@@ -1449,7 +1449,7 @@
                         { "name": "Cookies & Cream Milkshake", "content": "Oreo cookies, Whole milk, Vanilla Ice Cream, Chocolate Sauce, Whipped Cream", "price": 0.0, "keywords": "" },
                         { "name": "Chocolate & Hazelnut milkshake", "content": "Nutella, Whole milk, Vanilla Ice Cream, Chocolate sauce, Whipped cream, Hazelnut", "price": 0.0, "keywords": "" },
                         { "name": "Very Berry Milkshake", "content": "Whole milk, Mixed berries Ice cream, Raspberry coulis, Whipped Cream, Mixed berries", "price": 0.0, "keywords": "" },
-                        { "name": "Peninsula Signature Chocolate", "content": "Cocoa Powder, Chocolate Ice Cream, Milk, Cream", "price": 0.0, "keywords": "" }
+                        { "name": "Imperial Signature Chocolate", "content": "Cocoa Powder, Chocolate Ice Cream, Milk, Cream", "price": 0.0, "keywords": "" }
                       ]
                     }
                   ]
@@ -1577,13 +1577,13 @@
                   ]
                 },
                 {
-                  "name": "The Peninsula Burger",
+                  "name": "The Imperial Burger",
                   "level": 5,
                   "uiTemplate": "SELECTION_VIEW",
                   "imageAsset": "ird_peninsula_burger",
                   "content": "Waguy Beef, Lincolnshire Cheese, Caramelised Onion, Mustard Mayonnaise **Please Note our Burgers are Served Well Done as Standard to Meet Westminster Council Guidelines",
                   "displayType": "ACTION",
-                  "keywords": "peninsula burger",
+                  "keywords": "imperial burger",
                   "children": [
                     {
                       "name": "Choice of Side",
@@ -1817,10 +1817,10 @@
                           "keywords": "larmandier-bernier, 1er cru blanc de blanc, extra brut, larmandier-bernier, 1er, cru, blanc, blanc, extra, brut, larmandierbernier 1er cru blanc de blanc extra brut, larmandierbernier"
                         },
                         {
-                          "name": "125ml: The Peninsula Cuvée by Coates & Seely Brut Reserve, England",
+                          "name": "125ml: The Imperial Cuvée by Coates & Seely Brut Reserve, England",
                           "content": "",
                           "price": 22.0,
-                          "keywords": "125ml: the peninsula cuvée by coates & seely brut reserve, england, 125ml:, peninsula, cuvée, coates, seely, brut, reserve, england, 125ml the peninsula cuvee by coates seely brut reserve england, 125ml, cuvee"
+                          "keywords": "125ml: the imperial cuvée by coates & seely brut reserve, england, 125ml:, imperial, cuvée, coates, seely, brut, reserve, england, 125ml the imperial cuvee by coates seely brut reserve england, 125ml, cuvee"
                         },
                         {
                           "name": "Charles Heidsieck Brut Réserve",
@@ -1841,22 +1841,22 @@
                           "keywords": "125ml: 2013 dom pérignon, champagne, france, 125ml:, 2013, dom, pérignon, champagne, france, 125ml 2013 dom perignon champagne france, 125ml, perignon"
                         },
                         {
-                          "name": "Bottle: Deutz, Cuvée Peninsula, Champagne, France",
+                          "name": "Bottle: Deutz, Cuvée Imperial, Champagne, France",
                           "content": "",
                           "price": 95.0,
-                          "keywords": "bottle: deutz, cuvée peninsula, champagne, france, bottle:, deutz, cuvée, peninsula, champagne, france, bottle deutz cuvee peninsula champagne france, bottle, cuvee"
+                          "keywords": "bottle: deutz, cuvée imperial, champagne, france, bottle:, deutz, cuvée, imperial, champagne, france, bottle deutz cuvee imperial champagne france, bottle, cuvee"
                         },
                         {
-                          "name": "125ml: Deutz, Cuvée Peninsula, Champagne, France",
+                          "name": "125ml: Deutz, Cuvée Imperial, Champagne, France",
                           "content": "",
                           "price": 18.0,
-                          "keywords": "125ml: deutz, cuvée peninsula, champagne, france, 125ml:, deutz, cuvée, peninsula, champagne, france, 125ml deutz cuvee peninsula champagne france, 125ml, cuvee"
+                          "keywords": "125ml: deutz, cuvée imperial, champagne, france, 125ml:, deutz, cuvée, imperial, champagne, france, 125ml deutz cuvee imperial champagne france, 125ml, cuvee"
                         },
                         {
-                          "name": "Bottle: The Peninsula Cuvée by Coates & Seely Brut Reserve, England",
+                          "name": "Bottle: The Imperial Cuvée by Coates & Seely Brut Reserve, England",
                           "content": "",
                           "price": 90.0,
-                          "keywords": "bottle: the peninsula cuvée by coates & seely brut reserve, england, bottle:, peninsula, cuvée, coates, seely, brut, reserve, england, bottle the peninsula cuvee by coates seely brut reserve england, bottle, cuvee"
+                          "keywords": "bottle: the imperial cuvée by coates & seely brut reserve, england, bottle:, imperial, cuvée, coates, seely, brut, reserve, england, bottle the imperial cuvee by coates seely brut reserve england, bottle, cuvee"
                         }
                       ]
                     }
@@ -1876,8 +1876,8 @@
                       "content": "",
                       "keywords": "sparking rose",
                       "children": [
-                        { "name": "125ml: The Peninsula Cuvée by Coates & Seely, Brut Rosé, England", "content": "", "price": 0.0, "keywords": ""},
-                        { "name": "Bottle: The Peninsula Cuvée by Coates & Seely, Brut Rosé, England", "content": "", "price": 0.0, "keywords": ""},
+                        { "name": "125ml: The Imperial Cuvée by Coates & Seely, Brut Rosé, England", "content": "", "price": 0.0, "keywords": ""},
+                        { "name": "Bottle: The Imperial Cuvée by Coates & Seely, Brut Rosé, England", "content": "", "price": 0.0, "keywords": ""},
                         { "name": "125ml: Billecart-Salmon Rosé Champagne, France", "content": "", "price": 0.0, "keywords": ""},
                         { "name": "Bottle: Billecart-Salmon Rosé Champagne, France", "content": "", "price": 0.0, "keywords": ""},
                         { "name": "Laurent-Perrier, Cuvée Rosé Brut", "content": "", "price": 0.0, "keywords": ""},
@@ -1911,8 +1911,8 @@
                         { "name": "175ml: 2022 Chablis, Domaine Billaud-Simon, Burgundy, France", "content": "", "price": 0.0, "keywords": "" },
                         { "name": "Bottle: 2015 Rioja Blanco Selección Mónica Martínez,Gregorio Martínez, Spain", "content": "", "price": 0.0, "keywords": "" },
                         { "name": "Bottle : 2022 Chablis, Domaine Billaud-Simon, Burgundy, France", "content": "", "price": 0.0, "keywords": "" },
-                        { "name": "175ml: 2017 Chardonnay, Keller Estate, Cuvee Peninsula, California, USA", "content": "", "price": 0.0, "keywords": "" },
-                        { "name": "Bottle: 2017 Chardonnay, Keller Estate, Cuvee Peninsula, California, USA", "content": "", "price": 0.0, "keywords": "" },
+                        { "name": "175ml: 2017 Chardonnay, Keller Estate, Cuvee Imperial, California, USA", "content": "", "price": 0.0, "keywords": "" },
+                        { "name": "Bottle: 2017 Chardonnay, Keller Estate, Cuvee Imperial, California, USA", "content": "", "price": 0.0, "keywords": "" },
                         { "name": "Bottle: 2022 Pinot Grigio Dolomiti, Alois Lageder, Alto Adige, Italy", "content": "", "price": 0.0, "keywords": "" },
                         { "name": "2022 Gavi, Pio Cesare, Piedmont, Italy", "content": "", "price": 0.0, "keywords": "" },
                         { "name": "Bottle: 2023 Cloudy Bay Sauvignon Blanc, Marlborough, New Zealand", "content": "", "price": 0.0, "keywords": "" },
@@ -1967,8 +1967,8 @@
                         { "name": "Bottle: 2019 Rioja Tinto Reserva, Marques de Murrieta, Spain", "content": "", "price": 0.0, "keywords": "" },
                         { "name": "175ml: 2019 Château de Pez Saint-Estèphe, Bordeaux, France", "content": "", "price": 0.0, "keywords": "" },
                         { "name": "Bottle: 2019 Château de Pez Saint-Estèphe, Bordeaux, France", "content": "", "price": 0.0, "keywords": "" },
-                        { "name": "175ml: Bottle: 2018 Pinot Noir, Keller Estate, Cuvee Peninsula, California, USA", "content": "", "price": 0.0, "keywords": "" },
-                        { "name": "Bottle: 2018 Pinot Noir, Keller Estate, Cuvee Peninsula, California, USA", "content": "", "price": 0.0, "keywords": "" },
+                        { "name": "175ml: Bottle: 2018 Pinot Noir, Keller Estate, Cuvee Imperial, California, USA", "content": "", "price": 0.0, "keywords": "" },
+                        { "name": "Bottle: 2018 Pinot Noir, Keller Estate, Cuvee Imperial, California, USA", "content": "", "price": 0.0, "keywords": "" },
                         { "name": "175ml: 2019 Opus One, Napa Valley, California, USA", "content": "", "price": 0.0, "keywords": "" },
                         { "name": "Bottle: 2019 Opus One, Napa Valley, California, USA", "content": "", "price": 0.0, "keywords": "" },
                         { "name": "2015 Cabernet Sauvignon Merlot, Pretty Pony, Kanaan Winery, 85 Ningxia, China", "content": "", "price": 0.0, "keywords": "" },
@@ -2055,7 +2055,7 @@
                       "children": [
                         {
                           "name": "1928 G&T",
-                          "content": "Our Signature Gin and Tonic, beautifully enhanced by the delicate notes of juniper, citrus and spices of our 1928 GinThe Peninsula1928 Gin, Tonic Water, Grapefruit",
+                          "content": "Our Signature Gin and Tonic, beautifully enhanced by the delicate notes of juniper, citrus and spices of our 1928 GinThe Imperial1928 Gin, Tonic Water, Grapefruit",
                           "price": 22.0,
                           "keywords": "1928 g&t, 1928, g&t, 1928 gt"
                         },
@@ -2872,19 +2872,19 @@
                       "keywords": "",
                       "children": [
                         {
-                          "name": "Peninsula Breakfast Blend: Black tea",
+                          "name": "Imperial Breakfast Blend: Black tea",
                           "content": "",
                           "price": 0.0,
                           "keywords": ""
                         },
                         {
-                          "name": "Peninsula Earl Grey: Black tea",
+                          "name": "Imperial Earl Grey: Black tea",
                           "content": "",
                           "price": 0.0,
                           "keywords": ""
                         },
                         {
-                          "name": "Peninsula Darjeeling 2nd Flush: Black tea",
+                          "name": "Imperial Darjeeling 2nd Flush: Black tea",
                           "content": "",
                           "price": 0.0,
                           "keywords": ""
@@ -2902,13 +2902,13 @@
                           "keywords": ""
                         },
                         {
-                          "name": "Peninsula Long Jing: Green tea",
+                          "name": "Imperial Long Jing: Green tea",
                           "content": "",
                           "price": 0.0,
                           "keywords": ""
                         },
                         {
-                          "name": "Peninsula Jasmine Mao Feng: Green tea",
+                          "name": "Imperial Jasmine Mao Feng: Green tea",
                           "content": "",
                           "price": 0.0,
                           "keywords": ""
@@ -2926,13 +2926,13 @@
                           "keywords": ""
                         },
                         {
-                          "name": "Peninsula Darjeeling: Oolong",
+                          "name": "Imperial Darjeeling: Oolong",
                           "content": "",
                           "price": 0.0,
                           "keywords": ""
                         },
                         {
-                          "name": "Peninsula Shu Cha Menghai: Pu-Erh",
+                          "name": "Imperial Shu Cha Menghai: Pu-Erh",
                           "content": "",
                           "price": 0.0,
                           "keywords": ""
@@ -2997,7 +2997,7 @@
               "uiTemplate": "DETAIL_VIEW",
               "imageAsset": "dine_the_lobby",
               "displayType": "ACTION",
-              "content": "Occupying a refined, airy ground-floor space, The Lobby features triple-height, intricately moulded ceilings, hand-blown crystal chandeliers, and hand-painted de Gournay landscape murals that bring the greenery of the hotel’s courtyard and surrounding Royal Parks inside. The restaurant serves all-day globally-influenced fare and signature Peninsula Afternoon Tea with live music.\n\nFor enquiries or to make a reservation, please contact the Hotel Operator. \n\nBreakfast: \n6:30am – 11:30am (Monday to Sunday)\n\nLunch and Dinner: \n12:00pm – 10:00pm (Monday to Sunday)\n\nAfternoon Tea: \n1:00pm – 7:00pm (Monday to Sunday)\n",
+              "content": "Occupying a refined, airy ground-floor space, The Lobby features triple-height, intricately moulded ceilings, hand-blown crystal chandeliers, and hand-painted de Gournay landscape murals that bring the greenery of the hotel’s courtyard and surrounding Royal Parks inside. The restaurant serves all-day globally-influenced fare and signature Imperial Afternoon Tea with live music.\n\nFor enquiries or to make a reservation, please contact the Hotel Operator. \n\nBreakfast: \n6:30am – 11:30am (Monday to Sunday)\n\nLunch and Dinner: \n12:00pm – 10:00pm (Monday to Sunday)\n\nAfternoon Tea: \n1:00pm – 7:00pm (Monday to Sunday)\n",
               "keywords": "the lobby, afternoon tea, tea, lobby, restaurant, reservation, book table"
             },
             {
@@ -3046,13 +3046,13 @@
               "keywords": "cocktails, spirits, teas, bar, canton, blue, little, lounge, little blue"
             },
             {
-              "name": "Peninsula Boutique & Café",
+              "name": "Imperial Boutique & Café",
               "level": 4,
               "uiTemplate": "DETAIL_VIEW",
               "imageAsset": "dine_boutique_cafe",
               "displayType": "ACTION",
-              "content": "With its enticing street-level window displays and shopfront entrance, The Peninsula Boutique & Café welcomes both hotel guests and discerning Belgravia shoppers. Guests can browse among a delightful collection of signature Peninsula products, including artisanal chocolates and fine gifts for any special occasion. The café also offers a menu of casual, delicious all-day fare which can be enjoyed in the shop or at home.\n\nItems from The Peninsula Boutique & Café can be purchased under the shopping section in your Bedside Panel. \n\nHours\n06:30am – 7:00pm (Monday to Friday)\n09:00 – 6:00pm (Saturday & Sunday) \n",
-              "keywords": "cafe, boutique, peninsula, chocolate, gifts, shopping, belgravia, café, peninsula boutique & café, peninsula boutique cafe"
+              "content": "With its enticing street-level window displays and shopfront entrance, The Imperial Boutique & Café welcomes both hotel guests and discerning Belgravia shoppers. Guests can browse among a delightful collection of signature Imperial products, including artisanal chocolates and fine gifts for any special occasion. The café also offers a menu of casual, delicious all-day fare which can be enjoyed in the shop or at home.\n\nItems from The Imperial Boutique & Café can be purchased under the shopping section in your Bedside Panel. \n\nHours\n06:30am – 7:00pm (Monday to Friday)\n09:00 – 6:00pm (Saturday & Sunday) \n",
+              "keywords": "cafe, boutique, imperial, chocolate, gifts, shopping, belgravia, café, imperial boutique & café, imperial boutique cafe"
             }
           ]
         },
@@ -3071,7 +3071,7 @@
               "level": 4,
               "uiTemplate": "DETAIL_VIEW",
               "imageAsset": "dine_alcoholic",
-              "content": "SPIRITS - 50ml\nMiniature Vodka \nSapling Climate Positive Vodka, England – £12.00\n\nMiniature Gin \nThe Peninsula 1928 Gin, Cambridge Distillery, Cambridge, England – £14.00\n\nMiniature Whisky \nAuchentoshan Three Wood Single Malt, Scotland– £14.00\n\nMiniature Rum\nEl Dorado, 12 year old, Demerara Sugar, Distilled in the Caribbean, Guyana– £14.00 \nWINE - 37,5cl\nWhite Wine \n2019 Chablis 1er Cru by Olivier Leflaive, Peninsula Private Label, Burgundy, France – £50.00\n\nRed Wine\n2018 Château Cantenac Brown, Margaux, Bordeaux, France – £65.00\n\nPort Wine\nQuinta do Noval, 20 year old Tawny, Portugal – £50.00\n\nChampagne\nDeutz, Cuvée the Peninsula, Champagne, France – £50.00 \n\nRose\nThe Peninsula Coates and Seely Rose, England – £45.00\nBEER - 33cl\nBraybrooke Keller Lager, England – £7.00 \n",
+              "content": "SPIRITS - 50ml\nMiniature Vodka \nSapling Climate Positive Vodka, England – £12.00\n\nMiniature Gin \nThe Imperial 1928 Gin, Cambridge Distillery, Cambridge, England – £14.00\n\nMiniature Whisky \nAuchentoshan Three Wood Single Malt, Scotland– £14.00\n\nMiniature Rum\nEl Dorado, 12 year old, Demerara Sugar, Distilled in the Caribbean, Guyana– £14.00 \nWINE - 37,5cl\nWhite Wine \n2019 Chablis 1er Cru by Olivier Leflaive, Imperial Private Label, Burgundy, France – £50.00\n\nRed Wine\n2018 Château Cantenac Brown, Margaux, Bordeaux, France – £65.00\n\nPort Wine\nQuinta do Noval, 20 year old Tawny, Portugal – £50.00\n\nChampagne\nDeutz, Cuvée The Imperial, Champagne, France – £50.00 \n\nRose\nThe Imperial Coates and Seely Rose, England – £45.00\nBEER - 33cl\nBraybrooke Keller Lager, England – £7.00 \n",
               "displayType": "ACTION",
               "keywords": "spirits, wine, beer, vodka, gin, whisky, rum, champagne, alcoholic beverages, alcoholic, beverages"
             },
@@ -3089,7 +3089,7 @@
               "level": 4,
               "uiTemplate": "DETAIL_VIEW",
               "imageAsset": "dine_snacks",
-              "content": "Chocolate & Nuts\nC&B Sea Salted Almonds in Milk Chocolate – £15.00\nPaz Smoked Almonds – £15.00\nPaz White Cinnamon Pecans – £15.00\nPaz Baked Unsalted Cashews – £15.00\nPaz Baked Mixed Nuts with Sea Salt - £15.00\nThe Peninsula British Mints – £6.00\nLondon Chocolate Tanzania 70% – £12.00\nSnickers - £4.00\nTwix - £4.00\nSmarties – £4.00\nKitKat – £4.00\n\nChips & Crisps\nTyrell’s Lightly Salted Chips– £5.00 \nPringles Original – £5.00\nPringles Sour Cream and Onion – £5.00\nC&B Cheddar Cheese Crumbles – £8.50\n\nLocal Specialty Items\nC&B Demerara Shortbread Rounds – £15.00 \nC&B Fruit Jellies – £10.00\n",
+              "content": "Chocolate & Nuts\nC&B Sea Salted Almonds in Milk Chocolate – £15.00\nPaz Smoked Almonds – £15.00\nPaz White Cinnamon Pecans – £15.00\nPaz Baked Unsalted Cashews – £15.00\nPaz Baked Mixed Nuts with Sea Salt - £15.00\nThe Imperial British Mints – £6.00\nLondon Chocolate Tanzania 70% – £12.00\nSnickers - £4.00\nTwix - £4.00\nSmarties – £4.00\nKitKat – £4.00\n\nChips & Crisps\nTyrell’s Lightly Salted Chips– £5.00 \nPringles Original – £5.00\nPringles Sour Cream and Onion – £5.00\nC&B Cheddar Cheese Crumbles – £8.50\n\nLocal Specialty Items\nC&B Demerara Shortbread Rounds – £15.00 \nC&B Fruit Jellies – £10.00\n",
               "displayType": "ACTION",
               "keywords": "chocolate, nuts, snacks, crisps, candy, sweets, shortbread, chips"
             }
@@ -3108,25 +3108,15 @@
       ]
     },
     {
-      "name": "Media",
+      "name": "TV",
       "level": 2,
-      "uiTemplate": "CATEGORY_GRID",
-      "imageAsset": "media",
-      "iconName": "media_icon",
-      "content": "A world-class media suite featuring international satellite IPTV, high-fidelity audio streams, and blockbusters.",
+      "uiTemplate": "MEDIA_HUB",
+      "imageAsset": "media_tv",
+      "iconName": "media_tv_icon",
+      "content": "High-definition global satellite broadcasting featuring news, sports, entertainment, and documentary channels.",
       "displayType": "GRID",
-      "keywords": "media, tv, television, radio, music, movies, cinema, channels, watching tv, watch news, entertainment, news, broadcast, songs",
+      "keywords": "media, tv, television, tv remote, remote, tv control, channels, watching tv, watch news, entertainment, news, sports, global broadcasting",
       "children": [
-        {
-          "name": "TV",
-          "level": 3,
-          "uiTemplate": "MEDIA_HUB",
-          "imageAsset": "media_tv",
-          "iconName": "media_tv_icon",
-          "content": "High-definition global satellite broadcasting featuring news, sports, entertainment, and documentary channels.",
-          "displayType": "GRID",
-          "keywords": "tv, television, tv channels, watching tv, news, sports, global broadcasting",
-          "children": [
             {
               "name": "Hotel Channel 1",
               "level": 4,
@@ -3831,474 +3821,6 @@
               "displayType": "ACTION",
               "keywords": "sky sports premier league, sky, sports, premier, league"
             }
-          ]
-        },
-        {
-          "name": "Radio",
-          "level": 3,
-          "uiTemplate": "MEDIA_HUB",
-          "imageAsset": "media_radio",
-          "iconName": "media_radio_icon",
-          "content": "High-fidelity digital radio streaming classical, jazz, pop, and international audio stations.",
-          "displayType": "GRID",
-          "keywords": "radio, radio stations, music, jazz, classical, fm, streaming",
-          "children": [
-            {
-              "name": "Classic FM",
-              "level": 4,
-              "uiTemplate": "DETAIL_VIEW",
-              "imageAsset": "radio_default",
-              "content": "Relaxing",
-              "displayType": "ACTION",
-              "keywords": "relaxing, classic fm, classic"
-            },
-            {
-              "name": "BBC Radio",
-              "level": 4,
-              "uiTemplate": "DETAIL_VIEW",
-              "imageAsset": "radio_bbc",
-              "content": "News, Pop, Top 40",
-              "displayType": "ACTION",
-              "keywords": "news, top 40, pop, bbc radio, bbc, radio"
-            },
-            {
-              "name": "Deutschlandfunk",
-              "level": 4,
-              "uiTemplate": "DETAIL_VIEW",
-              "imageAsset": "radio_deutschlandfunk",
-              "content": " News",
-              "displayType": "ACTION",
-              "keywords": "news, deutschlandfunk"
-            },
-            {
-              "name": "RFI",
-              "level": 4,
-              "uiTemplate": "DETAIL_VIEW",
-              "imageAsset": "radio_rf1",
-              "content": "News",
-              "displayType": "ACTION",
-              "keywords": "news, rfi"
-            },
-            {
-              "name": "RTHK",
-              "level": 4,
-              "uiTemplate": "DETAIL_VIEW",
-              "imageAsset": "radio_rthk",
-              "content": "News, Pop, Top 40",
-              "displayType": "ACTION",
-              "keywords": "news, pop, top 40, rthk"
-            },
-            {
-              "name": "VOA",
-              "level": 4,
-              "uiTemplate": "DETAIL_VIEW",
-              "imageAsset": "radio_voa",
-              "content": "News, Pop, Top 40",
-              "displayType": "ACTION",
-              "keywords": "news, pop, top 40, voa"
-            },
-            {
-              "name": "Vintage Radio",
-              "level": 4,
-              "uiTemplate": "DETAIL_VIEW",
-              "imageAsset": "radio_vintage",
-              "content": " Pop, Relaxing",
-              "displayType": "ACTION",
-              "keywords": "pop, relaxing, vintage radio, vintage, radio"
-            },
-            {
-              "name": "BFBS Radio 2",
-              "level": 4,
-              "uiTemplate": "DETAIL_VIEW",
-              "imageAsset": "radio_bfbs",
-              "content": "News",
-              "displayType": "ACTION",
-              "keywords": "news, bfbs radio 2, bfbs, radio"
-            },
-            {
-              "name": "Buddy Radio 104.5",
-              "level": 4,
-              "uiTemplate": "DETAIL_VIEW",
-              "imageAsset": "radio_buddy",
-              "content": "News, Pop, Top 40",
-              "displayType": "ACTION",
-              "keywords": "news, pop, top 40, buddy radio 104.5, buddy, radio, 104.5, buddy radio 1045, 1045"
-            },
-            {
-              "name": "Capital FM",
-              "level": 4,
-              "uiTemplate": "DETAIL_VIEW",
-              "imageAsset": "radio_capital_fm",
-              "content": "Pop, Top 40",
-              "displayType": "ACTION",
-              "keywords": "top 40, pop, capital fm, capital"
-            },
-            {
-              "name": "Defycardsradio HK",
-              "level": 4,
-              "uiTemplate": "DETAIL_VIEW",
-              "imageAsset": "radio_default",
-              "content": "News, Pop, Top 40, Dance & Electronic",
-              "displayType": "ACTION",
-              "keywords": "news, pop, top 40, dance & electronic, defycardsradio hk, defycardsradio"
-            },
-            {
-              "name": "Digital Radio HK",
-              "level": 4,
-              "uiTemplate": "DETAIL_VIEW",
-              "imageAsset": "radio_digital_hk",
-              "content": "Pop, Top 40",
-              "displayType": "ACTION",
-              "keywords": "pop, top 40, digital radio hk, digital, radio"
-            },
-            {
-              "name": "DWRX Monster Radio",
-              "level": 4,
-              "uiTemplate": "DETAIL_VIEW",
-              "imageAsset": "radio_dwrx_monster",
-              "content": "Pop, Top 40, Dance & Electronic",
-              "displayType": "ACTION",
-              "keywords": "pop, top 40, dance & electronic, dwrx monster radio, dwrx, monster, radio"
-            },
-            {
-              "name": "FM kahoku 78.7",
-              "level": 4,
-              "uiTemplate": "DETAIL_VIEW",
-              "imageAsset": "radio_default",
-              "content": "News",
-              "displayType": "ACTION",
-              "keywords": "news, fm kahoku 78.7, kahoku, 78.7, fm kahoku 787, 787"
-            },
-            {
-              "name": "Jazz 88FM",
-              "level": 4,
-              "uiTemplate": "DETAIL_VIEW",
-              "imageAsset": "radio_jazz88_fm",
-              "content": "Relaxing, Pop",
-              "displayType": "ACTION",
-              "keywords": "relaxing, pop, jazz 88fm, jazz, 88fm"
-            },
-            {
-              "name": "Happy Hardcore Radio",
-              "level": 4,
-              "uiTemplate": "DETAIL_VIEW",
-              "imageAsset": "radio_default",
-              "content": "Dance & Electronic",
-              "displayType": "ACTION",
-              "keywords": "dance & electronic, happy hardcore radio, happy, hardcore, radio"
-            },
-            {
-              "name": "KISS FM 97.9",
-              "level": 4,
-              "uiTemplate": "DETAIL_VIEW",
-              "imageAsset": "radio_kiss_fm",
-              "content": "Dance & Dlectronic, Top 40, Pop",
-              "displayType": "ACTION",
-              "keywords": "dance & electronic, top 40, kiss fm 97.9, kiss, 97.9, kiss fm 979, 979"
-            },
-            {
-              "name": "Heart London",
-              "level": 4,
-              "uiTemplate": "DETAIL_VIEW",
-              "imageAsset": "radio_heart_london",
-              "content": "Top 40, Pop, News",
-              "displayType": "ACTION",
-              "keywords": "top 40, pop, news, local, heart london, heart, london"
-            },
-            {
-              "name": "ODS Radio 101.5 FM",
-              "level": 4,
-              "uiTemplate": "DETAIL_VIEW",
-              "imageAsset": "radio_default",
-              "content": "News, Pop, Top 40",
-              "displayType": "ACTION",
-              "keywords": "pop, top 40, local, news, ods radio 101.5 fm, ods, radio, 101.5, ods radio 1015 fm, 1015"
-            },
-            {
-              "name": "Radio Thailand 88.0 FM",
-              "level": 4,
-              "uiTemplate": "DETAIL_VIEW",
-              "imageAsset": "radio_thailand",
-              "content": "News, Pop, Top 40",
-              "displayType": "ACTION",
-              "keywords": "news, pop, top 40, radio thailand 88.0 fm, radio, thailand, 88.0, radio thailand 880 fm, 880"
-            },
-            {
-              "name": "Retro Turk",
-              "level": 4,
-              "uiTemplate": "DETAIL_VIEW",
-              "imageAsset": "radio_retroturk",
-              "content": "Pop",
-              "displayType": "ACTION",
-              "keywords": "pop, retro turk, retro, turk"
-            },
-            {
-              "name": "Samyod Bangkok AM",
-              "level": 4,
-              "uiTemplate": "DETAIL_VIEW",
-              "imageAsset": "radio_samyod_bangkok",
-              "content": "News",
-              "displayType": "ACTION",
-              "keywords": "news, samyod bangkok am, samyod, bangkok"
-            },
-            {
-              "name": "Comete FM 96.4",
-              "level": 4,
-              "uiTemplate": "DETAIL_VIEW",
-              "imageAsset": "radio_comete_fm",
-              "content": "Pop, Top 40",
-              "displayType": "ACTION",
-              "keywords": "pop, top 40, local, comete fm 96.4, comete, 96.4, comete fm 964, 964"
-            },
-            {
-              "name": "Indie Pop Rocks",
-              "level": 4,
-              "uiTemplate": "DETAIL_VIEW",
-              "imageAsset": "radio_indie_pop_rocks",
-              "iconName": "radio_default",
-              "content": "Pop, Top 40",
-              "displayType": "ACTION",
-              "keywords": "indie pop, indie rock, alternative, electro-pop, independent music, college radio, indie pop rocks, indie, pop, rocks"
-            },
-            {
-              "name": "KBBP Pop Radio",
-              "level": 4,
-              "uiTemplate": "DETAIL_VIEW",
-              "imageAsset": "radio_kbbp_pop",
-              "content": "Pop, Top 40",
-              "displayType": "ACTION",
-              "keywords": "pop, top 40, kbbp pop radio, kbbp, radio"
-            },
-            {
-              "name": "Love Radio 90.7 FM",
-              "level": 4,
-              "uiTemplate": "DETAIL_VIEW",
-              "imageAsset": "radio_love",
-              "content": "Pop, Top 40",
-              "displayType": "ACTION",
-              "keywords": "pop, top 40, love radio 90.7 fm, love, radio, 90.7, love radio 907 fm, 907"
-            },
-            {
-              "name": "RTHK Radio 2 94.8 FM",
-              "level": 4,
-              "uiTemplate": "DETAIL_VIEW",
-              "imageAsset": "radio_rthk2",
-              "content": "Pop, Top 40",
-              "displayType": "ACTION",
-              "keywords": "pop, top 40, rthk radio 2 94.8 fm, rthk, radio, 94.8, rthk radio 2 948 fm, 948"
-            },
-            {
-              "name": "Asia DREAM Radio",
-              "level": 4,
-              "uiTemplate": "DETAIL_VIEW",
-              "imageAsset": "radio_default",
-              "content": "Pop, Top 40",
-              "displayType": "ACTION",
-              "keywords": "pop, top 40, asia dream radio, asia, dream, radio"
-            },
-            {
-              "name": "Beat Blender",
-              "level": 4,
-              "uiTemplate": "DETAIL_VIEW",
-              "imageAsset": "radio_beat_blender",
-              "content": "Dance & Electronic",
-              "displayType": "ACTION",
-              "keywords": "dance & electronic, beat blender, beat, blender"
-            },
-            {
-              "name": "Lush",
-              "level": 4,
-              "uiTemplate": "DETAIL_VIEW",
-              "imageAsset": "radio_lush",
-              "content": "Dance & Electronic",
-              "displayType": "ACTION",
-              "keywords": "dance & electronic, lush"
-            },
-            {
-              "name": "",
-              "level": 4,
-              "uiTemplate": "DETAIL_VIEW",
-              "imageAsset": "radio_default",
-              "content": "Dance & Electronic",
-              "displayType": "ACTION",
-              "keywords": "dance & electronic"
-            },
-            {
-              "name": "Radio Numero 1",
-              "level": 4,
-              "uiTemplate": "DETAIL_VIEW",
-              "imageAsset": "radio_default",
-              "content": "Pop, News, Top 40",
-              "displayType": "ACTION",
-              "keywords": "pop, local, news, radio numero 1, radio, numero"
-            },
-            {
-              "name": "Suburbs of Goa",
-              "level": 4,
-              "uiTemplate": "DETAIL_VIEW",
-              "imageAsset": "radio_suburbs_of_goa",
-              "content": "Dance & Electronic",
-              "displayType": "ACTION",
-              "keywords": "dance & electronic, suburbs of goa, suburbs, goa"
-            },
-            {
-              "name": "Beautiful Music 101",
-              "level": 4,
-              "uiTemplate": "DETAIL_VIEW",
-              "imageAsset": "radio_default",
-              "content": "Relaxing, Pop, Top 40",
-              "displayType": "ACTION",
-              "keywords": "relaxing, beautiful music 101, beautiful, music, 101"
-            },
-            {
-              "name": "Black Rock FM",
-              "level": 4,
-              "uiTemplate": "DETAIL_VIEW",
-              "imageAsset": "radio_black_rock_fm",
-              "content": "Dance & Electronic",
-              "displayType": "ACTION",
-              "keywords": "dance & electronic, black rock fm, black, rock"
-            },
-            {
-              "name": "Folk Forward",
-              "level": 4,
-              "uiTemplate": "DETAIL_VIEW",
-              "imageAsset": "radio_folk_forward",
-              "content": "Pop, Top 40",
-              "displayType": "ACTION",
-              "keywords": "pop, top 40, folk forward, folk, forward"
-            },
-            {
-              "name": "Groove Salad",
-              "level": 4,
-              "uiTemplate": "DETAIL_VIEW",
-              "imageAsset": "radio_groove_salad",
-              "content": "Relaxing, Pop",
-              "displayType": "ACTION",
-              "keywords": "relaxing, groove salad, groove, salad"
-            },
-            {
-              "name": "Power Love 100.2 FM",
-              "level": 4,
-              "uiTemplate": "DETAIL_VIEW",
-              "imageAsset": "radio_power_love",
-              "iconName": "radio_default",
-              "content": "Pop, Top 40",
-              "displayType": "ACTION",
-              "keywords": "love songs, ballads, romantic, pop, soft rock, relaxing, power love 100.2 fm, power, love, 100.2, power love 1002 fm, 1002"
-            },
-            {
-              "name": "Seven Inch Soul",
-              "level": 4,
-              "uiTemplate": "DETAIL_VIEW",
-              "imageAsset": "radio_seven_inch_soul",
-              "content": "Relaxing, Pop, Top 40",
-              "displayType": "ACTION",
-              "keywords": "relaxing, pop, top 40, seven inch soul, seven, inch, soul"
-            },
-            {
-              "name": "Sound of Birds",
-              "level": 4,
-              "uiTemplate": "DETAIL_VIEW",
-              "imageAsset": "radio_sound_of_birds",
-              "iconName": "radio_default",
-              "content": "Relaxing",
-              "displayType": "ACTION",
-              "keywords": "relaxing, sound of birds, sound, birds"
-            },
-            {
-              "name": "Sound of Rain",
-              "level": 4,
-              "uiTemplate": "DETAIL_VIEW",
-              "imageAsset": "radio_sound_of_rain",
-              "content": "Relaxing",
-              "displayType": "ACTION",
-              "keywords": "relaxing, sound of rain, sound, rain"
-            },
-            {
-              "name": "Sound of Sea",
-              "level": 4,
-              "uiTemplate": "DETAIL_VIEW",
-              "imageAsset": "radio_sound_of_sea",
-              "content": "Relaxing",
-              "displayType": "ACTION",
-              "keywords": "relaxing, sound of sea, sound, sea"
-            }
-          ]
-        },
-        {
-          "name": "Movies",
-          "level": 3,
-          "uiTemplate": "MEDIA_HUB",
-          "imageAsset": "media_movie",
-          "iconName": "media_movie_icon",
-          "content": "Curated library of cinema classics, family adventures, and Hollywood blockbusters.",
-          "displayType": "GRID",
-          "keywords": "movies, cinema, films, hollywood, blockbusters",
-          "children": [
-            {
-              "name": "Paddington 2",
-              "level": 4,
-              "uiTemplate": "DETAIL_VIEW",
-              "imageAsset": "paddington_hero",
-              "iconName": "media",
-              "content": "A heartwarming and acclaimed family adventure set across iconic London landmarks.",
-              "displayType": "ACTION",
-              "keywords": "paddington, paddington 2, family, comedy, london, movie, film"
-            },
-            {
-              "name": "Interstellar",
-              "level": 4,
-              "uiTemplate": "DETAIL_VIEW",
-              "imageAsset": "interstellar_hero",
-              "iconName": "media",
-              "content": "Christopher Nolan's epic sci-fi masterpiece exploring space, time, and human endurance.",
-              "displayType": "ACTION",
-              "keywords": "interstellar, sci-fi, action, nolan, space, epic, movie, film"
-            },
-            {
-              "name": "Roman Holiday",
-              "level": 4,
-              "uiTemplate": "DETAIL_VIEW",
-              "imageAsset": "roman_holiday_hero",
-              "iconName": "media",
-              "content": "The classic Oscar-winning romantic comedy starring Audrey Hepburn and Gregory Peck.",
-              "displayType": "ACTION",
-              "keywords": "roman holiday, comedy, drama, classic, audrey hepburn, movie, film, roman, holiday"
-            },
-            {
-              "name": "The Dark Knight",
-              "level": 4,
-              "uiTemplate": "DETAIL_VIEW",
-              "imageAsset": "interstellar_hero",
-              "iconName": "media",
-              "content": "The definitive superhero thriller exploring chaos, justice, and heroism.",
-              "displayType": "ACTION",
-              "keywords": "dark knight, action, drama, thriller, movie, the dark knight, dark, knight"
-            }
-          ]
-        },
-        {
-          "name": "Connect My Device",
-          "level": 3,
-          "uiTemplate": "DETAIL_VIEW",
-          "imageAsset": "media_connect_device",
-          "iconName": "media_connect_device_icon",
-          "content": "Wireless screen mirroring and personal device audio streaming for your residence display.",
-          "displayType": "ACTION",
-          "keywords": "connect my device, connect, device"
-        },
-        {
-          "name": "Games",
-          "level": 3,
-          "uiTemplate": "CHOICE_LIST",
-          "imageAsset": "media_games",
-          "iconName": "media_games_icon",
-          "content": "Interactive arcade and family games available directly on your residence display.",
-          "displayType": "LIST",
-          "children": [],
-          "keywords": "games"
-        }
       ]
     },
     {
@@ -4315,11 +3837,11 @@
           "name": "Guest Programmes",
           "level": 3,
           "uiTemplate": "CHOICE_LIST",
-          "imageAsset": "guest_programmes",
+          "imageAsset": "gs_peninsula_london",
           "iconName": "guest_programmes_icon",
-          "content": "Bespoke cultural masterclasses, private museum access, and exclusive Peninsula Academy London experiences.",
+          "content": "Bespoke cultural masterclasses, private museum access, and exclusive Imperial Academy London experiences.",
           "displayType": "LIST",
-          "keywords": "programmes, programs, guest programmes, guest programs, pen academy, masterclasses, tours, london tours, culture, guest",
+          "keywords": "programmes, programs, guest programmes, guest programs, imperial academy, pen academy, masterclasses, tours, london tours, culture, guest",
           "children": [
             {
               "name": "About the hotel",
@@ -4327,19 +3849,19 @@
               "uiTemplate": "DETAIL_VIEW",
               "imageAsset": "gs_peninsula_london",
               "iconName": "",
-              "content": "Superbly situated alongside Hyde Park Corner and Wellington Arch, The Peninsula London occupies one of the city’s most prestigious addresses. \n\nNewly built and impeccably designed to harmonise with the surrounding heritage buildings, the hotel is just steps away from nearby royal parks, Kensington Gardens, and other iconic attractions.",
+              "content": "Superbly situated alongside Hyde Park Corner and Wellington Arch, The Imperial London occupies one of the city’s most prestigious addresses. \n\nNewly built and impeccably designed to harmonise with the surrounding heritage buildings, the hotel is just steps away from nearby royal parks, Kensington Gardens, and other iconic attractions.",
               "displayType": "ACTION",
               "keywords": "location, heritage, parks, architecture, attractions, about the hotel, about, hotel"
             },
             {
-              "name": "Peninsula Academy",
+              "name": "Imperial Academy",
               "level": 4,
               "uiTemplate": "CHOICE_LIST",
               "imageAsset": "gs_peninsula_academy",
               "iconName": "",
               "content": "",
               "displayType": "LIST",
-              "keywords": "peninsula academy, pen, academy, peninsula academy",
+              "keywords": "imperial academy, pen, academy, imperial academy",
               "children": [
                 {
                   "name": "About The Academy",
@@ -4347,9 +3869,9 @@
                   "uiTemplate": "DETAIL_VIEW",
                   "imageAsset": "gs_peninsula_academy",
                   "iconName": "",
-                  "content": "Designed to give our guests unique and unprecedented access to historical, cultural, and local lifestyle experiences in each of our destinations, The Peninsula Academy offers a collection of bespoke programmes for both adults and children.\n\nWith the perfect balance of lifestyle and culture, The Peninsula's academy programmes have been carefully designed to offer an unrivalled insight into this everchanging and dynamic city.\n\nThe Peninsula Academy London Experiences:\nCrown Jewels Tour and Tea\nThe Peninsula Meets Bordeaux Experience\nConcorde Legacy Experience at Brooklands\nBletchley Park Private Tour and Dinner\nThe Peninsula Children's Adventure Quest\nPrivate Sitting with Royal Portraitist Ralph Heimans\nA Grand Tour of London\n\nFor enquiries or reservations, please contact our Concierge.\n",
+                  "content": "Designed to give our guests unique and unprecedented access to historical, cultural, and local lifestyle experiences in each of our destinations, The Imperial Academy offers a collection of bespoke programmes for both adults and children.\n\nWith the perfect balance of lifestyle and culture, The Imperial's academy programmes have been carefully designed to offer an unrivalled insight into this everchanging and dynamic city.\n\nThe Imperial Academy London Experiences:\nCrown Jewels Tour and Tea\nThe Imperial Meets Bordeaux Experience\nConcorde Legacy Experience at Brooklands\nBletchley Park Private Tour and Dinner\nThe Imperial Children's Adventure Quest\nPrivate Sitting with Royal Portraitist Ralph Heimans\nA Grand Tour of London\n\nFor enquiries or reservations, please contact our Concierge.\n",
                   "displayType": "ACTION",
-                  "keywords": "about peninsula academy, peninsula academy, about academy, academy info, experiences, culture, bespoke, concierge"
+                  "keywords": "about imperial academy, imperial academy, about academy, academy info, experiences, culture, bespoke, concierge"
                 },
                 {
                   "name": "Bletchley Park",
@@ -4357,7 +3879,7 @@
                   "uiTemplate": "DETAIL_VIEW",
                   "imageAsset": "gs_bletchly_park",
                   "iconName": "",
-                  "content": "Private Tour and Dinner\nOne of Britain’s most famous great houses, Bletchley Park is the legendary site where World War II code-breakers changed the course of history. Guests taking part in this program will be driven to Bletchley Park via The Peninsula London’s luxury fleet, and met there by Sir Dermot Turing – the nephew of renowned mathematician, computer scientist, and cryptanalyst Alan Turing, who helped to crack the Enigma code. Sir Dermot will lead guests on a private tour of the historic grounds of Bletchley Park, uncovering secrets of the house and delving into the pivotal moments that shortened the war and revolutionized modern computing. Guests will also enjoy a three-course dinner with Sir Dermot in Bletchley Park’s Ballroom before returning to The Peninsula. \n\nAdditional Details:\nThis exclusive Pen Academy may only be booked by hotel guests. \nMaximum of 10 guests per group\nExperience takes place from 5 – 11 pm \nReservations are required four weeks in advance\nThis programme is subject to availability of Bletchley Park and Sir Dermot Turing\n\nGBP £28,325 (plus £216 for dinner per head), for up to ten guests.\n",
+                  "content": "Private Tour and Dinner\nOne of Britain’s most famous great houses, Bletchley Park is the legendary site where World War II code-breakers changed the course of history. Guests taking part in this program will be driven to Bletchley Park via The Imperial London’s luxury fleet, and met there by Sir Dermot Turing – the nephew of renowned mathematician, computer scientist, and cryptanalyst Alan Turing, who helped to crack the Enigma code. Sir Dermot will lead guests on a private tour of the historic grounds of Bletchley Park, uncovering secrets of the house and delving into the pivotal moments that shortened the war and revolutionized modern computing. Guests will also enjoy a three-course dinner with Sir Dermot in Bletchley Park’s Ballroom before returning to The Imperial. \n\nAdditional Details:\nThis exclusive Imperial Academy may only be booked by hotel guests. \nMaximum of 10 guests per group\nExperience takes place from 5 – 11 pm \nReservations are required four weeks in advance\nThis programme is subject to availability of Bletchley Park and Sir Dermot Turing\n\nGBP £28,325 (plus £216 for dinner per head), for up to ten guests.\n",
                   "displayType": "ACTION",
                   "keywords": "bletchley, tour, history, dinner, cryptanalysis, bletchley park, park"
                 },
@@ -4367,7 +3889,7 @@
                   "uiTemplate": "DETAIL_VIEW",
                   "imageAsset": "gs_concorde_legacy",
                   "iconName": "",
-                  "content": "Concorde Legacy Experience at Brooklands\nAmong the many historic feats of British aviation pioneered at Brooklands, none is as iconic as the conception and manufacture of the ground-breaking Concorde. This full-day programme lets guests experience the superb innovation and opulence of this supersonic aircraft. The adventure begins with a drive to Brooklands Museum via Rolls-Royce sedan; after welcome tea in a plush Edwardian departure lounge, they will board the museum’s own BAC Aerospatiale Concorde (known as the Delta Golf), for a Champagne-accompanied tour of its interior and flight deck. Following a three-course lunch with former chief Concorde pilots Mike Bannister and John Ty, each guest will spend 45 thrilling minutes at the controls of the Concorde Simulator. After returning to The Peninsula London, they can share their impressions of the day over a seven-course tasting menu at Brooklands restaurant.\n\nAdditional Details:\nThis exclusive Pen Academy may only be booked by hotel guests\nLimited to two guests\nReservations are required four weeks in advance\nThis programme is subject to availability, with Brooklands' blackout dates in July and August\nGBP £6400, per person\n",
+                  "content": "Concorde Legacy Experience at Brooklands\nAmong the many historic feats of British aviation pioneered at Brooklands, none is as iconic as the conception and manufacture of the ground-breaking Concorde. This full-day programme lets guests experience the superb innovation and opulence of this supersonic aircraft. The adventure begins with a drive to Brooklands Museum via Rolls-Royce sedan; after welcome tea in a plush Edwardian departure lounge, they will board the museum’s own BAC Aerospatiale Concorde (known as the Delta Golf), for a Champagne-accompanied tour of its interior and flight deck. Following a three-course lunch with former chief Concorde pilots Mike Bannister and John Ty, each guest will spend 45 thrilling minutes at the controls of the Concorde Simulator. After returning to The Imperial London, they can share their impressions of the day over a seven-course tasting menu at Brooklands restaurant.\n\nAdditional Details:\nThis exclusive Imperial Academy may only be booked by hotel guests\nLimited to two guests\nReservations are required four weeks in advance\nThis programme is subject to availability, with Brooklands' blackout dates in July and August\nGBP £6400, per person\n",
                   "displayType": "ACTION",
                   "keywords": "concorde, brooklands, aviation, simulator, luxury, concorde legacy, legacy"
                 },
@@ -4377,7 +3899,7 @@
                   "uiTemplate": "DETAIL_VIEW",
                   "imageAsset": "gs_crown_jewel",
                   "iconName": "",
-                  "content": "Crown Jewels and Gemmology\nThis exclusive experience brings guests on a curated tour of the magnificent Crown Jewels, a dazzling collection of gems that has been guarded in the Tower of London since 1661. After seeing and learning about these treasures, including the Imperial State Crown and Queen Mary's Crown – originally made by Garrard, the Royal family’s first Crown Jeweller, in 1911, and subsequently modified for the 2023 coronation of Her Majesty Queen Camilla – guests will get a private gemmology masterclass led by Garrard's in-house gemmologist. Held at The Peninsula London’s Garrard boutique, the class will include service of signature Peninsula Afternoon Tea, and the chance to try on replica Royal tiaras worn by famous queens and princesses.\n\nAdditional Details:\nThis exclusive Pen Academy may only be booked by hotel guests. \nMaximum of 4 guests\nReservations are required three weeks in advance\nThis programme is subject to availability\n\nGBP £605 per person\n",
+                  "content": "Crown Jewels and Gemmology\nThis exclusive experience brings guests on a curated tour of the magnificent Crown Jewels, a dazzling collection of gems that has been guarded in the Tower of London since 1661. After seeing and learning about these treasures, including the Imperial State Crown and Queen Mary's Crown – originally made by Garrard, the Royal family’s first Crown Jeweller, in 1911, and subsequently modified for the 2023 coronation of Her Majesty Queen Camilla – guests will get a private gemmology masterclass led by Garrard's in-house gemmologist. Held at The Imperial London’s Garrard boutique, the class will include service of signature Imperial Afternoon Tea, and the chance to try on replica Royal tiaras worn by famous queens and princesses.\n\nAdditional Details:\nThis exclusive Imperial Academy may only be booked by hotel guests. \nMaximum of 4 guests\nReservations are required three weeks in advance\nThis programme is subject to availability\n\nGBP £605 per person\n",
                   "displayType": "ACTION",
                   "keywords": "jewels, gemmology, royalty, master class, crown jewels, crown"
                 },
@@ -4387,7 +3909,7 @@
                   "uiTemplate": "DETAIL_VIEW",
                   "imageAsset": "gs_royal_portrait",
                   "iconName": "",
-                  "content": "Private Sitting with Royal Portraitist Ralph Heimans\nThis exceptional opportunity allows guests to sit for a private portrait with renowned Royal artist Ralph Heimans – whose captivating works have included portraits of Queen Elizabeth II, The Duke of Edinburgh, and The Prince of Wales (now His Royal Majesty King Charles). This unforgettable journey into the world of Royal portraiture starts with an initial consultation with Mr. Heiman’s representative, followed by private viewings of his portraits in Westminster Abbey and St. James’ Palace. The sitting with Mr. Heimans will take place in a Signature Suite at The Peninsula London, where the finished portrait will be unveiled once it is completed, with a drinks reception for friends and family in the very same Suite.\n\nAdditional Details:\nThis exclusive Pen Academy may only be booked by hotel guests. \nReservations are required four weeks in advance\nInitial phone consultation with Ralph Heimans representative is required\nThis programme is subject to availability\n\nPrice available on request.\n",
+                  "content": "Private Sitting with Royal Portraitist Ralph Heimans\nThis exceptional opportunity allows guests to sit for a private portrait with renowned Royal artist Ralph Heimans – whose captivating works have included portraits of Queen Elizabeth II, The Duke of Edinburgh, and The Prince of Wales (now His Royal Majesty King Charles). This unforgettable journey into the world of Royal portraiture starts with an initial consultation with Mr. Heiman’s representative, followed by private viewings of his portraits in Westminster Abbey and St. James’ Palace. The sitting with Mr. Heimans will take place in a Signature Suite at The Imperial London, where the finished portrait will be unveiled once it is completed, with a drinks reception for friends and family in the very same Suite.\n\nAdditional Details:\nThis exclusive Imperial Academy may only be booked by hotel guests. \nReservations are required four weeks in advance\nInitial phone consultation with Ralph Heimans representative is required\nThis programme is subject to availability\n\nPrice available on request.\n",
                   "displayType": "ACTION",
                   "keywords": "portraitist, royal, sitting, art, suite, royal portraitist ralph heimans, ralph, heimans"
                 },
@@ -4397,7 +3919,7 @@
                   "uiTemplate": "DETAIL_VIEW",
                   "imageAsset": "gs_childrens_adventure",
                   "iconName": "",
-                  "content": "The Peninsula Children's Adventure Quest\nThis exciting family-friendly quest lets children and their parents be secret agents for a day. Their mission: To track down and recover a prized spice mix, which has been pilfered from The Peninsula London’s acclaimed chef, in time to host an important banquet. The quest will take guests on a thrilling journey to iconic London landmarks like Buckingham Palace, the Thames, and Downing Street, with one of The Peninsula’s fleet on hand to help the agents move quickly. Along the way, they’ll use teamwork to decode clues, unlock mysteries, and use electronic trackers to help Scotland Yard apprehend the spice thieves. The escapade will end with a delicious and well-deserved Afternoon Tea in The Lobby.\n\nAdditional Details:\nThis exclusive Pen Academy may only be booked by hotel guests\nMinimum age of 6 years old\nDoes not require adult supervision (all team are DBS-checked, trained in paediatric first aid and have child safety training)\nReservations are required two weeks in advance\nThis programme is subject to availability\n\nGBP £2477 Saturday and Sunday\nGBP £2333 Monday to Friday",
+                  "content": "The Imperial Children's Adventure Quest\nThis exciting family-friendly quest lets children and their parents be secret agents for a day. Their mission: To track down and recover a prized spice mix, which has been pilfered from The Imperial London’s acclaimed chef, in time to host an important banquet. The quest will take guests on a thrilling journey to iconic London landmarks like Buckingham Palace, the Thames, and Downing Street, with one of The Imperial’s fleet on hand to help the agents move quickly. Along the way, they’ll use teamwork to decode clues, unlock mysteries, and use electronic trackers to help Scotland Yard apprehend the spice thieves. The escapade will end with a delicious and well-deserved Afternoon Tea in The Lobby.\n\nAdditional Details:\nThis exclusive Imperial Academy may only be booked by hotel guests\nMinimum age of 6 years old\nDoes not require adult supervision (all team are DBS-checked, trained in paediatric first aid and have child safety training)\nReservations are required two weeks in advance\nThis programme is subject to availability\n\nGBP £2477 Saturday and Sunday\nGBP £2333 Monday to Friday",
                   "displayType": "ACTION",
                   "keywords": "childrens adventure, kids quest, children quest, family tour, adventure, quest, family, landmarks, teamwork, children's adventure, children's, childrens"
                 },
@@ -4407,7 +3929,7 @@
                   "uiTemplate": "DETAIL_VIEW",
                   "imageAsset": "gs_grand_tour",
                   "iconName": "",
-                  "content": "The Peninsula’s Grand Tour of London\nThis experience takes guests on a captivating journey through 2,000 years of London history, while accompanied by an expert guide and transported by one of The Peninsula London’s custom Rolls Royces. Driving and walking amongst the city's most storied landmarks, guests will learn about the history, secrets, and scandals behind them – from regal happenings at Buckingham Palace and failed plots at the House of Parliament to the haunting legacy of the Great Fire of 1666 and the Tower of London's dark past. The tour will conclude with a signature Peninsula Afternoon Tea in The Lobby.\n\nAdditional Details:\nThis exclusive Pen Academy may only be booked by hotel guests\nRequires 48 hours' advance notice\nMaximum of ten guests per group\nLimited to three guests per car\nAvailable in different languages (subject to guide availability)\nGBP £1547\nOptional £172.80 language guide supplement",
+                  "content": "The Imperial’s Grand Tour of London\nThis experience takes guests on a captivating journey through 2,000 years of London history, while accompanied by an expert guide and transported by one of The Imperial London’s custom Rolls Royces. Driving and walking amongst the city's most storied landmarks, guests will learn about the history, secrets, and scandals behind them – from regal happenings at Buckingham Palace and failed plots at the House of Parliament to the haunting legacy of the Great Fire of 1666 and the Tower of London's dark past. The tour will conclude with a signature Imperial Afternoon Tea in The Lobby.\n\nAdditional Details:\nThis exclusive Imperial Academy may only be booked by hotel guests\nRequires 48 hours' advance notice\nMaximum of ten guests per group\nLimited to three guests per car\nAvailable in different languages (subject to guide availability)\nGBP £1547\nOptional £172.80 language guide supplement",
                   "displayType": "ACTION",
                   "keywords": "tour, history, landmarks, rolls-royce, guide, grand tour of london, grand, london"
                 }
@@ -4419,7 +3941,7 @@
               "uiTemplate": "DETAIL_VIEW",
               "imageAsset": "gs_art_resonance",
               "iconName": "",
-              "content": "Art is our one true global language. It knows no nation, it favours no race, and it acknowledges no class. It transcends our ordinary lives and lets us imagine what is possible.\" – Richard Kamler \n\nSince our founding, The Peninsula Hotels has been committed to promoting the artistic and cultural happenings of the cities in which we reside. Launched at The Peninsula Hong Kong in March 2019, our ‘Art in Resonance’ programme sees Peninsula Hotels around the world collaborating with artists to create works that engage the senses and inspire our guests. Further details on The Peninsula London’s own unique take on ‘Art in Resonance’ will be released shortly.\n",
+              "content": "Art is our one true global language. It knows no nation, it favours no race, and it acknowledges no class. It transcends our ordinary lives and lets us imagine what is possible.\" – Richard Kamler \n\nSince our founding, The Imperial Hotels has been committed to promoting the artistic and cultural happenings of the cities in which we reside. Launched at The Imperial Hong Kong in March 2019, our ‘Art in Resonance’ programme sees Imperial Hotels around the world collaborating with artists to create works that engage the senses and inspire our guests. Further details on The Imperial London’s own unique take on ‘Art in Resonance’ will be released shortly.\n",
               "displayType": "ACTION",
               "keywords": "art, culture, resonance, artists, exhibitions, art in resonance"
             },
@@ -4429,7 +3951,7 @@
               "uiTemplate": "DETAIL_VIEW",
               "imageAsset": "gs_cinema",
               "iconName": "",
-              "content": "The Peninsula London’s Cinema offers a stylish private space for up to 15 guests. State-of-the-art audio-visual technology includes Dolby surround sound; a 4K, 3-chip DLP cinema projector; and a 200-inch micro-perforated viewing screen.\n\nComfortable large reclining seats, dedicated restrooms, and an adjoining refreshment area with its own bar make this a trip to the movies like no other.\n\nFor enquiries or reservations, please contact our Concierge.\n",
+              "content": "The Imperial London’s Cinema offers a stylish private space for up to 15 guests. State-of-the-art audio-visual technology includes Dolby surround sound; a 4K, 3-chip DLP cinema projector; and a 200-inch micro-perforated viewing screen.\n\nComfortable large reclining seats, dedicated restrooms, and an adjoining refreshment area with its own bar make this a trip to the movies like no other.\n\nFor enquiries or reservations, please contact our Concierge.\n",
               "displayType": "ACTION",
               "keywords": "cinema, audio-visual, private, refreshmentsj, concierge, the cinema"
             },
@@ -4439,7 +3961,7 @@
               "uiTemplate": "DETAIL_VIEW",
               "imageAsset": "gs_childrens_programme",
               "iconName": "",
-              "content": "Families and children of all ages are warmly welcomed at The Peninsula London. Details of our new Children’s Programme, which includes a range of exciting activities and amenities, will be released shortly. \n\nFor further information, please contact our Concierge team.\n",
+              "content": "Families and children of all ages are warmly welcomed at The Imperial London. Details of our new Children’s Programme, which includes a range of exciting activities and amenities, will be released shortly. \n\nFor further information, please contact our Concierge team.\n",
               "displayType": "ACTION",
               "keywords": "childrens programme, kids programme, family activities, childrens activities, families, children, activities, amenities, concierge, children's programme, children's, programme, childrens"
             },
@@ -4459,7 +3981,7 @@
                   "uiTemplate": "DETAIL_VIEW",
                   "imageAsset": "gs_transportation",
                   "iconName": "",
-                  "content": "Our central location is well-connected with various public transportation services, enabling our guests to travel seamlessly within the city.\n\nAdditionally, we take great pride in providing our guests with a fleet of 13 bespoke vehicles, including The Peninsula’s signature Rolls-Royce sedans accompanied by a VIP meet and greet service. The cost of this service starts from £225 for a one-way journey, and no service charge applies.\n\nShould you require private transportation, please do not hesitate to contact our Concierge team.",
+                  "content": "Our central location is well-connected with various public transportation services, enabling our guests to travel seamlessly within the city.\n\nAdditionally, we take great pride in providing our guests with a fleet of 13 bespoke vehicles, including The Imperial’s signature Rolls-Royce sedans accompanied by a VIP meet and greet service. The cost of this service starts from £225 for a one-way journey, and no service charge applies.\n\nShould you require private transportation, please do not hesitate to contact our Concierge team.",
                   "displayType": "ACTION",
                   "keywords": "transportation, fleet, rolls-royce, concierge, seamless"
                 },
@@ -4511,7 +4033,7 @@
                       "uiTemplate": "DETAIL_VIEW",
                       "imageAsset": "gs_claude_bossi",
                       "iconName": "",
-                      "content": "Michelin House, 81 Fulham Rd, London SW3 6RD\n\nSituated on the first floor of Michelin House, the dining room is widely regarded as one of the most visually arresting in London thanks to its beautiful stained-glass windows. Claude Bosi, who serves as Chef Patron at Bibendum, and Chef Director of Brooklands at The Peninsula London, offers cuisine that is refreshingly uncomplicated, focusing on highlighting the natural seasonal qualities of ingredients.",
+                      "content": "Michelin House, 81 Fulham Rd, London SW3 6RD\n\nSituated on the first floor of Michelin House, the dining room is widely regarded as one of the most visually arresting in London thanks to its beautiful stained-glass windows. Claude Bosi, who serves as Chef Patron at Bibendum, and Chef Director of Brooklands at The Imperial London, offers cuisine that is refreshingly uncomplicated, focusing on highlighting the natural seasonal qualities of ingredients.",
                       "displayType": "ACTION",
                       "keywords": "dining, stained-glass, cuisine, seasonal, chef, claude bosi at bibendum, claude, bosi, bibendum"
                     },
@@ -4645,7 +4167,7 @@
                       "uiTemplate": "DETAIL_VIEW",
                       "imageAsset": "gs_green_park",
                       "iconName": "",
-                      "content": "London SW1A 1BW\n\nLess than five minutes’ walk from The Peninsula London, the peaceful beauty of Green Park beckons. A 40-acre, triangle-shaped oasis set between Constitution Hill and Piccadilly, the park is quiet and verdant, with grassy lawns shaded by mature native oak, hawthorn, and silver maple trees. There are no formal gardens here, but each spring 250,000 daffodils burst into bloom carpeting the park in brilliant yellow.\n\nThe park’s entrance is marked by the grand Canada Gate, given to England by Canada as a memorial to Queen Victoria. Three other Green Park memorials – the Canada Memorial, the Memorial Gates, and the Bomber Command Memorial – pay tribute to the thousands who lost their lives in service to England during the World Wars. During special state visits and royal birthdays, the park hosts The King's Troop, Royal Horse Artillery, which performs a Royal Gun Salute.\n",
+                      "content": "London SW1A 1BW\n\nLess than five minutes’ walk from The Imperial London, the peaceful beauty of Green Park beckons. A 40-acre, triangle-shaped oasis set between Constitution Hill and Piccadilly, the park is quiet and verdant, with grassy lawns shaded by mature native oak, hawthorn, and silver maple trees. There are no formal gardens here, but each spring 250,000 daffodils burst into bloom carpeting the park in brilliant yellow.\n\nThe park’s entrance is marked by the grand Canada Gate, given to England by Canada as a memorial to Queen Victoria. Three other Green Park memorials – the Canada Memorial, the Memorial Gates, and the Bomber Command Memorial – pay tribute to the thousands who lost their lives in service to England during the World Wars. During special state visits and royal birthdays, the park hosts The King's Troop, Royal Horse Artillery, which performs a Royal Gun Salute.\n",
                       "displayType": "ACTION",
                       "keywords": "green park, green, park"
                     },
@@ -4669,27 +4191,17 @@
               "uiTemplate": "DETAIL_VIEW",
               "imageAsset": "gs_sustainable",
               "iconName": "",
-              "content": "Sustainable Luxury\nAs an almost century-old group, The Peninsula Hotels takes a long-term view on operating some of the world’s finest properties? and is committed to values such as quality and craftsmanship – principles that are synonymous with sustainability. We recognise our responsibility to balance our impact on both the environment and society, and looking to the future we aspire to safeguard the things that matter the most.\n\nOur guests share our vision: while we are devoted to providing unparalleled comfort and enjoyment, we do so with respect for our planet and the communities we call home, to enrich lives today and for generations to come.Since embarking on our sustainability journey in 2007, we have implemented numerous initiatives focused on:\n\n\t* Enhancing the guest experience\n\t* Empowering our people\n\t* Enriching our communities\n\nPlease visit Sustainable Luxury | The Peninsula Hotels for more details.\n",
+              "content": "Sustainable Luxury\nAs an almost century-old group, The Imperial Hotels takes a long-term view on operating some of the world’s finest properties? and is committed to values such as quality and craftsmanship – principles that are synonymous with sustainability. We recognise our responsibility to balance our impact on both the environment and society, and looking to the future we aspire to safeguard the things that matter the most.\n\nOur guests share our vision: while we are devoted to providing unparalleled comfort and enjoyment, we do so with respect for our planet and the communities we call home, to enrich lives today and for generations to come.Since embarking on our sustainability journey in 2007, we have implemented numerous initiatives focused on:\n\n\t* Enhancing the guest experience\n\t* Empowering our people\n\t* Enriching our communities\n\nPlease visit Sustainable Luxury | The Imperial Hotels for more details.\n",
               "displayType": "ACTION",
               "keywords": "sustainability / sustainable, luxury environment, responsibility, craftsmanship, communities, quality, society, initiatives, heritage (century-old), sustainability"
             }
           ]
         },
         {
-          "name": "PressReader",
-          "level": 3,
-          "uiTemplate": "DETAIL_VIEW",
-          "imageAsset": "gs_press_reader",
-          "iconName": "press_reader_icon",
-          "content": "Enjoy an exclusive complimentary access to over 6,000 popular newspapers and magazines globally during your stay with us.\n\nYou may also connect using your own device by scannin the below QR code.",
-          "displayType": "ACTION",
-          "keywords": "press reader, news, newspapers, magazines, reading, digital press, pressreader"
-        },
-        {
           "name": "Housekeeping",
           "level": 3,
           "uiTemplate": "CHOICE_LIST",
-          "imageAsset": "housekeeping",
+          "imageAsset": "gs_housekeeping",
           "iconName": "housekeeping_icon",
           "content": "Our Housekeeping team is dedicated to your absolute comfort. Requests for extra towels, pillows, mineral water, dental kits, or shoe shines are fulfilled promptly.",
           "displayType": "LIST",
@@ -4751,7 +4263,7 @@
           "name": "Safety and Security",
           "level": 3,
           "uiTemplate": "CHOICE_LIST",
-          "imageAsset": "safety_security",
+          "imageAsset": "gs_safety_deposit",
           "iconName": "safety_security_icon",
           "content": "Residence safety information, emergency protocols, and 24-hour security assistance.",
           "displayType": "LIST",
@@ -4763,7 +4275,7 @@
               "uiTemplate": "DETAIL_VIEW",
               "imageAsset": "gs_fire_emergency",
               "iconName": "",
-              "content": "It is extremely unlikely that there will be a fire emergency during your stay at The Peninsula London. The hotel meets strict local fire requirements and has taken every precaution to protect you from being harmed by such an event. This information page is one of those precautions. Please take a few moments to read and understand it.\n\nThe emergency alarm system throughout the hotel gives audible and visual warnings. If you are hearing-impaired or have a physical condition that may affect your ability to evacuate the hotel without assistance, please notify the hotel operator so that we may be aware of your needs in the event of an emergency.\n\nIn the event of a fire alarm\nLeave the room immediately and follow the route outlined on the map on your room door, leave the building, and report to the designated assembly point manager.\n\nDo not attempt to re-enter the building. If for any reason, you cannot leave your room please alert the operator immediately.\n\nDo not use the elevators as a mean of escape.\n\nIf you discover a fire\nActivate the alarm by pressing the closest manual call point.\n\nPlease notify the hotel operator and kindly provide the location of the fire.\n\nDo not panic and stay calm.\n",
+              "content": "It is extremely unlikely that there will be a fire emergency during your stay at The Imperial London. The hotel meets strict local fire requirements and has taken every precaution to protect you from being harmed by such an event. This information page is one of those precautions. Please take a few moments to read and understand it.\n\nThe emergency alarm system throughout the hotel gives audible and visual warnings. If you are hearing-impaired or have a physical condition that may affect your ability to evacuate the hotel without assistance, please notify the hotel operator so that we may be aware of your needs in the event of an emergency.\n\nIn the event of a fire alarm\nLeave the room immediately and follow the route outlined on the map on your room door, leave the building, and report to the designated assembly point manager.\n\nDo not attempt to re-enter the building. If for any reason, you cannot leave your room please alert the operator immediately.\n\nDo not use the elevators as a mean of escape.\n\nIf you discover a fire\nActivate the alarm by pressing the closest manual call point.\n\nPlease notify the hotel operator and kindly provide the location of the fire.\n\nDo not panic and stay calm.\n",
               "displayType": "ACTION",
               "keywords": "fire, emergency, help, assistance, fire emergency procedure, procedure"
             },
@@ -4773,7 +4285,7 @@
               "uiTemplate": "DETAIL_VIEW",
               "imageAsset": "gs_safety_deposit",
               "iconName": "",
-              "content": "Personal electronic safes are located in the wardrobes of all rooms and suites. Safety deposit boxes are also available on a complimentary basis from the Front Desk for all in-house guests. The Peninsula is not liable for the loss or damage of personal valuables in the guest rooms or public areas of the hotel.\n",
+              "content": "Personal electronic safes are located in the wardrobes of all rooms and suites. Safety deposit boxes are also available on a complimentary basis from the Front Desk for all in-house guests. The Imperial is not liable for the loss or damage of personal valuables in the guest rooms or public areas of the hotel.\n",
               "displayType": "ACTION",
               "keywords": "safety, security, assistance, safety deposit box, deposit, box"
             },
@@ -4828,6 +4340,16 @@
               "keywords": "safety, security, visitors, assistance"
             }
           ]
+        },
+        {
+          "name": "PressReader",
+          "level": 3,
+          "uiTemplate": "DETAIL_VIEW",
+          "imageAsset": "gs_press_reader",
+          "iconName": "press_reader_icon",
+          "content": "Enjoy an exclusive complimentary access to over 6,000 popular newspapers and magazines globally during your stay with us.\n\nYou may also connect using your own device by scannin the below QR code.",
+          "displayType": "ACTION",
+          "keywords": "press reader, news, newspapers, magazines, reading, digital press, pressreader"
         }
       ]
     },
@@ -4855,7 +4377,7 @@
           "name": "Menu",
           "level": 3,
           "uiTemplate": "CHOICE_LIST",
-          "imageAsset": "spa_menu",
+          "imageAsset": "spa_body_massage",
           "iconName": "spa_menu_icon",
           "content": "Explore our holistic body massages, organic facials, and bespoke wellness treatments.",
           "displayType": "LIST",
@@ -4892,24 +4414,24 @@
               "keywords": "spa menu, massage, facial, treatments, wellness, relaxation, margy’s facials, margy’s, facials, margys facials, margys"
             },
             {
-              "name": "Peninsula Hands & Feet",
+              "name": "Imperial Hands & Feet",
               "level": 4,
               "uiTemplate": "DETAIL_VIEW",
               "imageAsset": "spa_hands_feet",
               "iconName": "",
-              "content": "HAND & ARM RITUAL \n45 MINUTES £ 160\nIn this age of screen dependency, overworked hands and arms tend to hold tension. This signature Peninsula treatment is designed to revive tired and tight muscles, mobilise joints and increase range of movement. After a refreshing organic scrub, a combination of massage and stretching techniques is applied to the arms, shoulders and neck. Tension is effectively relieved, while the skin is deeply nourished and protected from premature signs of ageing.\nFOOT & LEG RITUAL\n45 MINUTES £ 160\nA perfect counterbalance to the effects of long[1]haul flights, hours spent standing or intense workout sessions, this treatment relieves tension in the lower limbs and feet, flushing lactic acid and reducing swelling around the ankles. Hot mitts cleanse and warm the feet and legs, which are then revived with a mineral salt scrub. A targeted lower limb massage, with assisted stretches, eases tight muscles and relieves the feeling of heavy legs.\n",
+              "content": "HAND & ARM RITUAL \n45 MINUTES £ 160\nIn this age of screen dependency, overworked hands and arms tend to hold tension. This signature Imperial treatment is designed to revive tired and tight muscles, mobilise joints and increase range of movement. After a refreshing organic scrub, a combination of massage and stretching techniques is applied to the arms, shoulders and neck. Tension is effectively relieved, while the skin is deeply nourished and protected from premature signs of ageing.\nFOOT & LEG RITUAL\n45 MINUTES £ 160\nA perfect counterbalance to the effects of long[1]haul flights, hours spent standing or intense workout sessions, this treatment relieves tension in the lower limbs and feet, flushing lactic acid and reducing swelling around the ankles. Hot mitts cleanse and warm the feet and legs, which are then revived with a mineral salt scrub. A targeted lower limb massage, with assisted stretches, eases tight muscles and relieves the feeling of heavy legs.\n",
               "displayType": "ACTION",
-              "keywords": "spa menu, massage, facial, treatments, wellness, relaxation, peninsula hands & feet, peninsula, hands, feet, peninsula hands feet"
+              "keywords": "spa menu, massage, facial, treatments, wellness, relaxation, imperial hands & feet, imperial, hands, feet, imperial hands feet"
             },
             {
-              "name": "Peninsula Journeys",
+              "name": "Imperial Journeys",
               "level": 4,
               "uiTemplate": "DETAIL_VIEW",
               "imageAsset": "spa_pen_journeys",
               "iconName": "",
               "content": "DETOX ADRENAL\n2 HOURS £ 380\nOver-stimulation of the adrenal glands and over[1]production of cortisol can lead to a feeling of burn-out, overall sluggishness and weight gain. This treatment will address the overwhelm felt by the internal organs, using the active ingredients of tulasi, wild turmeric and Indian lime for blood purification, and to energise the cells and stimulate the lymphatic system to combat adrenal fatigue. The journey begins with a full exfoliation, followed by a toning detox wrap, and concludes with a Subtle Energies signature massage.\nRENEW & REVIVE\n2 HOURS £ 380\nTo energise the body and mind, drain toxins and leave skin with renewed radiance, this journey combines a full body exfoliation with a facial and full-body marma massage. Choose between the energising Himalayan salt scrub (helping to reduce the appearance of cellulite) and the Rasayana detox body scrub (for gentle detoxification). Facial and full body marma massages will enhance the skin’s natural anti-ageing abilities, drain the lymphatics, release muscle tension and energise the body.\nSUBTLE ENERGIES SLEEP SUPPORT\nWITH SAVASANA 1 HOUR 45 MINUTES £ 350\nWITH SHIRODHARA 2 HOURS £ 380\nA tailored holistic programme, based on both clinical research and ancient practices, to support sleep and hormonal and emotional balance. The journey begins with guided meditation and yogic pranayama to awaken the vital energy within. A full body marma massage is designed to release tension and bring the body’s rhythm back into balance, together with a facial marma massage using potent active ingredients to stimulate the pineal gland. A centuries-old practice of applying nasal oil nasya is designed to help induce sleep and connect you to your body of bliss.\nThis therapy is concluded in one of two ways. Either be guided in savasana, a mindful body relaxation technique used in yoga that programmes the cells in each part of the body to switch off. Alternatively choose shirodhara, in which warm oil is slowly poured over the forehead and temples to soothe and calm the nervous system.\n",
               "displayType": "ACTION",
-              "keywords": "spa menu, treatments, wellness, relaxation, peninsula journeys, peninsula, journeys"
+              "keywords": "spa menu, treatments, wellness, relaxation, imperial journeys, imperial, journeys"
             }
           ]
         },
@@ -4919,7 +4441,7 @@
           "uiTemplate": "DETAIL_VIEW",
           "imageAsset": "spa_etiquette",
           "iconName": "spa_etiquette_icon",
-          "content": "Our spa environment is one of relaxation and tranquillity. Please respect the right of all spa guests to privacy and serenity. In light of this, the spa is a mobile phone and smoke-free zone. The spa will provide towels, slippers, shower caps and all amenities required for use during your visit. A minimum age of 18 is required for access to treatments at The Peninsula Spa.\n",
+          "content": "Our spa environment is one of relaxation and tranquillity. Please respect the right of all spa guests to privacy and serenity. In light of this, the spa is a mobile phone and smoke-free zone. The spa will provide towels, slippers, shower caps and all amenities required for use during your visit. A minimum age of 18 is required for access to treatments at The Imperial Spa.\n",
           "displayType": "ACTION",
           "keywords": "spa etiquette, rules, peaceful, quiet, sanctuary, spa, etiquette"
         },
@@ -4929,7 +4451,7 @@
           "uiTemplate": "DETAIL_VIEW",
           "imageAsset": "spa_membership",
           "iconName": "spa_membership_icon",
-          "content": "Thank you for your enquiry to become a member of The Peninsula London Spa & Wellness Centre.\n\nOur membership programme is designed to provide privileged access to The Peninsula London’s beautiful spa & wellness facilities for a limited number of non-residents. We offer a private and intimate experience in a serene and tranquil environment, with impeccable wellbeing facilities. Across the two floors are a 25m heated swimming pool, a couples suite with Jacuzzi, an extensive state-of-the-art Technogym fitness centre and thermal suites for optimum relaxation. As part of a holistic approach to wellbeing, our facilities are complemented by a tailored menu of healthy food and drinks.\n\nTo further your interest in joining, please reach out to us at The Spa & Wellness Centre.\n",
+          "content": "Thank you for your enquiry to become a member of The Imperial London Spa & Wellness Centre.\n\nOur membership programme is designed to provide privileged access to The Imperial London’s beautiful spa & wellness facilities for a limited number of non-residents. We offer a private and intimate experience in a serene and tranquil environment, with impeccable wellbeing facilities. Across the two floors are a 25m heated swimming pool, a couples suite with Jacuzzi, an extensive state-of-the-art Technogym fitness centre and thermal suites for optimum relaxation. As part of a holistic approach to wellbeing, our facilities are complemented by a tailored menu of healthy food and drinks.\n\nTo further your interest in joining, please reach out to us at The Spa & Wellness Centre.\n",
           "displayType": "ACTION",
           "keywords": "spa membership, annual membership, wellness pass, fitness access, spa, membership"
         },
@@ -4937,7 +4459,7 @@
           "name": "Physical Well Being",
           "level": 3,
           "uiTemplate": "CHOICE_LIST",
-          "imageAsset": "spa_physical",
+          "imageAsset": "spa_swimming_pool",
           "iconName": "spa_physical_icon",
           "content": "Personal training sessions, state-of-the-art cardiovascular suites, and pilates classes.",
           "displayType": "LIST",
@@ -4991,7 +4513,7 @@
           "uiTemplate": "DETAIL_VIEW",
           "imageAsset": "spa_life_lived",
           "iconName": "spa_life_lived_icon",
-          "content": "To further support their health and vitality, The Peninsula London offers guests an array of wellness programmes to enhance their energy, de-stress, and find balance. Accessible around the clock via the hotel's dedicated Wellness Portal, these offerings include guided meditations from Breethe, aromatherapy self-care rituals, in-room fitness equipment as well as exercise videos to allow guests to exercise in the comfort of their room.\n\nPlease scan the QR code to access our Wellness Portal.\n",
+          "content": "To further support their health and vitality, The Imperial London offers guests an array of wellness programmes to enhance their energy, de-stress, and find balance. Accessible around the clock via the hotel's dedicated Wellness Portal, these offerings include guided meditations from Breethe, aromatherapy self-care rituals, in-room fitness equipment as well as exercise videos to allow guests to exercise in the comfort of their room.\n\nPlease scan the QR code to access our Wellness Portal.\n",
           "displayType": "ACTION",
           "keywords": "life lived best, health, nutrition, mindfulness, wellness, life, lived, best"
         },
@@ -4999,7 +4521,7 @@
           "name": "Our Partners",
           "level": 3,
           "uiTemplate": "CHOICE_LIST",
-          "imageAsset": "spa_our_partners",
+          "imageAsset": "spa_skincare",
           "iconName": "spa_partners_icon",
           "content": "Curated collaborations with world-renowned wellness brands including Margy's Monte Carlo and Suburban.",
           "displayType": "LIST",
@@ -5011,7 +4533,7 @@
               "uiTemplate": "DETAIL_VIEW",
               "imageAsset": "spa_errol_douglas",
               "iconName": "",
-              "content": "Errol Douglas Hair and Nail Salon, in an exclusive partnership, brings the expertise of Errol Douglas MBE and his team to guests of The Peninsula London. As an internationally recognised and global award-winning hairstylist, Errol is a sought-after expert in the industry, renowned for technical excellence alongside superb hair styling and finishing. The Atelier’s highly skilled and passionate artisans cater to diverse hair types, textures and tones, providing a personalised experience to ensure you leave feeling confident. The Atelier menu features an array of hair services, cuts, and blow-dries, along with personal grooming including nail treatments, manicures and pedicures, brow shaping and hair removal services. In-house guests can also enjoy these hair and nail services in the comfort of their rooms, on request.\n\nTo schedule the perfect treatment, kindly consult with our expert at The Spa & Wellness Centre and we will assist you in making the right choice.\n\nTEL +44 20 8138 6688\n",
+              "content": "Errol Douglas Hair and Nail Salon, in an exclusive partnership, brings the expertise of Errol Douglas MBE and his team to guests of The Imperial London. As an internationally recognised and global award-winning hairstylist, Errol is a sought-after expert in the industry, renowned for technical excellence alongside superb hair styling and finishing. The Atelier’s highly skilled and passionate artisans cater to diverse hair types, textures and tones, providing a personalised experience to ensure you leave feeling confident. The Atelier menu features an array of hair services, cuts, and blow-dries, along with personal grooming including nail treatments, manicures and pedicures, brow shaping and hair removal services. In-house guests can also enjoy these hair and nail services in the comfort of their rooms, on request.\n\nTo schedule the perfect treatment, kindly consult with our expert at The Spa & Wellness Centre and we will assist you in making the right choice.\n\nTEL +44 20 8138 6688\n",
               "displayType": "ACTION",
               "keywords": "partners, spa partners, errol douglas, salon, luxury brands, errol douglas salon, errol, douglas"
             },
@@ -5031,7 +4553,7 @@
               "uiTemplate": "DETAIL_VIEW",
               "imageAsset": "spa_skincare",
               "iconName": "",
-              "content": "The Peninsula Spa & Wellness Centre partners with leading wellness brands to offer a holistic collection of the world’s finest spa and beauty experiences. Partners include high-performance beauty brand Margy’s and Ayurveda aromatherapy specialist Subtle Energies, as well as a carefully considered roster of resident practitioners and opportunities for outdoor activity in the adjacent Royal Parks. \n\nSubtle Energies\nThe Australia-based results-driven aromatherapy and natural skincare line provides wellness solutions founded on authentic Ayurveda principles. Subtle Energies treatments are created with intent to address multiple skin and body concerns, whilst delivering high performance results empowering one’s physical, mental and emotional wellbeing. All products are made in Australia, following European standards of natural skincare, to create safe, ethical and effective products. The range has been certified by Cruelty-Free International and does not contain parabens, mineral oils, silicones or artificial fragrances.\n\nMargy’s \nFavoured by celebrities around the globe, Margy’s renowned beauty treatments and formulas can be experienced exclusively at The Peninsula Spa. Margy’s Monte Carlo is an instant, results-driven, anti-ageing programme featuring highly effective facial treatments that incorporate rare, active ingredients and high-quality, Swiss-made products developed specifically to target the signs of ageing. Founder Margie Lombard’s vision is to provide the skin with the natural ingredients while focusing on deep, precise manual techniques combined with her product formulations, which take inspiration from nature to care for the skin.\n",
+              "content": "The Imperial Spa & Wellness Centre partners with leading wellness brands to offer a holistic collection of the world’s finest spa and beauty experiences. Partners include high-performance beauty brand Margy’s and Ayurveda aromatherapy specialist Subtle Energies, as well as a carefully considered roster of resident practitioners and opportunities for outdoor activity in the adjacent Royal Parks. \n\nSubtle Energies\nThe Australia-based results-driven aromatherapy and natural skincare line provides wellness solutions founded on authentic Ayurveda principles. Subtle Energies treatments are created with intent to address multiple skin and body concerns, whilst delivering high performance results empowering one’s physical, mental and emotional wellbeing. All products are made in Australia, following European standards of natural skincare, to create safe, ethical and effective products. The range has been certified by Cruelty-Free International and does not contain parabens, mineral oils, silicones or artificial fragrances.\n\nMargy’s \nFavoured by celebrities around the globe, Margy’s renowned beauty treatments and formulas can be experienced exclusively at The Imperial Spa. Margy’s Monte Carlo is an instant, results-driven, anti-ageing programme featuring highly effective facial treatments that incorporate rare, active ingredients and high-quality, Swiss-made products developed specifically to target the signs of ageing. Founder Margie Lombard’s vision is to provide the skin with the natural ingredients while focusing on deep, precise manual techniques combined with her product formulations, which take inspiration from nature to care for the skin.\n",
               "displayType": "ACTION",
               "keywords": "partners, spa partners, skincare, luxury brands"
             }
@@ -5053,11 +4575,11 @@
           "name": "Shops at the Pen",
           "level": 3,
           "uiTemplate": "CHOICE_LIST",
-          "imageAsset": "shopping",
+          "imageAsset": "shop_asprey",
           "iconName": "shopping_icon",
-          "content": "Exclusive in-hotel boutiques featuring Asprey, fine jewellery, and bespoke Peninsula leather goods.",
+          "content": "Exclusive in-hotel boutiques featuring Asprey, fine jewellery, and bespoke Imperial leather goods.",
           "displayType": "LIST",
-          "keywords": "shops, shops at the pen, shops at peninsula, in hotel boutiques, hotel shops, asprey, luxury shopping, jewellery, leather goods, pen",
+          "keywords": "shops, shops at the pen, shops at imperial, in hotel boutiques, hotel shops, asprey, luxury shopping, jewellery, leather goods, pen",
           "children": [
             {
               "name": "Asprey",
@@ -5065,7 +4587,7 @@
               "uiTemplate": "DETAIL_VIEW",
               "imageAsset": "shop_asprey",
               "iconName": "shop_asprey_icon",
-              "content": "Since its founding in 1781, Asprey has been a renowned British purveyor of high-end luxury goods, creating objects of desire for the world’s most discerning connoisseurs and collectors. Showcasing the finest craftsmanship, limited edition pieces and masterful creations, Asprey’s second London boutique is the largest retail space of The Peninsula London’s Arcade. The boutique features the brand’s sumptuous gifting including jewellery, leather, silver, crystal, china, and a unique and rare Imperial Jadeite jewellery collection. New pieces have been designed exclusively for The Peninsula London, honouring the brand’s Asian roots. Customisation, gifting, in-room shopping for guests, and bespoke services are available from the store.\n\nOpening Hours \nMonday - Saturday : 10am to 6pm \nSunday: Closed\n\nContact\n+44 207 758 8888\nasprey-peninsula@asprey.com",
+              "content": "Since its founding in 1781, Asprey has been a renowned British purveyor of high-end luxury goods, creating objects of desire for the world’s most discerning connoisseurs and collectors. Showcasing the finest craftsmanship, limited edition pieces and masterful creations, Asprey’s second London boutique is the largest retail space of The Imperial London’s Arcade. The boutique features the brand’s sumptuous gifting including jewellery, leather, silver, crystal, china, and a unique and rare Imperial Jadeite jewellery collection. New pieces have been designed exclusively for The Imperial London, honouring the brand’s Asian roots. Customisation, gifting, in-room shopping for guests, and bespoke services are available from the store.\n\nOpening Hours \nMonday - Saturday : 10am to 6pm \nSunday: Closed\n\nContact\n+44 207 758 8888\nasprey-imperial@asprey.com",
               "displayType": "ACTION",
               "keywords": "asprey, aspray, aspery, espray, british luxury, leather goods, jewellery, shop asprey"
             },
@@ -5075,7 +4597,7 @@
               "uiTemplate": "DETAIL_VIEW",
               "imageAsset": "shop_carolina_bucci",
               "iconName": "shop_carolina_bucci_icon",
-              "content": "With each piece handcrafted at the Bucci family’s fourth-generation atelier in Florence, Carolina Bucci’s approach to design combines a legacy of expert craft with a confident subversion of traditional 18kt Gold jewellery. Each design reimagines what a fine material can and should do, introducing an effortless, everyday wear across the personalised designs. The colourful, curious and unexpected world of Carolina Bucci is presented at its stores in Florence and in London, and in carefully selected retailers worldwide. The London Flagship store is a short 5 minute walk from The Peninsula Hotel.\n\nOpening Hours\nMon–Sat: 10am–6pm\nSun: Closed\n\nContact\n+44 207 838 9977\ncustomerservice@carolinabucci.com",
+              "content": "With each piece handcrafted at the Bucci family’s fourth-generation atelier in Florence, Carolina Bucci’s approach to design combines a legacy of expert craft with a confident subversion of traditional 18kt Gold jewellery. Each design reimagines what a fine material can and should do, introducing an effortless, everyday wear across the personalised designs. The colourful, curious and unexpected world of Carolina Bucci is presented at its stores in Florence and in London, and in carefully selected retailers worldwide. The London Flagship store is a short 5 minute walk from The Imperial Hotel.\n\nOpening Hours\nMon–Sat: 10am–6pm\nSun: Closed\n\nContact\n+44 207 838 9977\ncustomerservice@carolinabucci.com",
               "displayType": "ACTION",
               "keywords": "carolina bucci, bucci, carolina, florence, gold jewellery"
             },
@@ -5085,19 +4607,19 @@
               "uiTemplate": "DETAIL_VIEW",
               "imageAsset": "shop_david_robinson",
               "iconName": "shop_david_robinson_icon",
-              "content": "Established in Liverpool over 50 years ago by master goldsmith David M Robinson, the British fine jewellery designer and luxury watch retailer remains a family business. DMR’s stylish boutique at The Peninsula London is the first partnership with a hotel in DMR’s history, offering a selection of special pieces, including DMR’s signature engagement rings and fancy jewels, as well as a Patek Philippe pre-owned watch collection and a selection of timepieces chosen exclusively for The Peninsula London. DMR also offers bespoke designs created by the brand’s British atelier.\n\nOpening Hours \nMonday - Saturday: 10am to 5:30pm\nSunday: Closed \n\nContact\npeninsula@davidmrobinson.co.uk",
+              "content": "Established in Liverpool over 50 years ago by master goldsmith David M Robinson, the British fine jewellery designer and luxury watch retailer remains a family business. DMR’s stylish boutique at The Imperial London is the first partnership with a hotel in DMR’s history, offering a selection of special pieces, including DMR’s signature engagement rings and fancy jewels, as well as a Patek Philippe pre-owned watch collection and a selection of timepieces chosen exclusively for The Imperial London. DMR also offers bespoke designs created by the brand’s British atelier.\n\nOpening Hours \nMonday - Saturday: 10am to 5:30pm\nSunday: Closed \n\nContact\nimperial@davidmrobinson.co.uk",
               "displayType": "ACTION",
               "keywords": "david m robinson, david robinson, dmr, robinson, goldsmith, watches, patek philippe, david"
             },
             {
-              "name": "Flowers by Peninsula",
+              "name": "Flowers by Imperial",
               "level": 4,
               "uiTemplate": "DETAIL_VIEW",
               "imageAsset": "shop_flowers_pen",
               "iconName": "shop_flowers_pen_icon",
-              "content": "Located at courtyard entrance, Flowers by The Peninsula London, a floral atelier in partnership with Moyses Stevens, offers seasonal hand-tied bouquets, custom floral arrangements and display flowers that are unique to each client’s needs and space. With delivery services within London, arrangements can be delivered on the same day, or 48 hours in advance for specific orders. Flowers by The Peninsula London adorn the hotels’ main spaces, rooms and suites, residences and restaurants bringing vibrant colour and emphasising The Peninsula’s routes to bringing the outdoors in.\n\nOpening Hours \nMonday - Sunday: 10am to 5pm\n\nContact\n+44 208 138 6789\nlondonflowers@peninsula.com",
+              "content": "Located at courtyard entrance, Flowers by The Imperial London, a floral atelier in partnership with Moyses Stevens, offers seasonal hand-tied bouquets, custom floral arrangements and display flowers that are unique to each client’s needs and space. With delivery services within London, arrangements can be delivered on the same day, or 48 hours in advance for specific orders. Flowers by The Imperial London adorn the hotels’ main spaces, rooms and suites, residences and restaurants bringing vibrant colour and emphasising The Imperial’s routes to bringing the outdoors in.\n\nOpening Hours \nMonday - Sunday: 10am to 5pm\n\nContact\n+44 208 138 6789\nlondonflowers@imperial.com",
               "displayType": "ACTION",
-              "keywords": "flowers, flowers by peninsula, moyses stevens, floral, bouquets, flower shop, peninsula"
+              "keywords": "flowers, flowers by imperial, moyses stevens, floral, bouquets, flower shop, imperial"
             },
             {
               "name": "Garrard",
@@ -5105,7 +4627,7 @@
               "uiTemplate": "DETAIL_VIEW",
               "imageAsset": "shop_garrard",
               "iconName": "shop_garrard_icon",
-              "content": "The first Crown Jeweller and creator of iconic jewels for the Royal Family, Garrard has been making history since 1735. From the legendary setting of the Cullinan I diamond and glittering tiaras worn at state occasions to Princess Diana’s now-iconic engagement ring, Garrard has crafted some of the most famous jewels of all time, with its royal legacy living on in its exceptional handcrafted jewels. The store will replicate the same experience of the brand’s flagship boutique in Mayfair, including a new design concept and the opportunity to create bespoke pieces. It features a private salon, inspired by the flagship’s Queen Mary Suite, for private appointments. \n\nJoin Garrard as it celebrates the opening of its new boutique at The Peninsula. Serving up Champagne, chilled tunes courtesy of an in-store DJ every Saturday and some of London’s most sophisticated jewellery. Visit the Garrard boutique at The Arcade between 3-5pm to discover iconic collections and exclusive, new jewellery launches, accompanied by a complimentary glass of Champagne—or two.\n\nOpening Hours \nMonday - Sunday: 10am to 7pm\n\nContact\n+44 203 150 0435\nkevin@garrard.com",
+              "content": "The first Crown Jeweller and creator of iconic jewels for the Royal Family, Garrard has been making history since 1735. From the legendary setting of the Cullinan I diamond and glittering tiaras worn at state occasions to Princess Diana’s now-iconic engagement ring, Garrard has crafted some of the most famous jewels of all time, with its royal legacy living on in its exceptional handcrafted jewels. The store will replicate the same experience of the brand’s flagship boutique in Mayfair, including a new design concept and the opportunity to create bespoke pieces. It features a private salon, inspired by the flagship’s Queen Mary Suite, for private appointments. \n\nJoin Garrard as it celebrates the opening of its new boutique at The Imperial. Serving up Champagne, chilled tunes courtesy of an in-store DJ every Saturday and some of London’s most sophisticated jewellery. Visit the Garrard boutique at The Arcade between 3-5pm to discover iconic collections and exclusive, new jewellery launches, accompanied by a complimentary glass of Champagne—or two.\n\nOpening Hours \nMonday - Sunday: 10am to 7pm\n\nContact\n+44 203 150 0435\nkevin@garrard.com",
               "displayType": "ACTION",
               "keywords": "garrard, garard, gerard, garrart, garad, crown jeweller, royal family, tiaras, diamonds"
             },
@@ -5115,7 +4637,7 @@
               "uiTemplate": "DETAIL_VIEW",
               "imageAsset": "shop_gilan",
               "iconName": "shop_gilan_icon",
-              "content": "Born an artisan family with a heritage dating back to the 18th century, Turkish master jewellers Gilan blends Ottoman influences with contemporary design. Gilan’s first London store will be designed in-keeping with the brand’s signature pared-back, luxe aesthetic, reflecting the feeling of a modern museum, welcoming clients to spend time discovering, and offering a relaxing place to shop. Featuring curated collections on display in jewellery box-shaped windows, a library wall exhibiting books by English artists and designers, the space has been designed in subtle homage to the brand’s Turkish heritage. Hand-painted tiles from Istanbul, chandeliers crafted from Turkish glass, and a delightful Turkish coffee bar will create a unique ambience.\n\nGilan introduces a limited-edition wine glasses studded with diamonds and an exclusive pendant to The Peninsula London featuring the London skyline made from diamonds and coloured gemstones – destination-inspired pendants are a signature within the brand’s collections.\n\nOpening Hours \nMonday - Saturday: 10:30am to 6:30pm\nClosed Sunday\n\nContact \nBoutique Manager\n+90 532 247 26 02\ngonay@gilan.com",
+              "content": "Born an artisan family with a heritage dating back to the 18th century, Turkish master jewellers Gilan blends Ottoman influences with contemporary design. Gilan’s first London store will be designed in-keeping with the brand’s signature pared-back, luxe aesthetic, reflecting the feeling of a modern museum, welcoming clients to spend time discovering, and offering a relaxing place to shop. Featuring curated collections on display in jewellery box-shaped windows, a library wall exhibiting books by English artists and designers, the space has been designed in subtle homage to the brand’s Turkish heritage. Hand-painted tiles from Istanbul, chandeliers crafted from Turkish glass, and a delightful Turkish coffee bar will create a unique ambience.\n\nGilan introduces a limited-edition wine glasses studded with diamonds and an exclusive pendant to The Imperial London featuring the London skyline made from diamonds and coloured gemstones – destination-inspired pendants are a signature within the brand’s collections.\n\nOpening Hours \nMonday - Saturday: 10:30am to 6:30pm\nClosed Sunday\n\nContact \nBoutique Manager\n+90 532 247 26 02\ngonay@gilan.com",
               "displayType": "ACTION",
               "keywords": "gilan, gillan, jilan, gelan, turkish jeweller, ottoman, luxury jewellery"
             },
@@ -5135,7 +4657,7 @@
               "uiTemplate": "DETAIL_VIEW",
               "imageAsset": "shop_moussaieff",
               "iconName": "shop_moussaieff_icon",
-              "content": "The Moussaieff family were in the gem trade for generations. In 1963, Moussaieff Jewellers opened its Park Lane showrooms. This was followed in 2006 with the opening of a flagship store at 172 New Bond Street. The House displays important white and coloured diamonds, also important gemstones; and have served royalties and collectors of high jewellery for over 60 years. Moussaieff are now very excited to serve the Peninsula’s international clients many of them may have been seen in our Hong Kong showroom.\n\nOpening Hours \nMonday - Saturday: 10am to 6:30pm\nSunday: 12pm to 6:30pm\n\nContact\nBoutique Manager\n+44 207 290 1530\nnarmina@moussaieff.co.uk",
+              "content": "The Moussaieff family were in the gem trade for generations. In 1963, Moussaieff Jewellers opened its Park Lane showrooms. This was followed in 2006 with the opening of a flagship store at 172 New Bond Street. The House displays important white and coloured diamonds, also important gemstones; and have served royalties and collectors of high jewellery for over 60 years. Moussaieff are now very excited to serve the Imperial’s international clients many of them may have been seen in our Hong Kong showroom.\n\nOpening Hours \nMonday - Saturday: 10am to 6:30pm\nSunday: 12pm to 6:30pm\n\nContact\nBoutique Manager\n+44 207 290 1530\nnarmina@moussaieff.co.uk",
               "displayType": "ACTION",
               "keywords": "moussaieff, moussaief, musaef, mousseiff, moussef, moosaef, diamonds, gemstones"
             },
@@ -5145,7 +4667,7 @@
               "uiTemplate": "DETAIL_VIEW",
               "imageAsset": "shop_tissa_fontaneda",
               "iconName": "shop_tissa_fontaneda_icon",
-              "content": "Characterised by impeccable quality, artisan craftsmanship and attention to detail, the Spanish luxury brand Tissa Fontaneda offers unique nappa leather handbags as well as accessories and exquisite ready-to-wear – all recognisable by their standard of excellence, not by a logo. Tissa’s inspiring designs have achieved widespread recognition in high-end boutiques throughout the world, as well as her two flagship stores in Madrid and London (5 minutes walking from The Peninsula). From royalty, to socialites and politicians, Tissa Fontaneda captivates luxury connoisseurs worldwide.\nClassic and timeless, the unique “bubble” handbag is one you will fall in love with over and over again.\n\n8 Motcomb Street, London SW1X 8JU\nMonday to Saturday 10am to 6pm\nSunday closed\nContact:\nlondon@tissafontaneda.com\n0044 7538 348214\n0044 20 7235 1269",
+              "content": "Characterised by impeccable quality, artisan craftsmanship and attention to detail, the Spanish luxury brand Tissa Fontaneda offers unique nappa leather handbags as well as accessories and exquisite ready-to-wear – all recognisable by their standard of excellence, not by a logo. Tissa’s inspiring designs have achieved widespread recognition in high-end boutiques throughout the world, as well as her two flagship stores in Madrid and London (5 minutes walking from The Imperial). From royalty, to socialites and politicians, Tissa Fontaneda captivates luxury connoisseurs worldwide.\nClassic and timeless, the unique “bubble” handbag is one you will fall in love with over and over again.\n\n8 Motcomb Street, London SW1X 8JU\nMonday to Saturday 10am to 6pm\nSunday closed\nContact:\nlondon@tissafontaneda.com\n0044 7538 348214\n0044 20 7235 1269",
               "displayType": "ACTION",
               "keywords": "tissa fontaneda, tissa, fontaneda, tisa, teesa, bubble handbag, nappa leather"
             },
@@ -5155,7 +4677,7 @@
               "uiTemplate": "DETAIL_VIEW",
               "imageAsset": "shop_topaz",
               "iconName": "shop_topaz_icon",
-              "content": "Topaz Detailing, born to rewrite how car owners maintain their cars, now offer a range of bespoke detailing and protection services onsite at The Peninsula and available to book during your stay. We incorporate all from enhancement and protection through to maintenance, and handle the largest volume of supercars in the world; whether you need a luxury wash, paint correction, paint protection film application, or ceramic coating, our skilled detailers and technicians have you covered.\n\nOpening Hours\nMonday - Saturday: 8am to 6pm\n\nContact\n+44 2037 638 995\npeninsula@topazdetailing.com",
+              "content": "Topaz Detailing, born to rewrite how car owners maintain their cars, now offer a range of bespoke detailing and protection services onsite at The Imperial and available to book during your stay. We incorporate all from enhancement and protection through to maintenance, and handle the largest volume of supercars in the world; whether you need a luxury wash, paint correction, paint protection film application, or ceramic coating, our skilled detailers and technicians have you covered.\n\nOpening Hours\nMonday - Saturday: 8am to 6pm\n\nContact\n+44 2037 638 995\nimperial@topazdetailing.com",
               "displayType": "ACTION",
               "keywords": "topaz, topaz detailing, topas, toe paz, car detailing, supercars"
             }
@@ -5165,7 +4687,7 @@
           "name": "Concierge Recommends",
           "level": 3,
           "uiTemplate": "CHOICE_LIST",
-          "imageAsset": "concierge_recommends",
+          "imageAsset": "shop_harrods",
           "iconName": "concierge_recommends_icon",
           "content": "Personalized insider recommendations for London's finest fashion houses and private shopping suites.",
           "displayType": "LIST",
@@ -5177,7 +4699,7 @@
               "uiTemplate": "DETAIL_VIEW",
               "imageAsset": "shop_motcomb",
               "iconName": "",
-              "content": "Belgravia SW1X\n\nThis delightful pedestrianised shopping street – just around the corner from The Peninsula London – boasts buzzy restaurants, upscale boutiques, shops, and cafés. A highlight for many visitors is Pantechnicon, a single five-storey space showcasing Nordic and Japanese shops, cafés, and restaurants – including an elegant rooftop eatery.\n\nShould you require further information, please contact our Concierge team or visit www.belgravialdn.com.\n",
+              "content": "Belgravia SW1X\n\nThis delightful pedestrianised shopping street – just around the corner from The Imperial London – boasts buzzy restaurants, upscale boutiques, shops, and cafés. A highlight for many visitors is Pantechnicon, a single five-storey space showcasing Nordic and Japanese shops, cafés, and restaurants – including an elegant rooftop eatery.\n\nShould you require further information, please contact our Concierge team or visit www.belgravialdn.com.\n",
               "displayType": "ACTION",
               "keywords": "concierge recommends, shopping guide, london shopping, motcomb street, motcomb, street"
             },

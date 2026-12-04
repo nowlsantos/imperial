@@ -1,6 +1,6 @@
 # Imperial — Aris AI Luxury Concierge (Kotlin Multiplatform)
 
-**Imperial** is a **Kotlin Multiplatform (Android + iOS)** Compose Multiplatform application powering **Aris**, a real-time voice and touch digital concierge built for luxury hotel guest suites (The Peninsula London experience).
+**Imperial** is a **Kotlin Multiplatform (Android + iOS)** Compose Multiplatform application powering **Aris**, a real-time voice and touch digital concierge built for luxury hotel guest suites (The Imperial London experience).
 
 It combines a shared Compose Multiplatform UI, bidirectional real-time audio streaming via the **Gemini Live WebSocket API**, metadata-driven hotel directory navigation (`master_tree.json`), interactive multi-zone room controls, media hub remotes, and in-room dining/service ordering—all sharing a single codebase across Android and iOS.
 
@@ -16,7 +16,7 @@ It combines a shared Compose Multiplatform UI, bidirectional real-time audio str
 - **Luxury Suite Dashboard & Metadata-Driven Navigation**
   - Dynamic hierarchical tree powered by `master_tree.json` (`NodeNavigationEngine` + `NavigationAliasRegistry` + diacritic normalization).
   - Supports `RIBBON_HUB`, `CATEGORY_GRID`, `CHOICE_LIST`, `DETAIL_VIEW`, `SELECTION_VIEW`, `ORDER_SUMMARY`, `ROOM_CONTROLS`, and `MEDIA_HUB` templates.
-  - Local London analog/digital clock, 15-minute cached Open-Meteo live weather widget, Peninsula gallery, and top-bar modals (Messages/PenChat, Languages, My Orders, Theme toggle).
+  - Local London analog/digital clock, 15-minute cached Open-Meteo live weather widget, Imperial gallery, and top-bar modals (Messages/PenChat, Languages, My Orders, Theme toggle).
 - **Multi-Zone Smart Room Controls**
   - Zone switching across **Bedroom**, **Living Room**, and **Sitting Room** (`RoomControlDashboard` & `RoomControlSyncEngine`).
   - Interactive 270° climate thermostat (`°C` / `°F`), rotary fan speed dial (`OFF`–`MAX`), lighting dimmer slider, dual-handle curtain slider, master light switches, and zone mood presets.
@@ -143,7 +143,7 @@ Test suites currently cover:
 - `GeminiLiveProtocolTest` — WebSocket setup payloads, tool responses, and server event parsing
 - `GeminiToolHandlersTest` — ViewModel/Coordinator handling for navigation, room control, media, dining orders, and standby
 - `GeminiLiveManagerTest` — WebSocket session lifecycle, state transitions, and tool dispatch round-trips
-- `IconUtilsTest`, `PeninsulaDashboardHubTest`, `ConciergeScreenStateTest` — Resource mapping and UI state logic
+- `IconUtilsTest`, `ImperialDashboardHubTest`, `ConciergeScreenStateTest` — Resource mapping and UI state logic
 
 ---
 

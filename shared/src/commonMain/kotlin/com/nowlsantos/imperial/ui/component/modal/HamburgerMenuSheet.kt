@@ -1,0 +1,377 @@
+package com.nowlsantos.imperial.ui.component.modal
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.Mail
+import androidx.compose.material.icons.outlined.NotificationsNone
+import androidx.compose.material.icons.outlined.RoomService
+import androidx.compose.material.icons.outlined.ShoppingBag
+import androidx.compose.material.icons.outlined.Spa
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.Tv
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.nowlsantos.common.DocumentNode
+import com.nowlsantos.imperial.resources.Res
+import com.nowlsantos.imperial.resources.close_label
+import com.nowlsantos.imperial.resources.menu_back_to_main
+import com.nowlsantos.imperial.resources.menu_dining
+import com.nowlsantos.imperial.resources.menu_guest_services
+import com.nowlsantos.imperial.resources.menu_language
+import com.nowlsantos.imperial.resources.menu_messages
+import com.nowlsantos.imperial.resources.menu_my_orders
+import com.nowlsantos.imperial.resources.menu_penchat
+import com.nowlsantos.imperial.resources.menu_room_control
+import com.nowlsantos.imperial.resources.menu_section_hotel
+import com.nowlsantos.imperial.resources.menu_section_language
+import com.nowlsantos.imperial.resources.menu_section_my_stay
+import com.nowlsantos.imperial.resources.menu_shopping
+import com.nowlsantos.imperial.resources.menu_spa_wellness
+import com.nowlsantos.imperial.resources.menu_title
+import com.nowlsantos.imperial.resources.menu_tv_remote
+import com.nowlsantos.imperial.ui.component.findNodeOrSynthetic
+import com.nowlsantos.imperial.ui.theme.BlackPen
+import com.nowlsantos.imperial.ui.theme.ConciergeMotion
+import com.nowlsantos.imperial.ui.theme.GoldPen
+import com.nowlsantos.imperial.ui.theme.MenuCardSurface
+import com.nowlsantos.imperial.ui.theme.MenuCloseButtonBackground
+import com.nowlsantos.imperial.ui.theme.MenuIconBadgeBackground
+import com.nowlsantos.imperial.ui.theme.MenuSectionHeaderGrey
+import com.nowlsantos.imperial.ui.theme.MenuSheetBackground
+import com.nowlsantos.imperial.ui.theme.WhitePen
+import com.nowlsantos.imperial.ui.theme.sfTypography
+import org.jetbrains.compose.resources.stringResource
+
+@Composable
+fun HamburgerMenuSheet(
+    visible: Boolean,
+    nodes: List<DocumentNode>,
+    activeLanguage: String,
+    onDismiss: () -> Unit,
+    onHomeClick: () -> Unit,
+    onNodeClick: (DocumentNode) -> Unit,
+    onOpenModal: (TopBarDialogType) -> Unit
+) {
+    val languageCode = remember(activeLanguage) {
+        when {
+            activeLanguage.contains("Chinese", ignoreCase = true) -> "ZH"
+            activeLanguage.contains("Arabic", ignoreCase = true) -> "AR"
+            activeLanguage.contains("French", ignoreCase = true) -> "FR"
+            activeLanguage.contains("Spanish", ignoreCase = true) -> "ES"
+            activeLanguage.contains("Japanese", ignoreCase = true) -> "JA"
+            else -> "EN"
+        }
+    }
+
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn(ConciergeMotion.smoothTween(ConciergeMotion.FADE_IN_MS)),
+        exit = fadeOut(ConciergeMotion.smoothTween(ConciergeMotion.SHEET_EXIT_MS))
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(BlackPen.copy(alpha = 0.65f))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onDismiss
+                ),
+            contentAlignment = Alignment.BottomCenter
+        ) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 560.dp)
+                    .fillMaxHeight(0.92f)
+                    .animateEnterExit(
+                        enter = slideInVertically(ConciergeMotion.smoothTween(ConciergeMotion.SHEET_ENTER_MS)) { it } +
+                            fadeIn(ConciergeMotion.smoothTween(ConciergeMotion.FADE_IN_MS)),
+                        exit = slideOutVertically(ConciergeMotion.smoothTween(ConciergeMotion.SHEET_EXIT_MS)) { it } +
+                            fadeOut(ConciergeMotion.smoothTween(ConciergeMotion.FADE_OUT_MS))
+                    )
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {}
+                    ),
+                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+                color = MenuSheetBackground
+            ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .navigationBarsPadding()
+                            .padding(horizontal = 20.dp)
+                    ) {
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        // Drag handle pill
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.CenterHorizontally)
+                                .size(width = 38.dp, height = 4.dp)
+                                .clip(RoundedCornerShape(2.dp))
+                                .background(WhitePen.copy(alpha = 0.35f))
+                        )
+
+                        Spacer(modifier = Modifier.height(14.dp))
+
+                        // Header: "Menu" + Close button
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = stringResource(Res.string.menu_title),
+                                style = sfTypography.titleLarge,
+                                color = WhitePen,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 20.sp
+                            )
+
+                            Surface(
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clickable(onClick = onDismiss),
+                                shape = CircleShape,
+                                color = MenuCloseButtonBackground
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Default.Close,
+                                        contentDescription = stringResource(Res.string.close_label),
+                                        tint = WhitePen,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(18.dp))
+
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f)
+                                .verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(20.dp)
+                        ) {
+                            // MY STAY
+                            MenuSection(title = stringResource(Res.string.menu_section_my_stay)) {
+                                MenuRowItem(
+                                    icon = Icons.Outlined.Mail,
+                                    label = stringResource(Res.string.menu_messages),
+                                    onClick = { onOpenModal(TopBarDialogType.MESSAGES) }
+                                )
+                                MenuSectionDivider()
+                                MenuRowItem(
+                                    icon = Icons.Outlined.ShoppingBag,
+                                    label = stringResource(Res.string.menu_my_orders),
+                                    onClick = { onOpenModal(TopBarDialogType.MY_ORDERS) }
+                                )
+                            }
+
+                            // LANGUAGE
+                            MenuSection(title = stringResource(Res.string.menu_section_language)) {
+                                MenuRowItem(
+                                    icon = Icons.Outlined.Language,
+                                    label = stringResource(Res.string.menu_language),
+                                    trailingText = languageCode,
+                                    onClick = { onOpenModal(TopBarDialogType.LANGUAGE) }
+                                )
+                            }
+
+                            // HOTEL
+                            MenuSection(title = stringResource(Res.string.menu_section_hotel)) {
+                                MenuRowItem(
+                                    icon = Icons.Filled.Home,
+                                    label = stringResource(Res.string.menu_back_to_main),
+                                    onClick = onHomeClick
+                                )
+                                MenuSectionDivider()
+                                MenuRowItem(
+                                    icon = Icons.Outlined.Tune,
+                                    label = stringResource(Res.string.menu_room_control),
+                                    onClick = { onNodeClick(findNodeOrSynthetic(nodes, "Room Controls")) }
+                                )
+                                MenuSectionDivider()
+                                MenuRowItem(
+                                    icon = Icons.Outlined.Tv,
+                                    label = stringResource(Res.string.menu_tv_remote),
+                                    onClick = { onNodeClick(findNodeOrSynthetic(nodes, "TV", displayName = "TV")) }
+                                )
+                                MenuSectionDivider()
+                                MenuRowItem(
+                                    icon = Icons.Outlined.NotificationsNone,
+                                    label = stringResource(Res.string.menu_guest_services),
+                                    onClick = { onNodeClick(findNodeOrSynthetic(nodes, "Guest Services")) }
+                                )
+                                MenuSectionDivider()
+                                MenuRowItem(
+                                    icon = Icons.Outlined.RoomService,
+                                    label = stringResource(Res.string.menu_dining),
+                                    onClick = { onNodeClick(findNodeOrSynthetic(nodes, "Dining")) }
+                                )
+                                MenuSectionDivider()
+                                MenuRowItem(
+                                    icon = Icons.Outlined.Spa,
+                                    label = stringResource(Res.string.menu_spa_wellness),
+                                    onClick = { onNodeClick(findNodeOrSynthetic(nodes, "Spa and Wellness")) }
+                                )
+                                MenuSectionDivider()
+                                MenuRowItem(
+                                    icon = Icons.Outlined.ShoppingBag,
+                                    label = stringResource(Res.string.menu_shopping),
+                                    onClick = { onNodeClick(findNodeOrSynthetic(nodes, "Shopping")) }
+                                )
+                                MenuSectionDivider()
+                                MenuRowItem(
+                                    icon = Icons.Outlined.Mail,
+                                    label = stringResource(Res.string.menu_penchat),
+                                    onClick = { onOpenModal(TopBarDialogType.MESSAGES) }
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.height(16.dp))
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+@Composable
+private fun MenuSection(
+    title: String,
+    content: @Composable () -> Unit
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = title,
+            style = sfTypography.labelMedium,
+            color = MenuSectionHeaderGrey,
+            letterSpacing = 1.sp,
+            fontSize = 12.sp,
+            modifier = Modifier.padding(start = 4.dp, bottom = 10.dp)
+        )
+
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            color = MenuCardSurface
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                content()
+            }
+        }
+    }
+}
+
+@Composable
+private fun MenuRowItem(
+    icon: ImageVector,
+    label: String,
+    trailingText: String? = null,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Surface(
+            modifier = Modifier.size(34.dp),
+            shape = RoundedCornerShape(8.dp),
+            color = MenuIconBadgeBackground
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = label,
+                    tint = GoldPen,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.width(14.dp))
+
+        Text(
+            text = label,
+            style = sfTypography.bodyLarge,
+            color = WhitePen,
+            fontWeight = FontWeight.Normal,
+            modifier = Modifier.weight(1f)
+        )
+
+        if (!trailingText.isNullOrBlank()) {
+            Text(
+                text = trailingText,
+                style = sfTypography.bodyMedium,
+                color = WhitePen.copy(alpha = 0.65f),
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.padding(end = 8.dp)
+            )
+        }
+
+        Icon(
+            imageVector = Icons.Default.ChevronRight,
+            contentDescription = null,
+            tint = WhitePen.copy(alpha = 0.55f),
+            modifier = Modifier.size(18.dp)
+        )
+    }
+}
+
+@Composable
+private fun MenuSectionDivider() {
+    HorizontalDivider(
+        modifier = Modifier.padding(horizontal = 16.dp),
+        thickness = 0.5.dp,
+        color = WhitePen.copy(alpha = 0.08f)
+    )
+}

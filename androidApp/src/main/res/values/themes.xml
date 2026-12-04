@@ -2,7 +2,7 @@
 <resources>
 
     <style name="Theme.Imperial" parent="android:Theme.Material.NoActionBar">
-        <!-- Peninsula Dark Charcoal Launch Window Background -->
+        <!-- Imperial Dark Charcoal Launch Window Background -->
         <item name="android:windowBackground">#111418</item>
         <item name="android:statusBarColor">#111418</item>
         <item name="android:navigationBarColor">#111418</item>

@@ -33,7 +33,7 @@ The agent MUST NEVER change, modify, alter, overwrite, or refactor any UI enhanc
 
 ```text
 imperial/
-├── composeApp/ (Shared Kotlin Multiplatform Module)
+├── shared/ (Shared Kotlin Multiplatform Module)
 │   └── src/
 │       ├── commonMain/
 │       │   ├── composeResources/

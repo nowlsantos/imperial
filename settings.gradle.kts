@@ -1,4 +1,4 @@
-rootProject.name = "imperial"
+rootProject.name = "Imperial"
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
 pluginManagement {
@@ -28,5 +28,5 @@ dependencyResolutionManagement {
     }
 }
 
-include(":composeApp")
+include(":shared")
 include(":androidApp")

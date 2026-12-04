@@ -1,0 +1,147 @@
+package com.nowlsantos.imperial.ui.component
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.nowlsantos.common.DocumentNode
+import com.nowlsantos.imperial.ui.component.widget.debouncedClick
+import com.nowlsantos.imperial.ui.theme.BlackPen
+import com.nowlsantos.imperial.ui.theme.MenuCardSurface
+import com.nowlsantos.imperial.ui.theme.Transparent
+import com.nowlsantos.imperial.ui.theme.WhitePen
+import com.nowlsantos.imperial.ui.theme.sfTypography
+import com.nowlsantos.imperial.utils.Logger
+import com.nowlsantos.imperial.utils.getCardImageResource
+import com.nowlsantos.imperial.utils.resolveExactPhotoDrawable
+import org.jetbrains.compose.resources.painterResource
+
+@Composable
+fun CategoryGrid(
+    title: String,
+    nodes: List<DocumentNode>,
+    onNodeClick: (DocumentNode) -> Unit,
+) {
+    Logger.d("CategoryGrid '$title' rendering ${nodes.size} nodes", "CATEGORY_GRID")
+    val listState = key(title) { rememberLazyListState() }
+
+    LaunchedEffect(title) {
+        listState.scrollToItem(0)
+    }
+
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .clipToBounds(),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp),
+        ) {
+            items(nodes, key = { it.name }) { node ->
+                CategoryBannerCard(
+                    node = node,
+                    onClick = { onNodeClick(node) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun CategoryBannerCard(
+    node: DocumentNode,
+    onClick: () -> Unit,
+) {
+    val bannerPhoto = resolveExactPhotoDrawable(node.imageAsset)
+
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .aspectRatio(2.60f)
+            .debouncedClick(debounceTimeMs = 200L, onClick = onClick),
+        shape = RoundedCornerShape(8.dp),
+        color = MenuCardSurface,
+        border = BorderStroke(0.5.dp, WhitePen.copy(alpha = 0.1f))
+    ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            if (bannerPhoto != null) {
+                Image(
+                    painter = painterResource(bannerPhoto),
+                    contentDescription = node.name,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                0.35f to Transparent,
+                                1.0f to BlackPen.copy(alpha = 0.82f)
+                            )
+                        )
+                )
+            } else {
+                val fallbackIcon = getCardImageResource(node)
+                Image(
+                    painter = painterResource(fallbackIcon),
+                    contentDescription = node.name,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .size(56.dp)
+                        .align(Alignment.Center)
+                        .padding(bottom = 18.dp)
+                )
+            }
+
+            Text(
+                text = node.name.uppercase(),
+                style = sfTypography.titleMedium,
+                color = WhitePen,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Normal,
+                letterSpacing = 1.sp,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+            )
+        }
+    }
+}

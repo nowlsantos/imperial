@@ -20,15 +20,13 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nowlsantos.imperial.platform.AndroidPlatformContext
 import com.nowlsantos.imperial.presentation.ConciergeUiEvent
 import com.nowlsantos.imperial.presentation.ConciergeViewModel
 import com.nowlsantos.imperial.ui.component.widget.ShowExitDialog
 import com.nowlsantos.imperial.ui.screen.ConciergeScreen
-import com.nowlsantos.imperial.ui.theme.PeninsulaTheme
+import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.utils.Logger
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
@@ -51,12 +49,11 @@ class MainActivity : ComponentActivity() {
         }
 
         enableEdgeToEdge()
-        Logger.i("MainActivity created. Setting up EdgeToEdge & Immersive Mode.")
+        Logger.i("MainActivity created. Setting up EdgeToEdge light system bar icons.")
 
-        // Set up immersive mode
         WindowCompat.getInsetsController(window, window.decorView).apply {
-            hide(WindowInsetsCompat.Type.systemBars())
-            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = false
         }
 
         super.onCreate(savedInstanceState)
@@ -73,7 +70,7 @@ class MainActivity : ComponentActivity() {
                 showExitDialog = true
             }
 
-            PeninsulaTheme(darkTheme = uiState.isDarkMode) {
+            ImperialTheme(darkTheme = uiState.isDarkMode) {
                 ConciergeScreen(viewModel = viewModel)
 
                 if (showExitDialog) {

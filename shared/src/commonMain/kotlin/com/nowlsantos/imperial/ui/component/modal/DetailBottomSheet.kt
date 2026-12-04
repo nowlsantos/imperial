@@ -1,0 +1,313 @@
+package com.nowlsantos.imperial.ui.component.modal
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.nowlsantos.common.DocumentNode
+import com.nowlsantos.imperial.presentation.ScrollEvent
+import com.nowlsantos.imperial.resources.Res
+import com.nowlsantos.imperial.resources.close_label
+import com.nowlsantos.imperial.ui.component.widget.RoomControlWidget
+import com.nowlsantos.imperial.ui.component.widget.ServiceActionWidget
+import com.nowlsantos.imperial.ui.component.widget.SmartText
+import com.nowlsantos.imperial.ui.theme.BlackPen
+import com.nowlsantos.imperial.ui.theme.ConciergeMotion
+import com.nowlsantos.imperial.ui.theme.GoldPen
+import com.nowlsantos.imperial.ui.theme.MenuCardSurface
+import com.nowlsantos.imperial.ui.theme.MenuCloseButtonBackground
+import com.nowlsantos.imperial.ui.theme.MenuSheetBackground
+import com.nowlsantos.imperial.ui.theme.Transparent
+import com.nowlsantos.imperial.ui.theme.WhitePen
+import com.nowlsantos.imperial.ui.theme.sfTypography
+import com.nowlsantos.imperial.utils.resolveDrawableByName
+import com.nowlsantos.imperial.utils.resolveExactPhotoDrawable
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
+
+/**
+ * DETAIL BOTTOM SHEET
+ * Presents leaf DETAIL_VIEW nodes inside a smooth portrait modal bottom sheet
+ * over the parent list/category screen.
+ */
+@Composable
+fun DetailBottomSheet(
+    node: DocumentNode?,
+    actionParams: Map<String, String>? = null,
+    roomStates: Map<String, String> = emptyMap(),
+    mediaState: Map<String, String> = emptyMap(),
+    navStack: List<DocumentNode> = emptyList(),
+    scrollEvent: ScrollEvent? = null,
+    onScrollStatusChanged: (canScrollDown: Boolean, canScrollUp: Boolean) -> Unit = { _, _ -> },
+    onDismiss: () -> Unit,
+) {
+    var renderedNode by remember { mutableStateOf(node) }
+    if (node != null) {
+        renderedNode = node
+    }
+
+    AnimatedVisibility(
+        visible = node != null,
+        enter = fadeIn(ConciergeMotion.smoothTween(ConciergeMotion.FADE_IN_MS)),
+        exit = fadeOut(ConciergeMotion.smoothTween(ConciergeMotion.SHEET_EXIT_MS))
+    ) {
+        val activeNode = renderedNode ?: return@AnimatedVisibility
+
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(BlackPen.copy(alpha = 0.65f))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onDismiss
+                ),
+            contentAlignment = Alignment.BottomCenter
+        ) {
+            val maxSheetHeight = maxHeight * 0.88f
+            val scrollState = key(activeNode.name) { rememberScrollState() }
+
+            LaunchedEffect(activeNode.name) {
+                scrollState.scrollTo(0)
+            }
+
+            val canScrollDown by remember { derivedStateOf { scrollState.canScrollForward } }
+            val canScrollUp by remember { derivedStateOf { scrollState.canScrollBackward } }
+
+            LaunchedEffect(canScrollDown, canScrollUp) {
+                onScrollStatusChanged(canScrollDown, canScrollUp)
+            }
+
+            LaunchedEffect(scrollEvent) {
+                scrollEvent?.let { event ->
+                    val scrollSpec = ConciergeMotion.smoothTween<Float>(ConciergeMotion.SCROLL_GLIDE_MS)
+                    when (event.direction) {
+                        "DOWN" -> scrollState.animateScrollTo(
+                            (scrollState.value + 500).coerceAtMost(scrollState.maxValue),
+                            animationSpec = scrollSpec
+                        )
+                        "UP" -> scrollState.animateScrollTo(
+                            (scrollState.value - 500).coerceAtLeast(0),
+                            animationSpec = scrollSpec
+                        )
+                        "TOP" -> scrollState.animateScrollTo(0, animationSpec = scrollSpec)
+                        "BOTTOM" -> scrollState.animateScrollTo(scrollState.maxValue, animationSpec = scrollSpec)
+                    }
+                }
+            }
+
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 560.dp)
+                    .heightIn(max = maxSheetHeight)
+                    .animateEnterExit(
+                        enter = slideInVertically(ConciergeMotion.smoothTween(ConciergeMotion.SHEET_ENTER_MS)) { it } +
+                            fadeIn(ConciergeMotion.smoothTween(ConciergeMotion.FADE_IN_MS)),
+                        exit = slideOutVertically(ConciergeMotion.smoothTween(ConciergeMotion.SHEET_EXIT_MS)) { it } +
+                            fadeOut(ConciergeMotion.smoothTween(ConciergeMotion.FADE_OUT_MS))
+                    )
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {}
+                    ),
+                shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+                color = MenuSheetBackground
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                ) {
+                    val photoDrawable = resolveExactPhotoDrawable(activeNode.imageAsset)
+
+                    // Scrollable Hero (bleeding top, left, right) + Title & Body Content
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(scrollState)
+                            .padding(bottom = 24.dp)
+                    ) {
+                        if (photoDrawable != null) {
+                            Image(
+                                painter = painterResource(photoDrawable),
+                                contentDescription = activeNode.name,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .aspectRatio(1.40f)
+                            )
+                            Spacer(modifier = Modifier.height(20.dp))
+                        } else if (!activeNode.imageAsset.isNullOrBlank()) {
+                            val fallbackRes = resolveDrawableByName(activeNode.imageAsset)
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(162.dp)
+                                    .background(MenuCardSurface),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Image(
+                                    painter = painterResource(fallbackRes),
+                                    contentDescription = activeNode.name,
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier.size(72.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(20.dp))
+                        } else {
+                            val parentNode = navStack.getOrNull(navStack.size - 2) ?: activeNode
+                            val resolvedIcon = activeNode.iconName ?: parentNode.iconName
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 48.dp)
+                                    .height(180.dp)
+                            ) {
+                                when (resolvedIcon) {
+                                    "controls" -> {
+                                        val category = parentNode.name.uppercase()
+                                        val geminiValue = roomStates["$category-All"]
+                                        RoomControlWidget(
+                                            type = actionParams?.get("type") ?: category,
+                                            value = geminiValue ?: actionParams?.get("value") ?: activeNode.name
+                                        )
+                                    }
+                                    "media" -> {
+                                        val category = parentNode.name.uppercase()
+                                        val currentPlay = mediaState[category] ?: activeNode.name
+                                        RoomControlWidget(
+                                            type = category.uppercase(),
+                                            value = currentPlay
+                                        )
+                                    }
+                                    else -> {
+                                        ServiceActionWidget(
+                                            title = activeNode.name,
+                                            subtitle = actionParams?.get("subtitle") ?: parentNode.name,
+                                            status = actionParams?.get("status") ?: "AVAILABLE",
+                                            iconType = "SERVICE"
+                                        )
+                                    }
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(20.dp))
+                        }
+
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 20.dp)
+                        ) {
+                            Text(
+                                text = activeNode.name,
+                                style = sfTypography.headlineSmall,
+                                color = GoldPen,
+                                fontWeight = FontWeight.Medium,
+                                letterSpacing = 0.5.sp
+                            )
+
+                            if (activeNode.content.isNotBlank()) {
+                                Spacer(modifier = Modifier.height(14.dp))
+                                SmartText(
+                                    text = activeNode.content,
+                                    color = WhitePen.copy(alpha = 0.88f)
+                                )
+                            }
+                        }
+                    }
+
+                    // Top scrim + overlaid drag handle and Close button over bleeding hero image
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(72.dp)
+                            .align(Alignment.TopCenter)
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(
+                                        BlackPen.copy(alpha = 0.52f),
+                                        Transparent
+                                    )
+                                )
+                            )
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .padding(top = 10.dp)
+                                .size(width = 38.dp, height = 4.dp)
+                                .clip(RoundedCornerShape(2.dp))
+                                .background(WhitePen.copy(alpha = 0.65f))
+                        )
+
+                        Surface(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(top = 14.dp, end = 16.dp)
+                                .size(34.dp),
+                            shape = CircleShape,
+                            color = MenuCloseButtonBackground.copy(alpha = 0.85f),
+                            border = BorderStroke(0.5.dp, WhitePen.copy(alpha = 0.25f)),
+                            onClick = onDismiss
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = stringResource(Res.string.close_label),
+                                    tint = WhitePen,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

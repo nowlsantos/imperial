@@ -1,0 +1,412 @@
+package com.nowlsantos.imperial.ui.component
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.nowlsantos.common.DocumentNode
+import com.nowlsantos.imperial.platform.platformRoundedShadow
+import com.nowlsantos.imperial.resources.Res
+import com.nowlsantos.imperial.resources.hub_aris_listening
+import com.nowlsantos.imperial.resources.hub_aris_speak
+import com.nowlsantos.imperial.resources.hub_aris_speaking
+import com.nowlsantos.imperial.resources.hub_aris_thinking
+import com.nowlsantos.imperial.resources.hub_dining
+import com.nowlsantos.imperial.resources.hub_guest_services
+import com.nowlsantos.imperial.resources.hub_penchat
+import com.nowlsantos.imperial.resources.hub_room_control
+import com.nowlsantos.imperial.resources.hub_shopping
+import com.nowlsantos.imperial.resources.hub_spa_wellness
+import com.nowlsantos.imperial.resources.hub_tv_remote
+import com.nowlsantos.imperial.resources.microphone
+import com.nowlsantos.imperial.resources.top_penchat_icon
+import com.nowlsantos.imperial.ui.component.widget.AudioWaveformBars
+import com.nowlsantos.imperial.ui.component.widget.VoiceIndicatorState
+import com.nowlsantos.imperial.ui.component.widget.debouncedClick
+import com.nowlsantos.imperial.ui.theme.BlackPen
+import com.nowlsantos.imperial.ui.theme.GoldPen
+import com.nowlsantos.imperial.ui.theme.IndicatorBlue
+import com.nowlsantos.imperial.ui.theme.IndicatorGreen
+import com.nowlsantos.imperial.ui.theme.PhoneBackgroundDark
+import com.nowlsantos.imperial.ui.theme.PhoneCardGradientBottom
+import com.nowlsantos.imperial.ui.theme.PhoneCardGradientMid
+import com.nowlsantos.imperial.ui.theme.PhoneCardGradientTop
+import com.nowlsantos.imperial.ui.theme.Transparent
+import com.nowlsantos.imperial.ui.theme.WhitePen
+import com.nowlsantos.imperial.ui.theme.sfTypography
+import com.nowlsantos.imperial.utils.getCardImageResource
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
+
+@Composable
+fun ImperialDashboardHub(
+    nodes: List<DocumentNode>,
+    isListening: Boolean = false,
+    isSpeaking: Boolean = false,
+    isStreaming: Boolean = false,
+    voiceVolume: Float = 0f,
+    onNodeClick: (DocumentNode) -> Unit,
+    onPenchatClick: () -> Unit = {},
+    onMicClick: () -> Unit = {}
+) {
+    val roomControlNode = findNodeOrSynthetic(nodes, "Room Controls")
+    val tvRemoteNode = findNodeOrSynthetic(nodes, "TV", displayName = "TV")
+    val guestServicesNode = findNodeOrSynthetic(nodes, "Guest Services")
+    val diningNode = findNodeOrSynthetic(nodes, "Dining")
+    val spaWellnessNode = findNodeOrSynthetic(nodes, "Spa and Wellness")
+    val shoppingNode = findNodeOrSynthetic(nodes, "Shopping")
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(PhoneBackgroundDark)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        // Row 1: Room Control | TV Remote
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            PhoneHubCard(
+                title = stringResource(Res.string.hub_room_control),
+                iconRes = getCardImageResource(roomControlNode),
+                modifier = Modifier.weight(1f).aspectRatio(1.02f),
+                onClick = { onNodeClick(roomControlNode) }
+            )
+            PhoneHubCard(
+                title = stringResource(Res.string.hub_tv_remote),
+                iconRes = getCardImageResource(tvRemoteNode),
+                modifier = Modifier.weight(1f).aspectRatio(1.02f),
+                onClick = { onNodeClick(tvRemoteNode) }
+            )
+        }
+
+        // Row 2: Guest Services | Dining
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            PhoneHubCard(
+                title = stringResource(Res.string.hub_guest_services),
+                iconRes = getCardImageResource(guestServicesNode),
+                modifier = Modifier.weight(1f).aspectRatio(1.02f),
+                onClick = { onNodeClick(guestServicesNode) }
+            )
+            PhoneHubCard(
+                title = stringResource(Res.string.hub_dining),
+                iconRes = getCardImageResource(diningNode),
+                modifier = Modifier.weight(1f).aspectRatio(1.02f),
+                onClick = { onNodeClick(diningNode) }
+            )
+        }
+
+        // Row 3: Spa & Wellness | Shopping
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            PhoneHubCard(
+                title = stringResource(Res.string.hub_spa_wellness),
+                iconRes = getCardImageResource(spaWellnessNode),
+                modifier = Modifier.weight(1f).aspectRatio(1.02f),
+                onClick = { onNodeClick(spaWellnessNode) }
+            )
+            PhoneHubCard(
+                title = stringResource(Res.string.hub_shopping),
+                iconRes = getCardImageResource(shoppingNode),
+                modifier = Modifier.weight(1f).aspectRatio(1.02f),
+                onClick = { onNodeClick(shoppingNode) }
+            )
+        }
+
+        // Row 4: Penchat | Aris Microphone button
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            PhoneHubCard(
+                title = stringResource(Res.string.hub_penchat),
+                iconRes = Res.drawable.top_penchat_icon,
+                modifier = Modifier.weight(1f).aspectRatio(1.02f),
+                onClick = onPenchatClick
+            )
+
+            ArisHubMicCard(
+                isListening = isListening,
+                isSpeaking = isSpeaking,
+                isStreaming = isStreaming,
+                voiceVolume = voiceVolume,
+                modifier = Modifier.weight(1f).aspectRatio(1.02f),
+                onClick = onMicClick
+            )
+        }
+
+        Spacer(modifier = Modifier.height(6.dp))
+    }
+}
+
+@Composable
+private fun PhoneHubCard(
+    title: String,
+    iconRes: DrawableResource,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    val cardShape = RoundedCornerShape(14.dp)
+    val gradientBrush = Brush.verticalGradient(
+        colors = listOf(
+            PhoneCardGradientTop,
+            PhoneCardGradientMid,
+            PhoneCardGradientBottom
+        )
+    )
+
+    Surface(
+        modifier = modifier
+            .clip(cardShape)
+            .background(gradientBrush, cardShape)
+            .border(
+                BorderStroke(1.dp, WhitePen.copy(alpha = 0.06f)),
+                shape = cardShape
+            )
+            .debouncedClick(debounceTimeMs = 200L, onClick = onClick),
+        shape = cardShape,
+        color = Transparent
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 12.dp, vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(iconRes),
+                    contentDescription = title,
+                    modifier = Modifier.size(72.dp),
+                    contentScale = ContentScale.Fit
+                )
+            }
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            Text(
+                text = title,
+                style = sfTypography.labelMedium,
+                color = WhitePen.copy(alpha = 0.92f),
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Normal,
+                letterSpacing = 0.8.sp,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun ArisHubMicCard(
+    isListening: Boolean,
+    isSpeaking: Boolean,
+    isStreaming: Boolean,
+    voiceVolume: Float,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    val indicatorState = when {
+        isSpeaking || isStreaming -> VoiceIndicatorState.ARIS_SPEAKING
+        isListening -> VoiceIndicatorState.GUEST_SPEAKING
+        else -> VoiceIndicatorState.STANDBY
+    }
+
+    val activeColor by animateColorAsState(
+        targetValue = when (indicatorState) {
+            VoiceIndicatorState.GUEST_SPEAKING -> IndicatorGreen
+            VoiceIndicatorState.ARIS_SPEAKING -> IndicatorBlue
+            VoiceIndicatorState.STANDBY -> GoldPen
+        },
+        animationSpec = tween(300),
+        label = "arisHubMicColor"
+    )
+
+    val statusText = when {
+        isSpeaking -> stringResource(Res.string.hub_aris_speaking)
+        isStreaming -> stringResource(Res.string.hub_aris_thinking)
+        isListening -> stringResource(Res.string.hub_aris_listening)
+        else -> stringResource(Res.string.hub_aris_speak)
+    }
+
+    val isActive = indicatorState != VoiceIndicatorState.STANDBY
+    val cardShape = RoundedCornerShape(14.dp)
+    val gradientBrush = Brush.verticalGradient(
+        colors = listOf(
+            PhoneCardGradientTop,
+            PhoneCardGradientMid,
+            PhoneCardGradientBottom
+        )
+    )
+
+    Surface(
+        modifier = modifier
+            .clip(cardShape)
+            .background(gradientBrush, cardShape)
+            .border(
+                BorderStroke(
+                    width = if (isActive) 1.5.dp else 1.dp,
+                    color = if (isActive) activeColor.copy(alpha = 0.75f) else WhitePen.copy(alpha = 0.06f)
+                ),
+                shape = cardShape
+            )
+            .debouncedClick(
+                debounceTimeMs = 500L,
+                enabled = !isSpeaking && !isStreaming,
+                onClick = onClick
+            ),
+        shape = cardShape,
+        color = Transparent
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 12.dp, vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Image(
+                        painter = painterResource(Res.drawable.microphone),
+                        contentDescription = statusText,
+                        modifier = Modifier.size(if (isActive) 48.dp else 68.dp),
+                        contentScale = ContentScale.Fit,
+                        colorFilter = ColorFilter.tint(activeColor)
+                    )
+
+                    if (isActive) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        AudioWaveformBars(
+                            modifier = Modifier.height(24.dp),
+                            indicatorState = indicatorState,
+                            voiceVolume = voiceVolume,
+                            activeColor = activeColor,
+                            isLeft = true
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            Text(
+                text = statusText,
+                style = sfTypography.labelMedium,
+                color = if (isActive) activeColor else WhitePen.copy(alpha = 0.92f),
+                fontSize = 13.sp,
+                fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Normal,
+                letterSpacing = 0.8.sp,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+/**
+ * Finds a node in the root children or sub-children, or creates a synthetic DocumentNode if needed.
+ */
+internal fun findNodeOrSynthetic(
+    nodes: List<DocumentNode>,
+    targetName: String,
+    displayName: String? = null
+): DocumentNode {
+    val cleanTarget = targetName.lowercase().trim()
+    val exactMatch = nodes.firstOrNull { it.name.lowercase().trim() == cleanTarget }
+        ?: nodes.flatMap { it.children }.firstOrNull { it.name.lowercase().trim() == cleanTarget }
+    val match = exactMatch
+        ?: nodes.firstOrNull { it.name.lowercase().contains(cleanTarget) }
+        ?: nodes.flatMap { it.children }.firstOrNull { it.name.lowercase().contains(cleanTarget) }
+
+    if (match != null) {
+        return if (displayName != null) match.copy(name = displayName) else match
+    }
+
+    return DocumentNode(
+        name = displayName ?: targetName,
+        level = 2,
+        uiTemplate = "DETAIL_VIEW",
+        content = "Request $targetName for your residence.",
+        iconName = targetName.lowercase()
+    )
+}
+
+/**
+ * Creates a drop shadow specifically for RoundedCornerShape elements (KMP cross-platform).
+ */
+@Composable
+fun Modifier.roundedShadow(
+    cornerRadius: Dp = 16.dp,
+    color: Color = BlackPen,
+    alpha: Float = 0.2f,
+    shadowBlurRadius: Dp = 8.dp,
+    offsetY: Dp = 4.dp,
+    offsetX: Dp = 0.dp
+): Modifier = platformRoundedShadow(
+    cornerRadius = cornerRadius,
+    color = color,
+    alpha = alpha,
+    shadowBlurRadius = shadowBlurRadius,
+    offsetY = offsetY,
+    offsetX = offsetX
+)
