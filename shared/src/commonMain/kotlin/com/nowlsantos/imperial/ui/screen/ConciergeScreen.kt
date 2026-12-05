@@ -175,7 +175,7 @@ fun ConciergeScreen(
                                     text = titleText,
                                     modifier = Modifier.fillMaxWidth(),
                                     color = WhitePen,
-                                    fontFamily = if (mainHubMode) FontFamily.Serif else FontFamily.SansSerif,
+                                    fontFamily = if (mainHubMode) FontFamily.Serif else sfTypography.titleMedium.fontFamily,
                                     fontWeight = FontWeight.Normal,
                                     fontSize = if (mainHubMode) 18.sp else 17.sp,
                                     letterSpacing = if (mainHubMode) 2.5.sp else 0.3.sp,

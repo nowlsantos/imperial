@@ -5,30 +5,31 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.nowlsantos.imperial.resources.Res
-import com.nowlsantos.imperial.resources.sf_pro_text_black
-import com.nowlsantos.imperial.resources.sf_pro_text_bold
-import com.nowlsantos.imperial.resources.sf_pro_text_light
-import com.nowlsantos.imperial.resources.sf_pro_text_medium
-import com.nowlsantos.imperial.resources.sf_pro_text_regular
+import com.nowlsantos.imperial.resources.jost_black
+import com.nowlsantos.imperial.resources.jost_bold
+import com.nowlsantos.imperial.resources.jost_italic
+import com.nowlsantos.imperial.resources.jost_medium
+import com.nowlsantos.imperial.resources.jost_regular
 import org.jetbrains.compose.resources.Font
 
 @Composable
-private fun sfFontFamily(): FontFamily = FontFamily(
-    Font(Res.font.sf_pro_text_light, FontWeight.Light),
-    Font(Res.font.sf_pro_text_regular, FontWeight.Normal),
-    Font(Res.font.sf_pro_text_medium, FontWeight.Medium),
-    Font(Res.font.sf_pro_text_bold, FontWeight.Bold),
-    Font(Res.font.sf_pro_text_black, FontWeight.Black)
+private fun jostFontFamily(): FontFamily = FontFamily(
+    Font(Res.font.jost_regular, FontWeight.Normal),
+    Font(Res.font.jost_italic, FontWeight.Normal, FontStyle.Italic),
+    Font(Res.font.jost_medium, FontWeight.Medium),
+    Font(Res.font.jost_bold, FontWeight.Bold),
+    Font(Res.font.jost_black, FontWeight.Black)
 )
 
 // Use the font family to define a custom typography
 val sfTypography: Typography
     @Composable
     get() {
-        val fontFamily = sfFontFamily()
+        val fontFamily = jostFontFamily()
         return remember(fontFamily) {
             Typography(
                 displayLarge = TextStyle(
