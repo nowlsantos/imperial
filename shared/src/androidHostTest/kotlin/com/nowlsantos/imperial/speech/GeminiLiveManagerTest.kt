@@ -253,4 +253,98 @@ class GeminiLiveManagerTest {
             Dispatchers.resetMain()
         }
     }
+
+    @Test
+    fun standby_nudgesSpokenConfirmationWhenToolTurnCompletesWithoutAudio() = runBlocking {
+        Dispatchers.setMain(Dispatchers.Unconfined)
+        val managerScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        try {
+            val captureEngine = mockk<AudioCaptureEngine>(relaxed = true)
+            every { captureEngine.startCaptureStream() } returns emptyFlow()
+
+            val playbackQueue = Channel<ByteArray?>(Channel.UNLIMITED)
+            val playbackState = MutableStateFlow<PlaybackState>(PlaybackState.Idle)
+            val playbackEngine = mockk<AudioPlaybackEngine>(relaxed = true)
+            every { playbackEngine.audioQueue } returns playbackQueue
+            every { playbackEngine.playbackState } returns playbackState
+
+            val fakeTransport = FakeTransport()
+            val fakeClient = GeminiLiveClient { fakeTransport }
+
+            val manager = GeminiLiveManager(
+                scope = managerScope,
+                audioCaptureEngine = captureEngine,
+                audioPlaybackEngine = playbackEngine,
+                liveClient = fakeClient
+            )
+            manager.onStandby = {
+                manager.requestStandbyAfterPlayback()
+            }
+
+            manager.startSession()
+            awaitCondition {
+                fakeTransport.sentTexts.any { it.second && it.first.contains("welcome message") }
+            }
+
+            fakeTransport.inbound.send(
+                LiveServerEvent.ServerContent(
+                    audioChunks = emptyList(),
+                    textParts = emptyList(),
+                    turnComplete = true,
+                    interrupted = false
+                )
+            )
+            awaitCondition { manager.state.value == GeminiLiveState.Listening }
+
+            // Gemini invokes standby_system and sends an empty turnComplete without audio
+            fakeTransport.inbound.send(
+                LiveServerEvent.ToolCall(
+                    listOf(
+                        LiveFunctionCall(
+                            id = "call_standby_silent",
+                            name = "standby_system",
+                            args = emptyMap()
+                        )
+                    )
+                )
+            )
+            awaitCondition { fakeTransport.sentToolResponses.isNotEmpty() }
+
+            fakeTransport.inbound.send(
+                LiveServerEvent.ServerContent(
+                    audioChunks = emptyList(),
+                    textParts = emptyList(),
+                    turnComplete = true,
+                    interrupted = false
+                )
+            )
+
+            // Manager must NOT close silently; it must nudge Gemini to speak confirmation
+            awaitCondition {
+                fakeTransport.sentTexts.any { it.second && it.first.contains("entering standby mode") }
+            }
+            assertEquals(GeminiLiveState.Speaking, manager.state.value)
+            assertTrue("Session must remain open for nudged standby speech", !fakeTransport.closed)
+
+            // Now Gemini streams the confirmation audio and drains
+            fakeTransport.inbound.send(
+                LiveServerEvent.ServerContent(
+                    audioChunks = listOf(byteArrayOf(5, 6, 7, 8)),
+                    textParts = emptyList(),
+                    turnComplete = true,
+                    interrupted = false
+                )
+            )
+            awaitCondition { playbackQueue.tryReceive().getOrNull() != null }
+            playbackState.value = PlaybackState.Playing
+            Thread.sleep(40)
+            assertTrue(!fakeTransport.closed)
+
+            playbackState.value = PlaybackState.Idle
+            awaitCondition { manager.state.value == GeminiLiveState.Idle && fakeTransport.closed }
+        } finally {
+            managerScope.cancel()
+            Dispatchers.resetMain()
+        }
+    }
 }

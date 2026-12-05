@@ -101,6 +101,9 @@ class GeminiLiveManager(
     private var awaitingStandbyToolResponseSend = false
 
     @Volatile
+    private var hasNudgedStandbySpeech = false
+
+    @Volatile
     private var hasPlaybackEnteredActiveForTurn = false
 
     @Volatile
@@ -251,9 +254,11 @@ class GeminiLiveManager(
         platformSynchronized(audioStateLock) {
             isStandbyPending = true
             awaitingStandbyToolResponseSend = true
+            hasNudgedStandbySpeech = false
             hasPlaybackEnteredActiveForTurn = false
             speakingEnteredAtMillis = currentTimeMillis()
         }
+        Logger.d("STANDBY_FLOW: requestStandbyAfterPlayback queued; waiting for spoken confirmation audio.", "ARIS_GEMINI")
     }
 
     private fun observePlaybackState() {
@@ -393,6 +398,7 @@ class GeminiLiveManager(
 
             isStandbyPending = false
             awaitingStandbyToolResponseSend = false
+            hasNudgedStandbySpeech = false
             hasPlaybackEnteredActiveForTurn = false
             isServerTurnComplete = false
             hasReceivedAudioForTurn = false
@@ -562,17 +568,28 @@ class GeminiLiveManager(
                 }
 
                 if (event.turnComplete) {
+                    var sessionToNudgeForStandby: LiveSessionTransport? = null
                     platformSynchronized(audioStateLock) {
                         isServerTurnComplete = true
                         val isPlaybackIdle = audioPlaybackEngine.playbackState.value == PlaybackState.Idle
                         val isQueueEmpty = audioPlaybackEngine.audioQueue.isEmpty
                         if (isStandbyPending) {
-                            val canStopNow = !awaitingStandbyToolResponseSend && isPlaybackIdle && isQueueEmpty &&
-                                (hasPlaybackEnteredActiveForTurn || !hasReceivedAudioForTurn)
-                            if (canStopNow) {
-                                hasPlaybackEnteredActiveForTurn = false
-                                isStandbyPending = false
-                                stopSession()
+                            if (!awaitingStandbyToolResponseSend && !hasReceivedAudioForTurn && !hasNudgedStandbySpeech) {
+                                hasNudgedStandbySpeech = true
+                                isServerTurnComplete = false
+                                speakingEnteredAtMillis = currentTimeMillis()
+                                _state.value = GeminiLiveState.Speaking
+                                sessionToNudgeForStandby = session
+                            } else {
+                                val canStopNow = !awaitingStandbyToolResponseSend && isPlaybackIdle && isQueueEmpty &&
+                                    (hasPlaybackEnteredActiveForTurn || (hasNudgedStandbySpeech && !hasReceivedAudioForTurn))
+                                if (canStopNow) {
+                                    Logger.d("STANDBY_FLOW: Turn complete and standby audio drained; closing session.", "ARIS_GEMINI")
+                                    hasPlaybackEnteredActiveForTurn = false
+                                    isStandbyPending = false
+                                    hasNudgedStandbySpeech = false
+                                    stopSession()
+                                }
                             }
                         } else if (!hasReceivedAudioForTurn || (isPlaybackIdle && isQueueEmpty)) {
                             hasPlaybackEnteredActiveForTurn = false
@@ -580,6 +597,20 @@ class GeminiLiveManager(
                         }
                     }
                     audioPlaybackEngine.audioQueue.send(null)
+                    if (sessionToNudgeForStandby != null) {
+                        Logger.d("STANDBY_FLOW: Tool turn completed without audio; prompting Aris to speak standby confirmation.", "ARIS_GEMINI")
+                        scope.launch(ioDispatcher) {
+                            try {
+                                sessionToNudgeForStandby?.sendText(
+                                    "Speak a brief, warm British confirmation to the guest right now acknowledging that you are entering standby mode.",
+                                    turnComplete = true
+                                )
+                            } catch (e: Exception) {
+                                Logger.w("STANDBY_FLOW: Failed to prompt standby confirmation: ${e.message}", "ARIS_GEMINI")
+                                stopSession()
+                            }
+                        }
+                    }
                 }
             }
             is LiveServerEvent.ToolCall -> {
@@ -647,6 +678,7 @@ class GeminiLiveManager(
         val sessionToClose: LiveSessionTransport? = platformSynchronized(audioStateLock) {
             isStandbyPending = false
             awaitingStandbyToolResponseSend = false
+            hasNudgedStandbySpeech = false
             hasPlaybackEnteredActiveForTurn = false
             isServerTurnComplete = true
             hasReceivedAudioForTurn = false
