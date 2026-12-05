@@ -246,9 +246,9 @@ fun DetailBottomSheet(
                         ) {
                             Text(
                                 text = activeNode.name,
-                                style = sfTypography.headlineSmall,
+                                style = sfTypography.titleMedium,
                                 color = GoldPen,
-                                fontWeight = FontWeight.Medium,
+                                fontWeight = FontWeight.Normal,
                                 letterSpacing = 0.5.sp
                             )
 
@@ -256,7 +256,9 @@ fun DetailBottomSheet(
                                 Spacer(modifier = Modifier.height(14.dp))
                                 SmartText(
                                     text = activeNode.content,
-                                    color = WhitePen.copy(alpha = 0.88f)
+                                    color = WhitePen.copy(alpha = 0.88f),
+                                    bodyStyle = sfTypography.bodyLarge,
+                                    listStyle = sfTypography.labelSmall
                                 )
                             }
                         }

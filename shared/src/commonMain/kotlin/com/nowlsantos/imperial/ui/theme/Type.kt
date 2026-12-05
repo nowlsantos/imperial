@@ -76,21 +76,21 @@ val sfTypography: Typography
                 ),
                 titleLarge = TextStyle(
                     fontFamily = fontFamily,
-                    fontWeight = FontWeight.Medium,
+                    fontWeight = FontWeight.Normal,
                     fontSize = 22.sp,
                     lineHeight = 32.sp,
                     letterSpacing = 0.sp
                 ),
                 titleMedium = TextStyle(
                     fontFamily = fontFamily,
-                    fontWeight = FontWeight.Medium,
+                    fontWeight = FontWeight.Normal,
                     fontSize = 20.sp,
                     lineHeight = 30.sp,
                     letterSpacing = 0.sp
                 ),
                 titleSmall = TextStyle(
                     fontFamily = fontFamily,
-                    fontWeight = FontWeight.Medium,
+                    fontWeight = FontWeight.Normal,
                     fontSize = 18.sp,
                     lineHeight = 28.sp,
                     letterSpacing = 0.5.sp
@@ -118,21 +118,21 @@ val sfTypography: Typography
                 ),
                 labelLarge = TextStyle(
                     fontFamily = fontFamily,
-                    fontWeight = FontWeight.Medium,
+                    fontWeight = FontWeight.Normal,
                     fontSize = 16.sp,
                     lineHeight = 26.sp,
                     letterSpacing = 0.5.sp
                 ),
                 labelMedium = TextStyle(
                     fontFamily = fontFamily,
-                    fontWeight = FontWeight.Medium,
+                    fontWeight = FontWeight.Normal,
                     fontSize = 14.sp,
                     lineHeight = 24.sp,
                     letterSpacing = 0.5.sp
                 ),
                 labelSmall = TextStyle(
                     fontFamily = fontFamily,
-                    fontWeight = FontWeight.Medium,
+                    fontWeight = FontWeight.Normal,
                     fontSize = 12.sp,
                     lineHeight = 22.sp,
                     letterSpacing = 0.5.sp
