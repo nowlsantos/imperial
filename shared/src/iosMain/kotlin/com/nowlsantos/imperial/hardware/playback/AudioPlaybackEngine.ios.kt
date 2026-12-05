@@ -28,6 +28,12 @@ import platform.AVFAudio.AVAudioFormat
 import platform.AVFAudio.AVAudioPCMBuffer
 import platform.AVFAudio.AVAudioPCMFormatInt16
 import platform.AVFAudio.AVAudioPlayerNode
+import platform.AVFAudio.AVAudioSession
+import platform.AVFAudio.AVAudioSessionCategoryOptionAllowBluetooth
+import platform.AVFAudio.AVAudioSessionCategoryOptionDefaultToSpeaker
+import platform.AVFAudio.AVAudioSessionCategoryPlayAndRecord
+import platform.AVFAudio.AVAudioSessionModeDefault
+import platform.AVFAudio.setActive
 import platform.posix.memcpy
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.time.Duration.Companion.milliseconds
@@ -55,6 +61,15 @@ actual class AudioPlaybackEngine actual constructor(
     actual fun initAudioTrack() {
         platformSynchronized(lock) {
             if (audioEngine != null) return@platformSynchronized
+            val session = AVAudioSession.sharedInstance()
+            session.setCategory(
+                AVAudioSessionCategoryPlayAndRecord,
+                mode = AVAudioSessionModeDefault,
+                options = AVAudioSessionCategoryOptionDefaultToSpeaker or AVAudioSessionCategoryOptionAllowBluetooth,
+                error = null
+            )
+            session.setActive(true, error = null)
+
             val engine = AVAudioEngine()
             val player = AVAudioPlayerNode()
             val format = AVAudioFormat(
@@ -65,6 +80,8 @@ actual class AudioPlaybackEngine actual constructor(
             )
             engine.attachNode(player)
             engine.connect(player, to = engine.mainMixerNode, format = format)
+            player.volume = 1.0f
+            engine.mainMixerNode.outputVolume = 1.0f
             engine.prepare()
             engine.startAndReturnError(null)
             player.play()
