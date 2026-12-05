@@ -342,9 +342,9 @@ class ConciergeViewModel(
                 }
             }
             is ConciergeUiEvent.OnConfirmOrder -> {
-                val currentNode = _uiState.value.currentNode
-                val selections = _uiState.value.selections
-                val newOrder = buildPlacedOrder(currentNode, selections)
+                val snapshot = _uiState.value
+                if (snapshot.isOrderConfirmed) return
+                val newOrder = buildPlacedOrder(snapshot.currentNode, snapshot.selections, snapshot.navStack)
 
                 // Keep selections while displaying confirmation so OrderSummaryView renders accurate total
                 _uiState.update { it.copy(
@@ -354,6 +354,11 @@ class ConciergeViewModel(
                 orderResetJob?.cancel()
                 orderResetJob = viewModelScope.launch {
                     delay(5.seconds)
+                    while (_uiState.value.isOrderConfirmed &&
+                        (_uiState.value.activeTopBarDialog != TopBarDialogType.NONE || _uiState.value.isMenuOpen)
+                    ) {
+                        delay(1.seconds)
+                    }
                     if (_uiState.value.isOrderConfirmed) {
                         _uiState.value.navStack.firstOrNull()?.let { root ->
                             _uiState.update { it.copy(

@@ -87,6 +87,7 @@ fun HamburgerMenuSheet(
     visible: Boolean,
     nodes: List<DocumentNode>,
     activeLanguage: String,
+    activeOrdersCount: Int = 0,
     onDismiss: () -> Unit,
     onHomeClick: () -> Unit,
     onNodeClick: (DocumentNode) -> Unit,
@@ -209,6 +210,7 @@ fun HamburgerMenuSheet(
                                 MenuRowItem(
                                     icon = Icons.Outlined.ShoppingBag,
                                     label = stringResource(Res.string.menu_my_orders),
+                                    trailingText = activeOrdersCount.takeIf { it > 0 }?.toString(),
                                     onClick = { onOpenModal(TopBarDialogType.MY_ORDERS) }
                                 )
                             }

@@ -1,18 +1,29 @@
 package com.nowlsantos.imperial.ui.component.modal
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.nowlsantos.imperial.platform.formatDecimal2
 import com.nowlsantos.imperial.presentation.OrderState
 import com.nowlsantos.imperial.presentation.PlacedOrder
@@ -26,10 +37,12 @@ fun MyOrdersModal(
     pastOrders: List<PlacedOrder>,
     onCancelOrder: (String) -> Unit
 ) {
-    val scrollState = androidx.compose.runtime.key(pastOrders.size) { rememberScrollState() }
-    androidx.compose.runtime.LaunchedEffect(pastOrders.size) {
+    val scrollState = key(pastOrders.size) { rememberScrollState() }
+    LaunchedEffect(pastOrders.size) {
         scrollState.scrollTo(0)
     }
+
+    val orderedHistory = pastOrders.asReversed()
 
     Column(
         modifier = Modifier
@@ -42,90 +55,157 @@ fun MyOrdersModal(
             style = sfTypography.headlineMedium,
             color = ImperialGold,
             fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(bottom = 24.dp)
+            modifier = Modifier.padding(bottom = 18.dp)
         )
 
-        if (pastOrders.isNotEmpty()) {
-            pastOrders.forEach { order ->
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = WhitePen.copy(alpha = 0.05f),
-                    border = BorderStroke(1.dp, ImperialGold.copy(alpha = 0.3f)),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 6.dp)
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                text = order.orderName,
-                                style = sfTypography.titleMedium,
-                                color = ImperialGold,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = "€${formatDecimal2(order.total)}",
-                                style = sfTypography.titleMedium,
-                                color = ImperialGold,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = "Status: ${order.statusText}",
-                            style = sfTypography.bodyMedium,
-                            color = WhitePen.copy(alpha = 0.7f)
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        order.items.forEach { (itemName, itemPrice) ->
+        if (orderedHistory.isNotEmpty()) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                orderedHistory.forEach { order ->
+                    val isCancelled = order.state == OrderState.CANCELLED
+                    val accentColor = if (isCancelled) RedPen.copy(alpha = 0.85f) else ImperialGold
+
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = WhitePen.copy(alpha = 0.05f),
+                        border = BorderStroke(
+                            1.dp,
+                            if (isCancelled) RedPen.copy(alpha = 0.35f) else ImperialGold.copy(alpha = 0.32f)
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.Top
                             ) {
                                 Text(
-                                    text = "• $itemName",
-                                    modifier = Modifier.weight(1f).padding(end = 8.dp),
-                                    style = sfTypography.titleSmall,
-                                    color = WhitePen.copy(alpha = 0.9f)
+                                    text = order.orderName,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(end = 12.dp),
+                                    style = sfTypography.titleMedium,
+                                    color = accentColor,
+                                    fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = if (itemPrice > 0) "€${formatDecimal2(itemPrice)}" else "INCLUDED",
-                                    style = sfTypography.bodyMedium,
-                                    color = WhitePen.copy(alpha = 0.6f)
+                                    text = "€${formatDecimal2(order.total)}",
+                                    style = sfTypography.titleMedium,
+                                    color = accentColor,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1
                                 )
                             }
-                        }
 
-                        if (order.state == OrderState.CONFIRMED) {
-                            Spacer(modifier = Modifier.height(12.dp))
-                            Button(
-                                onClick = { onCancelOrder(order.id) },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(36.dp),
-                                shape = RoundedCornerShape(8.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = RedPen.copy(alpha = 0.8f))
+                            Spacer(modifier = Modifier.height(6.dp))
+
+                            Surface(
+                                shape = RoundedCornerShape(6.dp),
+                                color = accentColor.copy(alpha = 0.14f)
                             ) {
                                 Text(
-                                    text = "Cancel Order",
-                                    style = sfTypography.titleSmall,
-                                    color = WhitePen
+                                    text = order.statusText,
+                                    style = sfTypography.labelMedium,
+                                    color = accentColor,
+                                    fontWeight = FontWeight.Medium,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                 )
+                            }
+
+                            if (order.basePrice > 0.0 || order.items.isNotEmpty()) {
+                                Spacer(modifier = Modifier.height(10.dp))
+                                HorizontalDivider(color = WhitePen.copy(alpha = 0.08f))
+                                Spacer(modifier = Modifier.height(8.dp))
+                            }
+
+                            if (order.basePrice > 0.0) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 2.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "• ${order.orderName} Package",
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .padding(end = 8.dp),
+                                        style = sfTypography.bodyMedium,
+                                        color = WhitePen.copy(alpha = 0.9f)
+                                    )
+                                    Text(
+                                        text = "€${formatDecimal2(order.basePrice)}",
+                                        style = sfTypography.labelLarge,
+                                        color = WhitePen.copy(alpha = 0.75f),
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+
+                            order.items.forEach { (itemName, itemPrice) ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 2.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "• $itemName",
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .padding(end = 8.dp),
+                                        style = sfTypography.bodyMedium,
+                                        color = WhitePen.copy(alpha = 0.9f)
+                                    )
+                                    Text(
+                                        text = if (itemPrice > 0) "€${formatDecimal2(itemPrice)}" else "INCLUDED",
+                                        style = sfTypography.labelLarge,
+                                        color = if (itemPrice > 0) WhitePen.copy(alpha = 0.75f) else WhitePen.copy(alpha = 0.55f),
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+
+                            if (order.state == OrderState.CONFIRMED) {
+                                Spacer(modifier = Modifier.height(12.dp))
+                                Button(
+                                    onClick = { onCancelOrder(order.id) },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(38.dp),
+                                    shape = RoundedCornerShape(10.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = RedPen.copy(alpha = 0.85f))
+                                ) {
+                                    Text(
+                                        text = "Cancel Order",
+                                        style = sfTypography.titleSmall,
+                                        color = WhitePen
+                                    )
+                                }
                             }
                         }
                     }
                 }
             }
         } else {
-            Spacer(modifier = Modifier.height(30.dp))
+            Spacer(modifier = Modifier.height(36.dp))
             Text(
                 text = "There are no active orders at this time.",
-                style = sfTypography.bodyLarge,
-                color = ImperialGold.copy(alpha = 0.85f),
-                fontSize = 18.sp
+                style = sfTypography.titleMedium,
+                color = ImperialGold.copy(alpha = 0.9f),
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "Place an order from In-Room Dining or with Aris to track it here.",
+                style = sfTypography.bodyMedium,
+                color = WhitePen.copy(alpha = 0.6f),
+                textAlign = TextAlign.Center
             )
         }
     }

@@ -24,6 +24,7 @@ data class PlacedOrder(
     val orderName: String,
     val items: List<Pair<String, Double>>,
     val total: Double,
+    val basePrice: Double = 0.0,
     val state: OrderState = OrderState.CONFIRMED,
     val statusText: String = "Dispatched to Kitchen",
     val timestamp: Long = currentTimeMillis()

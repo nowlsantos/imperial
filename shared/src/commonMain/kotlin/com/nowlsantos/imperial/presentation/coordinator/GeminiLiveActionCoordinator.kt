@@ -452,9 +452,8 @@ class GeminiLiveActionCoordinator(
 
         geminiLiveManager.onConfirmOrder = {
             updateState { state ->
-                val currentNode = state.currentNode
-                val selections = state.selections
-                val newOrder = buildPlacedOrder(currentNode, selections)
+                if (state.isOrderConfirmed) return@updateState state
+                val newOrder = buildPlacedOrder(state.currentNode, state.selections, state.navStack)
 
                 val isSpeakingNow = geminiLiveManager.state.value == GeminiLiveState.Speaking
                 val isListeningNow = geminiLiveManager.state.value == GeminiLiveState.Listening
@@ -469,6 +468,11 @@ class GeminiLiveActionCoordinator(
             orderResetJob?.cancel()
             orderResetJob = launchCoroutine {
                 kotlinx.coroutines.delay(5.seconds)
+                while (getState().isOrderConfirmed &&
+                    (getState().activeTopBarDialog != TopBarDialogType.NONE || getState().isMenuOpen)
+                ) {
+                    kotlinx.coroutines.delay(1.seconds)
+                }
                 updateState { state ->
                     if (state.isOrderConfirmed) {
                         getState().navStack.firstOrNull()?.let { root ->

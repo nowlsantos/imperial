@@ -39,7 +39,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -52,10 +51,10 @@ import com.nowlsantos.common.UiTemplate
 import com.nowlsantos.imperial.platform.showPlatformToast
 import com.nowlsantos.imperial.presentation.ConciergeUiEvent
 import com.nowlsantos.imperial.presentation.ConciergeViewModel
+import com.nowlsantos.imperial.presentation.OrderState
 import com.nowlsantos.imperial.resources.Res
 import com.nowlsantos.imperial.resources.back_label
 import com.nowlsantos.imperial.resources.connecting_residence
-import com.nowlsantos.imperial.resources.main_background
 import com.nowlsantos.imperial.resources.menu_back_to_main
 import com.nowlsantos.imperial.resources.open_menu_label
 import com.nowlsantos.imperial.resources.the_imperial
@@ -78,7 +77,6 @@ import com.nowlsantos.imperial.ui.theme.GoldPen
 import com.nowlsantos.imperial.ui.theme.PhoneBackgroundDark
 import com.nowlsantos.imperial.ui.theme.WhitePen
 import com.nowlsantos.imperial.ui.theme.sfTypography
-import com.nowlsantos.imperial.utils.LoadImage
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -308,18 +306,6 @@ fun ConciergeScreen(
                                         .weight(1f)
                                         .fillMaxWidth()
                                 ) {
-                                    if (node.uiTemplate != UiTemplate.MEDIA_HUB &&
-                                        node.uiTemplate != UiTemplate.CATEGORY_GRID &&
-                                        node.uiTemplate != UiTemplate.CHOICE_LIST
-                                    ) {
-                                        LoadImage(
-                                            imageID = Res.drawable.main_background,
-                                            description = stringResource(Res.string.the_imperial),
-                                            modifier = Modifier.fillMaxSize(),
-                                            contentScale = ContentScale.Crop
-                                        )
-                                    }
-
                                     Box(
                                         modifier = Modifier
                                             .fillMaxSize()
@@ -405,8 +391,12 @@ fun ConciergeScreen(
                                             UiTemplate.ORDER_SUMMARY -> OrderSummaryView(
                                                 node = node,
                                                 selections = uiState.selections,
+                                                orderTitle = stack.getOrNull(stack.size - 2)?.name ?: node.name,
                                                 isConfirmed = uiState.isOrderConfirmed,
                                                 onConfirm = { viewModel.onEvent(ConciergeUiEvent.OnConfirmOrder) },
+                                                onViewOrders = {
+                                                    viewModel.onEvent(ConciergeUiEvent.OnTopBarDialogChanged(TopBarDialogType.MY_ORDERS))
+                                                },
                                                 onHomeClick = { viewModel.onEvent(ConciergeUiEvent.OnHomeClicked) }
                                             )
 
@@ -506,6 +496,7 @@ fun ConciergeScreen(
             visible = uiState.isMenuOpen,
             nodes = rootChildren,
             activeLanguage = uiState.selections["Language"] ?: "English (Default)",
+            activeOrdersCount = uiState.pastOrders.count { it.state == OrderState.CONFIRMED },
             onDismiss = { viewModel.onEvent(ConciergeUiEvent.OnMenuToggled(false)) },
             onHomeClick = { viewModel.onEvent(ConciergeUiEvent.OnHomeClicked) },
             onNodeClick = { viewModel.onEvent(ConciergeUiEvent.OnNodeSelected(it)) },

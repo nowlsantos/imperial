@@ -7,6 +7,7 @@
     <string name="retry_in_5s">Retry in 5s</string>
     <string name="searching_brain">Searching for Brain...</string>
     <string name="place_order">PLACE ORDER</string>
+    <string name="review_order">REVIEW ORDER</string>
     <string name="play_now">PLAY NOW</string>
     <string name="apply_settings">APPLY SETTINGS</string>
     <string name="proceed">PROCEED</string>

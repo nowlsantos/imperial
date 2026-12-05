@@ -402,4 +402,86 @@ class GeminiToolHandlersTest {
         shieldField.set(geminiLiveManager, true)
         assertTrue(shieldField.get(geminiLiveManager) as Boolean)
     }
+
+    @Test
+    fun ui_onSubmitOrder_then_onConfirmOrder_saves_real_dish_name_and_prevents_duplicates() = runBlocking {
+        val beverageGroup = DocumentNode(
+            name = "Hot Beverage",
+            content = "",
+            control = "radio",
+            children = listOf(DocumentNode(name = "Chinese Tea", content = ""))
+        )
+        val cantoneseNode = DocumentNode(
+            name = "Cantonese Breakfast",
+            content = "",
+            price = 46.0,
+            uiTemplate = UiTemplate.SELECTION_VIEW,
+            children = listOf(beverageGroup)
+        )
+        val rootNode = DocumentNode(name = "Home", content = "", children = listOf(cantoneseNode))
+
+        val flow = uiStateFlow()
+        flow.value = flow.value.copy(
+            currentNode = cantoneseNode,
+            navStack = listOf(rootNode, cantoneseNode),
+            selections = mapOf("Hot Beverage" to "Chinese Tea", "Language" to "English")
+        )
+
+        viewModel.onEvent(ConciergeUiEvent.OnSubmitOrder)
+        assertEquals("Order Summary", viewModel.uiState.value.currentNode?.name)
+
+        viewModel.onEvent(ConciergeUiEvent.OnConfirmOrder)
+        // Duplicate confirm tap while already confirmed should not add a second order
+        viewModel.onEvent(ConciergeUiEvent.OnConfirmOrder)
+
+        val state = viewModel.uiState.value
+        assertTrue(state.isOrderConfirmed)
+        assertEquals(1, state.pastOrders.size)
+        val placed = state.pastOrders.first()
+        assertEquals("Cantonese Breakfast", placed.orderName)
+        assertEquals(46.0, placed.basePrice, 0.001)
+        assertEquals(46.0, placed.total, 0.001)
+        assertEquals(listOf("Chinese Tea" to 0.0), placed.items)
+        assertEquals(OrderState.CONFIRMED, placed.state)
+
+        viewModel.onEvent(ConciergeUiEvent.OnCancelOrder(placed.id))
+        val cancelledState = viewModel.uiState.value
+        assertEquals(1, cancelledState.pastOrders.size)
+        assertEquals(OrderState.CANCELLED, cancelledState.pastOrders.first().state)
+    }
+
+    @Test
+    fun voice_onSubmitOrder_then_onConfirmOrder_records_originating_dish_in_pastOrders() = runBlocking {
+        val juiceGroup = DocumentNode(
+            name = "",
+            content = "",
+            control = "counter",
+            children = listOf(DocumentNode(name = "Fresh Orange Juice", content = "", price = 10.0))
+        )
+        val juicesNode = DocumentNode(
+            name = "Fresh Juices & Smoothies",
+            content = "",
+            uiTemplate = UiTemplate.SELECTION_VIEW,
+            children = listOf(juiceGroup)
+        )
+        val rootNode = DocumentNode(name = "Home", content = "", children = listOf(juicesNode))
+
+        val flow = uiStateFlow()
+        flow.value = flow.value.copy(
+            currentNode = juicesNode,
+            navStack = listOf(rootNode, juicesNode),
+            selections = mapOf("__group_0" to "Fresh Orange Juice: 2")
+        )
+
+        geminiLiveManager.onSubmitOrder!!.invoke()
+        geminiLiveManager.onConfirmOrder!!.invoke()
+
+        val state = viewModel.uiState.value
+        assertEquals(1, state.pastOrders.size)
+        val placed = state.pastOrders.first()
+        assertEquals("Fresh Juices & Smoothies", placed.orderName)
+        assertEquals(0.0, placed.basePrice, 0.001)
+        assertEquals(20.0, placed.total, 0.001)
+        assertEquals(listOf("Fresh Orange Juice (x2)" to 20.0), placed.items)
+    }
 }

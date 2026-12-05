@@ -2,36 +2,67 @@ package com.nowlsantos.imperial.ui.component.selection
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.animateScrollBy
-import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.nowlsantos.common.DocumentNode
+import com.nowlsantos.imperial.domain.order.CalculatedOrderSummary
+import com.nowlsantos.imperial.domain.order.SelectionOrderCalculator
 import com.nowlsantos.imperial.platform.formatDecimal2
 import com.nowlsantos.imperial.presentation.ScrollEvent
 import com.nowlsantos.imperial.resources.Res
 import com.nowlsantos.imperial.resources.apply_settings
 import com.nowlsantos.imperial.resources.complete_selection
-import com.nowlsantos.imperial.resources.place_order
 import com.nowlsantos.imperial.resources.play_now
 import com.nowlsantos.imperial.resources.proceed
+import com.nowlsantos.imperial.resources.review_order
+import com.nowlsantos.imperial.resources.services_icon
 import com.nowlsantos.imperial.ui.component.widget.SmartText
 import com.nowlsantos.imperial.ui.theme.BlackPen
 import com.nowlsantos.imperial.ui.theme.ConciergeMotion
 import com.nowlsantos.imperial.ui.theme.ImperialGold
+import com.nowlsantos.imperial.ui.theme.PhoneBackgroundDark
+import com.nowlsantos.imperial.ui.theme.WhitePen
 import com.nowlsantos.imperial.ui.theme.sfTypography
 import com.nowlsantos.imperial.utils.Logger
 import com.nowlsantos.imperial.utils.getCardImageResource
-import com.nowlsantos.common.DocumentNode
+import com.nowlsantos.imperial.utils.resolveExactPhotoDrawable
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -47,16 +78,37 @@ fun SelectionView(
 ) {
     Logger.d("SelectionView rendering node: '${node.name}' with ${node.children.size} groups", "SELECTION_VIEW")
 
-    val scrollState = key(node.name) { rememberScrollState() }
+    val calculated = remember(node, currentSelections) {
+        SelectionOrderCalculator.calculateOrderSummary(node, currentSelections)
+    }
+    val lazyListState = key(node.name) { rememberLazyListState() }
+
+    val isCollapsible = calculated.groupStates.size > 2
+    val expandedStateMap = remember(node.name) {
+        mutableStateMapOf<Int, Boolean>().apply {
+            if (!isCollapsible) {
+                calculated.groupStates.forEach { put(it.index, true) }
+            } else {
+                val firstRequiredIncomplete = calculated.groupStates.firstOrNull { it.isRequired && !it.isSatisfied }?.index
+                val fallbackFirst = calculated.groupStates.firstOrNull()?.index
+                calculated.groupStates.forEach { state ->
+                    val defaultExpanded = state.isSatisfied ||
+                        state.group.children.size <= 2 ||
+                        state.index == (firstRequiredIncomplete ?: fallbackFirst)
+                    put(state.index, defaultExpanded)
+                }
+            }
+        }
+    }
 
     // Reset scroll position to TOP whenever a new page/node is displayed
     LaunchedEffect(node.name) {
-        scrollState.scrollTo(0)
+        lazyListState.scrollToItem(0)
     }
 
     // Real-time Scroll Ability Detection
-    val canScrollDown by remember { derivedStateOf { scrollState.canScrollForward } }
-    val canScrollUp by remember { derivedStateOf { scrollState.canScrollBackward } }
+    val canScrollDown by remember { derivedStateOf { lazyListState.canScrollForward } }
+    val canScrollUp by remember { derivedStateOf { lazyListState.canScrollBackward } }
 
     LaunchedEffect(canScrollDown, canScrollUp) {
         onScrollStatusChanged(canScrollDown, canScrollUp)
@@ -67,135 +119,307 @@ fun SelectionView(
         scrollEvent?.let { event ->
             val scrollSpec = ConciergeMotion.smoothTween<Float>(ConciergeMotion.SCROLL_GLIDE_MS)
             when (event.direction) {
-                "DOWN" -> scrollState.animateScrollBy(500f, animationSpec = scrollSpec)
-                "UP" -> scrollState.animateScrollBy(-500f, animationSpec = scrollSpec)
-                "TOP" -> scrollState.animateScrollTo(0, animationSpec = scrollSpec)
-                "BOTTOM" -> scrollState.animateScrollTo(scrollState.maxValue, animationSpec = scrollSpec)
+                "DOWN" -> lazyListState.animateScrollBy(500f, animationSpec = scrollSpec)
+                "UP" -> lazyListState.animateScrollBy(-500f, animationSpec = scrollSpec)
+                "TOP" -> lazyListState.animateScrollToItem(0)
+                "BOTTOM" -> {
+                    val lastIndex = (lazyListState.layoutInfo.totalItemsCount - 1).coerceAtLeast(0)
+                    lazyListState.animateScrollToItem(lastIndex)
+                }
             }
         }
     }
 
     val buttonText = when {
-        department.contains("Dining") -> stringResource(Res.string.place_order)
-        department.contains("Media") || department.equals("TV", ignoreCase = true) -> stringResource(Res.string.play_now)
-        department.contains("Controls") -> stringResource(Res.string.apply_settings)
+        department.contains("Dining", ignoreCase = true) -> stringResource(Res.string.review_order)
+        department.contains("Media", ignoreCase = true) || department.equals("TV", ignoreCase = true) ->
+            stringResource(Res.string.play_now)
+        department.contains("Controls", ignoreCase = true) -> stringResource(Res.string.apply_settings)
         else -> stringResource(Res.string.proceed)
     }
 
-    Box(modifier = Modifier
-        .fillMaxSize()
-        .padding(vertical = 24.dp)
-    ) {
-        Row(modifier = Modifier.fillMaxSize(),
-            horizontalArrangement = Arrangement.spacedBy(24.dp)
-        ) {
-            // LEFT SIDE: Content and Configurator
-            Column(
+    val photoDrawable = resolveExactPhotoDrawable(node.imageAsset) ?: getCardImageResource(node)
+    val hasHeroVisual = photoDrawable != Res.drawable.services_icon
+    val showBottomDock = node.children.isNotEmpty() || node.displayType == "ACTION"
+
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val isExpandedWidth = maxWidth >= 600.dp
+
+        if (isExpandedWidth) {
+            Row(
                 modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .padding(horizontal = 12.dp)
-                    .verticalScroll(scrollState),
+                    .fillMaxSize()
+                    .padding(vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(24.dp)
             ) {
-                Text(
-                    text = node.name,
-                    style = sfTypography.headlineMedium,
-                    color = ImperialGold,
-                )
+                Column(
+                    modifier = Modifier
+                        .weight(1.1f)
+                        .fillMaxHeight()
+                ) {
+                    SelectionGroupsLazyList(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .clipToBounds(),
+                        node = node,
+                        calculated = calculated,
+                        lazyListState = lazyListState,
+                        showHeroInList = false,
+                        heroDrawable = photoDrawable,
+                        isCollapsible = isCollapsible,
+                        expandedStateMap = expandedStateMap,
+                        onSelectionChange = onSelectionChange
+                    )
 
-                if (node.content.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(16.dp))
-                    SmartText(text = node.content)
+                    if (showBottomDock) {
+                        SelectionBottomActionDock(
+                            calculated = calculated,
+                            buttonText = buttonText,
+                            onOrderClick = onOrderClick
+                        )
+                    }
                 }
 
-                val parentPrice = node.price
-                if (parentPrice != null && parentPrice > 0) {
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = Color.White.copy(alpha = 0.05f),
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.3f))
+                if (hasHeroVisual) {
+                    Box(
+                        modifier = Modifier
+                            .weight(0.9f)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(16.dp))
                     ) {
-                        Text(
-                            text = "€${formatDecimal2(parentPrice)}",
-                            style = sfTypography.titleMedium,
-                            color = Color.White,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(32.dp))
-
-                // Render Child Groups (Level 6 Nodes) dynamically by control type
-                node.children.forEach { group ->
-                    val gTrim = group.name.trim()
-                    val selectionVal = currentSelections[gTrim]
-                        ?: currentSelections.entries.find { (k, _) ->
-                            k.trim().equals(gTrim, ignoreCase = true)
-                        }?.value
-
-                    val controlType = group.control?.lowercase() ?: "radio"
-                    when (controlType) {
-                        "checkbox" -> CheckboxSelectionGroupCard(
-                            group = group,
-                            selectionValue = selectionVal,
-                            onSelectionChange = { onSelectionChange(group.name, it) }
-                        )
-                        "counter" -> CounterSelectionGroupCard(
-                            group = group,
-                            selectionValue = selectionVal,
-                            onSelectionChange = { onSelectionChange(group.name, it) }
-                        )
-                        else -> RadioSelectionGroupCard(
-                            group = group,
-                            selectedOption = selectionVal,
-                            onOptionClick = { onSelectionChange(group.name, it) }
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(24.dp))
-                }
-
-                // DYNAMIC BUTTON with Flexible Validation
-                if (node.children.isNotEmpty() || node.displayType == "ACTION") {
-                    val isAllSelected = node.children.isEmpty() || node.children.all { group ->
-                        val sel = currentSelections.entries.find { it.key.equals(group.name, ignoreCase = true) }?.value
-                        !sel.isNullOrBlank()
-                    }
-
-                    Button(
-                        onClick = onOrderClick,
-                        enabled = isAllSelected,
-                        modifier = Modifier.fillMaxWidth().height(60.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = ImperialGold,
-                            disabledContainerColor = Color.White.copy(alpha = 0.1f)
-                        )
-                    ) {
-                        Text(
-                            text = if (isAllSelected) buttonText else stringResource(Res.string.complete_selection),
-                            style = sfTypography.titleMedium,
-                            color = if (isAllSelected) BlackPen else Color.White.copy(alpha = 0.3f)
+                        Image(
+                            painter = painterResource(photoDrawable),
+                            contentDescription = node.name,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop
                         )
                     }
                 }
             }
+        } else {
+            Column(modifier = Modifier.fillMaxSize()) {
+                SelectionGroupsLazyList(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .clipToBounds(),
+                    node = node,
+                    calculated = calculated,
+                    lazyListState = lazyListState,
+                    showHeroInList = hasHeroVisual,
+                    heroDrawable = photoDrawable,
+                    isCollapsible = isCollapsible,
+                    expandedStateMap = expandedStateMap,
+                    onSelectionChange = onSelectionChange
+                )
 
-            // RIGHT SIDE: Hero Image / Visual
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .clip(RoundedCornerShape(20.dp)),
-            ) {
-                val imageResId = getCardImageResource(node)
+                if (showBottomDock) {
+                    SelectionBottomActionDock(
+                        calculated = calculated,
+                        buttonText = buttonText,
+                        onOrderClick = onOrderClick
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SelectionGroupsLazyList(
+    modifier: Modifier,
+    node: DocumentNode,
+    calculated: CalculatedOrderSummary,
+    lazyListState: LazyListState,
+    showHeroInList: Boolean,
+    heroDrawable: org.jetbrains.compose.resources.DrawableResource,
+    isCollapsible: Boolean,
+    expandedStateMap: MutableMap<Int, Boolean>,
+    onSelectionChange: (String, String) -> Unit
+) {
+    LazyColumn(
+        state = lazyListState,
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp)
+    ) {
+        if (showHeroInList) {
+            item(key = "hero_${node.name}") {
                 Image(
-                    painter = painterResource(imageResId),
+                    painter = painterResource(heroDrawable),
                     contentDescription = node.name,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(176.dp)
+                        .clip(RoundedCornerShape(16.dp)),
                     contentScale = ContentScale.Crop
+                )
+            }
+        }
+
+        item(key = "header_${node.name}") {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = node.name,
+                    style = sfTypography.headlineSmall,
+                    color = ImperialGold,
+                    fontWeight = FontWeight.SemiBold
+                )
+
+                if (node.content.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    SmartText(text = node.content)
+                }
+
+                if (calculated.baseSetPrice > 0.0) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = Color.White.copy(alpha = 0.06f),
+                        border = BorderStroke(1.dp, ImperialGold.copy(alpha = 0.35f))
+                    ) {
+                        Text(
+                            text = "Set Package • €${formatDecimal2(calculated.baseSetPrice)}",
+                            style = sfTypography.labelLarge,
+                            color = WhitePen,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        items(
+            items = calculated.groupStates,
+            key = { "${it.index}_${it.storageKey}" }
+        ) { state ->
+            val isExpanded = if (isCollapsible) {
+                expandedStateMap[state.index] ?: false
+            } else {
+                true
+            }
+            val onToggleExpand = {
+                expandedStateMap[state.index] = !isExpanded
+            }
+
+            when (state.controlType) {
+                "checkbox" -> CheckboxSelectionGroupCard(
+                    group = state.group,
+                    selectionValue = state.rawSelectionValue,
+                    onSelectionChange = { onSelectionChange(state.storageKey, it) },
+                    displayTitle = state.displayTitle,
+                    isRequired = state.isRequired,
+                    selectedSummary = state.selectedSummary,
+                    isCollapsible = isCollapsible,
+                    isExpanded = isExpanded,
+                    onToggleExpand = onToggleExpand
+                )
+
+                "counter" -> CounterSelectionGroupCard(
+                    group = state.group,
+                    selectionValue = state.rawSelectionValue,
+                    onSelectionChange = { onSelectionChange(state.storageKey, it) },
+                    displayTitle = state.displayTitle,
+                    isRequired = state.isRequired,
+                    selectedSummary = state.selectedSummary,
+                    isCollapsible = isCollapsible,
+                    isExpanded = isExpanded,
+                    onToggleExpand = onToggleExpand
+                )
+
+                else -> RadioSelectionGroupCard(
+                    group = state.group,
+                    selectedOption = state.rawSelectionValue,
+                    onOptionClick = { onSelectionChange(state.storageKey, it) },
+                    displayTitle = state.displayTitle,
+                    isRequired = state.isRequired,
+                    selectedSummary = state.selectedSummary,
+                    isCollapsible = isCollapsible,
+                    isExpanded = isExpanded,
+                    onToggleExpand = onToggleExpand
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SelectionBottomActionDock(
+    calculated: CalculatedOrderSummary,
+    buttonText: String,
+    onOrderClick: () -> Unit
+) {
+    val selectedItemCount = calculated.items.size
+    val statusText = when {
+        calculated.isOrderReady && selectedItemCount > 0 ->
+            "$selectedItemCount ${if (selectedItemCount == 1) "item" else "items"} selected"
+        calculated.isOrderReady -> "Ready to proceed"
+        calculated.groupStates.any { it.isRequired } ->
+            "${calculated.missingRequiredCount} required ${if (calculated.missingRequiredCount == 1) "choice" else "choices"} left"
+        else -> "Select at least 1 item"
+    }
+
+    val totalDisplay = if (calculated.total > 0.0) {
+        "€${formatDecimal2(calculated.total)}"
+    } else if (selectedItemCount > 0) {
+        "Included"
+    } else {
+        "—"
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(PhoneBackgroundDark)
+    ) {
+        HorizontalDivider(
+            thickness = 0.5.dp,
+            color = WhitePen.copy(alpha = 0.1f)
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 10.dp, bottom = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = statusText,
+                    style = sfTypography.labelLarge,
+                    color = if (calculated.isOrderReady) ImperialGold else WhitePen.copy(alpha = 0.65f),
+                    fontWeight = FontWeight.Medium
+                )
+                Text(
+                    text = totalDisplay,
+                    style = sfTypography.titleMedium,
+                    color = WhitePen,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+            Button(
+                onClick = onOrderClick,
+                enabled = calculated.isOrderReady,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = ImperialGold,
+                    disabledContainerColor = Color.White.copy(alpha = 0.1f)
+                )
+            ) {
+                Text(
+                    text = if (calculated.isOrderReady) buttonText else stringResource(Res.string.complete_selection),
+                    style = sfTypography.titleSmall,
+                    color = if (calculated.isOrderReady) BlackPen else WhitePen.copy(alpha = 0.35f),
+                    fontWeight = FontWeight.Bold
                 )
             }
         }

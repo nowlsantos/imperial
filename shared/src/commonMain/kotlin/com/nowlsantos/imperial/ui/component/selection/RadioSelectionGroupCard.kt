@@ -1,13 +1,19 @@
 package com.nowlsantos.imperial.ui.component.selection
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -15,14 +21,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.nowlsantos.imperial.platform.formatDecimal2
-import com.nowlsantos.imperial.resources.Res
-import com.nowlsantos.imperial.resources.required_field
-import com.nowlsantos.imperial.ui.theme.ImperialGold
-import com.nowlsantos.imperial.ui.theme.sfTypography
 import com.nowlsantos.common.DocumentNode
-import org.jetbrains.compose.resources.stringResource
+import com.nowlsantos.imperial.platform.formatDecimal2
+import com.nowlsantos.imperial.ui.theme.ImperialGold
+import com.nowlsantos.imperial.ui.theme.WhitePen
+import com.nowlsantos.imperial.ui.theme.sfTypography
 
 /**
  * 1. RADIO CONTROL: Single choice selection per group
@@ -31,100 +34,96 @@ import org.jetbrains.compose.resources.stringResource
 fun RadioSelectionGroupCard(
     group: DocumentNode,
     selectedOption: String?,
-    onOptionClick: (String) -> Unit
+    onOptionClick: (String) -> Unit,
+    displayTitle: String = group.name,
+    isRequired: Boolean = true,
+    selectedSummary: String? = selectedOption,
+    isCollapsible: Boolean = false,
+    isExpanded: Boolean = true,
+    onToggleExpand: () -> Unit = {}
 ) {
-    val isSatisfied = selectedOption != null
+    val isSatisfied = !selectedOption.isNullOrBlank()
+    val subtitle = group.content.takeIf { it.isNotBlank() }
+        ?: if (isCollapsible && !isExpanded) "${group.children.size} options" else "Select one"
 
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(8.dp),
-        color = Color.White.copy(alpha = 0.05f),
-        border = BorderStroke(
-            width = if (isSatisfied) 1.dp else 2.dp,
-            color = if (isSatisfied) Color.White.copy(alpha = 0.1f) else ImperialGold.copy(alpha = 0.3f)
-        )
+    SelectionGroupCard(
+        title = displayTitle,
+        subtitle = subtitle,
+        isSatisfied = isSatisfied,
+        isRequired = isRequired,
+        selectedSummary = selectedSummary,
+        isCollapsible = isCollapsible,
+        isExpanded = isExpanded,
+        onToggleExpand = onToggleExpand
     ) {
-        Column(modifier = Modifier.padding(24.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = group.name,
-                    style = sfTypography.titleLarge,
-                    color = Color.White,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 0.5.sp,
-                    modifier = Modifier.weight(1f)
-                )
-                if (!isSatisfied) {
+        group.children.forEachIndexed { idx, option ->
+            val isSelected = selectedOption?.trim().equals(option.name.trim(), ignoreCase = true)
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = 48.dp)
+                    .selectable(
+                        selected = isSelected,
+                        onClick = { onOptionClick(option.name) }
+                    )
+                    .padding(vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(20.dp)
+                        .border(
+                            width = 2.dp,
+                            color = if (isSelected) ImperialGold else Color.White.copy(alpha = 0.35f),
+                            shape = CircleShape
+                        )
+                        .padding(4.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (isSelected) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(ImperialGold, CircleShape)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.width(12.dp))
+
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = stringResource(Res.string.required_field),
-                        style = sfTypography.labelSmall,
+                        text = option.name,
+                        style = sfTypography.bodyLarge,
+                        color = if (isSelected) WhitePen else WhitePen.copy(alpha = 0.78f),
+                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
+                    )
+                    if (option.content.isNotBlank()) {
+                        Text(
+                            text = option.content,
+                            style = sfTypography.bodySmall,
+                            color = WhitePen.copy(alpha = 0.48f),
+                            modifier = Modifier.padding(top = 2.dp)
+                        )
+                    }
+                }
+
+                val optionPrice = option.price
+                if (optionPrice != null && optionPrice > 0) {
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = "+€${formatDecimal2(optionPrice)}",
+                        style = sfTypography.bodyMedium,
                         color = ImperialGold,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
-
-            group.children.forEach { option ->
-                val isSelected = selectedOption?.trim().equals(option.name.trim(), ignoreCase = true)
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .selectable(
-                            selected = isSelected,
-                            onClick = { onOptionClick(option.name) }
-                        )
-                        .padding(vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(22.dp)
-                            .border(2.dp, if (isSelected) ImperialGold else Color.White.copy(alpha = 0.3f), CircleShape)
-                            .padding(4.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (isSelected) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .background(ImperialGold, CircleShape)
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.width(16.dp))
-
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = option.name,
-                            style = sfTypography.titleMedium,
-                            color = if (isSelected) Color.White else Color.White.copy(alpha = 0.6f),
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
-                        )
-                        if (option.content.isNotEmpty()) {
-                            Text(
-                                text = option.content,
-                                style = sfTypography.labelLarge,
-                                color = Color.White.copy(alpha = 0.4f),
-                                modifier = Modifier.padding(top = 4.dp)
-                            )
-                        }
-                    }
-
-                    val optionPrice = option.price
-                    if (optionPrice != null && optionPrice > 0) {
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text(
-                            text = "+€${formatDecimal2(optionPrice)}",
-                            style = sfTypography.titleMedium,
-                            color = ImperialGold,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                }
+            if (idx < group.children.lastIndex) {
+                OptionRowDivider()
             }
         }
     }

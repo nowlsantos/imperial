@@ -89,21 +89,27 @@ fun TopBarModalDialog(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.SpaceBetween
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    when (renderedDialogType) {
-                        TopBarDialogType.LANGUAGE -> LanguagesModal(
-                            activeLanguage = activeLanguage,
-                            onLanguageSelected = onLanguageSelected,
-                            onDismiss = onDismiss
-                        )
-                        TopBarDialogType.MESSAGES -> MessagesModal()
-                        TopBarDialogType.MY_ORDERS -> MyOrdersModal(
-                            pastOrders = pastOrders,
-                            onCancelOrder = onCancelOrder
-                        )
-                        else -> {}
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        contentAlignment = Alignment.TopCenter
+                    ) {
+                        when (renderedDialogType) {
+                            TopBarDialogType.LANGUAGE -> LanguagesModal(
+                                activeLanguage = activeLanguage,
+                                onLanguageSelected = onLanguageSelected,
+                                onDismiss = onDismiss
+                            )
+                            TopBarDialogType.MESSAGES -> MessagesModal()
+                            TopBarDialogType.MY_ORDERS -> MyOrdersModal(
+                                pastOrders = pastOrders,
+                                onCancelOrder = onCancelOrder
+                            )
+                            else -> {}
+                        }
                     }
 
                     // Close Pill Button
