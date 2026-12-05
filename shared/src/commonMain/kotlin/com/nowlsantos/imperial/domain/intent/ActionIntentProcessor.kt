@@ -64,7 +64,7 @@ class ActionIntentProcessor(
                         isListening = false,
                         isStreaming = false
                     )
-                    return ProcessedIntentResult(updatedState, "Status: SUCCESS. Entering standby mode.")
+                    return ProcessedIntentResult(updatedState, ArisFeedback.enteringStandby())
                 }
 
                 // SELECTION VIEW ITEM INTERCEPTION SAFEGUARD:

@@ -98,6 +98,12 @@ class GeminiLiveManager(
     private var isStandbyPending = false
 
     @Volatile
+    private var awaitingStandbyToolResponseSend = false
+
+    @Volatile
+    private var hasPlaybackEnteredActiveForTurn = false
+
+    @Volatile
     private var isServerTurnComplete = true
 
     @Volatile
@@ -217,13 +223,19 @@ class GeminiLiveManager(
 
                         // Only recover if the server turn is already marked complete, OR if we have been stuck
                         // waiting for audio for > 8 seconds with no tool call in progress.
-                        if (isPlaybackIdle && isQueueEmpty && !isToolRunning &&
+                        val awaitingAudioStart = isStandbyPending && (
+                            awaitingStandbyToolResponseSend ||
+                                (hasReceivedAudioForTurn && !hasPlaybackEnteredActiveForTurn && elapsedSpeakingMs <= 2000L)
+                            )
+                        if (isPlaybackIdle && isQueueEmpty && !isToolRunning && !awaitingAudioStart &&
                             (isServerTurnComplete || elapsedSpeakingMs > 8000L)
                         ) {
                             Logger.w("SPEAKING WATCHDOG: Recovering from hung Speaking state (enforcing turn completion).", "ARIS_GEMINI")
                             isServerTurnComplete = true
+                            hasPlaybackEnteredActiveForTurn = false
                             if (isStandbyPending) {
                                 isStandbyPending = false
+                                awaitingStandbyToolResponseSend = false
                                 stopSession()
                             } else {
                                 scheduleMicUnmute()
@@ -236,7 +248,12 @@ class GeminiLiveManager(
     }
 
     fun requestStandbyAfterPlayback() {
-        isStandbyPending = true
+        platformSynchronized(audioStateLock) {
+            isStandbyPending = true
+            awaitingStandbyToolResponseSend = true
+            hasPlaybackEnteredActiveForTurn = false
+            speakingEnteredAtMillis = currentTimeMillis()
+        }
     }
 
     private fun observePlaybackState() {
@@ -245,6 +262,7 @@ class GeminiLiveManager(
                 platformSynchronized(audioStateLock) {
                     when (playbackState) {
                         PlaybackState.Playing, PlaybackState.Draining -> {
+                            hasPlaybackEnteredActiveForTurn = true
                             unmuteJob?.cancel()
                             unmuteJob = null
                             silenceTimeoutJob?.cancel()
@@ -255,11 +273,15 @@ class GeminiLiveManager(
                             audioCaptureEngine.pauseRecording()
                         }
                         PlaybackState.Idle -> {
-                            if (isStandbyPending && (isServerTurnComplete || hasReceivedAudioForTurn)) {
+                            if (isStandbyPending && !awaitingStandbyToolResponseSend &&
+                                hasPlaybackEnteredActiveForTurn && (isServerTurnComplete || hasReceivedAudioForTurn)
+                            ) {
+                                hasPlaybackEnteredActiveForTurn = false
                                 isStandbyPending = false
                                 stopSession()
-                            } else if (session != null && (isServerTurnComplete || hasReceivedAudioForTurn)) {
+                            } else if (!isStandbyPending && session != null && (isServerTurnComplete || hasReceivedAudioForTurn)) {
                                 // Resilient state transition: once playback drains after receiving turn audio or server turn completion, resume listening
+                                hasPlaybackEnteredActiveForTurn = false
                                 isServerTurnComplete = true
                                 scheduleMicUnmute()
                             }
@@ -280,6 +302,7 @@ class GeminiLiveManager(
                 isWelcomeGreetingActive = false
                 _state.value = GeminiLiveState.Listening
                 hasReceivedAudioForTurn = false
+                hasPlaybackEnteredActiveForTurn = false
                 isServerTurnComplete = false
                 audioCaptureEngine.resumeRecording()
                 resetSilenceTimeout()
@@ -369,6 +392,8 @@ class GeminiLiveManager(
             }
 
             isStandbyPending = false
+            awaitingStandbyToolResponseSend = false
+            hasPlaybackEnteredActiveForTurn = false
             isServerTurnComplete = false
             hasReceivedAudioForTurn = false
             isWelcomeGreetingActive = true
@@ -542,11 +567,15 @@ class GeminiLiveManager(
                         val isPlaybackIdle = audioPlaybackEngine.playbackState.value == PlaybackState.Idle
                         val isQueueEmpty = audioPlaybackEngine.audioQueue.isEmpty
                         if (isStandbyPending) {
-                            if (isPlaybackIdle && isQueueEmpty) {
+                            val canStopNow = !awaitingStandbyToolResponseSend && isPlaybackIdle && isQueueEmpty &&
+                                (hasPlaybackEnteredActiveForTurn || !hasReceivedAudioForTurn)
+                            if (canStopNow) {
+                                hasPlaybackEnteredActiveForTurn = false
                                 isStandbyPending = false
                                 stopSession()
                             }
                         } else if (!hasReceivedAudioForTurn || (isPlaybackIdle && isQueueEmpty)) {
+                            hasPlaybackEnteredActiveForTurn = false
                             scheduleMicUnmute()
                         }
                     }
@@ -557,6 +586,7 @@ class GeminiLiveManager(
                 platformSynchronized(audioStateLock) {
                     audioCaptureEngine.pauseRecording()
                     hasReceivedAudioForTurn = false
+                    hasPlaybackEnteredActiveForTurn = false
                     isServerTurnComplete = false
                     speakingEnteredAtMillis = currentTimeMillis()
                     _state.value = GeminiLiveState.Speaking
@@ -596,6 +626,7 @@ class GeminiLiveManager(
                         )
                     }
                     platformSynchronized(audioStateLock) {
+                        awaitingStandbyToolResponseSend = false
                         speakingEnteredAtMillis = currentTimeMillis()
                     }
                     session?.sendToolResponse(responses)
@@ -603,6 +634,10 @@ class GeminiLiveManager(
                     throw e
                 } catch (e: Exception) {
                     Logger.e("Tool execution failed", e, "ARIS_GEMINI")
+                } finally {
+                    platformSynchronized(audioStateLock) {
+                        awaitingStandbyToolResponseSend = false
+                    }
                 }
             }
         }
@@ -611,6 +646,8 @@ class GeminiLiveManager(
     fun stopSession(reWarmup: Boolean = true) {
         val sessionToClose: LiveSessionTransport? = platformSynchronized(audioStateLock) {
             isStandbyPending = false
+            awaitingStandbyToolResponseSend = false
+            hasPlaybackEnteredActiveForTurn = false
             isServerTurnComplete = true
             hasReceivedAudioForTurn = false
             isWelcomeGreetingActive = false

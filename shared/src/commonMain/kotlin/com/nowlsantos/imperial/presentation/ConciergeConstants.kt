@@ -103,6 +103,8 @@ internal object ArisFeedback {
         "Status: SUCCESS. Order confirmed."
     fun weatherReport(weather: String) =
         "Status: SUCCESS. London weather: $weather."
+    fun enteringStandby() =
+        "Status: SUCCESS. Entering standby mode. MANDATORY: Speak a warm, brief British standby confirmation aloud right now (for example: 'Certainly, I am entering standby now. Simply tap whenever you require my assistance.') before concluding."
 }
 
 internal enum class MediaCategory(

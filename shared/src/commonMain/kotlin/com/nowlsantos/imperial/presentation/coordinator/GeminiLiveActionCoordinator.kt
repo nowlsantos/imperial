@@ -90,12 +90,13 @@ class GeminiLiveActionCoordinator(
             val targetClean = target.lowercase().trim()
             val isStandbyTrigger = targetClean in setOf(
                 "standby", "stand by", "sleep", "pause", "rest", "goodbye", "good night", "goodnight", "dismiss", "that will be all", "that is all"
-            ) || targetClean.startsWith("standby") || targetClean.startsWith("stand by") || targetClean.endsWith("standby")
+            ) || targetClean.startsWith("standby") || targetClean.startsWith("stand by") ||
+                targetClean.endsWith("standby") || targetClean.endsWith("stand by")
 
             if (isStandbyTrigger) {
                 Logger.d("[STANDBY_FLOW] Gemini navigation intent intercepted keyword '$target' as system standby/sleep command. Processing via GeminiLiveActionCoordinator.", "STANDBY_FLOW")
                 geminiLiveManager.requestStandbyAfterPlayback()
-                "Status: SUCCESS. Entering standby mode."
+                ArisFeedback.enteringStandby()
             } else {
                 processIntentImmediate(ActionIntent(ActionType.NAVIGATE, targetSection = target))
             }
@@ -348,7 +349,7 @@ class GeminiLiveActionCoordinator(
             }
 
             if (isStandbyTrigger) {
-                "Status: SUCCESS. Entering standby mode."
+                ArisFeedback.enteringStandby()
             } else {
                 ArisFeedback.sceneActivated(scene)
             }

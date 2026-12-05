@@ -285,7 +285,7 @@ object GeminiToolDeclarations {
         ),
         GeminiFunctionDeclaration(
             name = "standby_system",
-            description = "Puts Aris and the concierge voice session into standby, sleep, pause, or rest mode. Call this immediately when the guest says or asks for 'Standby', 'Stand by', 'Sleep', 'Go to sleep', 'Good night', 'Goodbye', 'Pause', 'Rest', 'Dismiss', or 'That will be all'."
+            description = "Puts Aris and the concierge voice session into standby, sleep, pause, or rest mode. Call this immediately when the guest says or asks for 'Standby', 'Standby Aris', 'Stand by', 'Sleep', 'Go to sleep', 'Good night', 'Goodbye', 'Pause', 'Rest', 'Dismiss', or 'That will be all', and then speak a brief standby confirmation after the tool returns."
         ),
         GeminiFunctionDeclaration(
             name = "send_penchat_message",

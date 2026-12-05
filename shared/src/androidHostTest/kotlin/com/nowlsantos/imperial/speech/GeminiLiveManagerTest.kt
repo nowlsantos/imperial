@@ -22,6 +22,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -148,6 +150,107 @@ class GeminiLiveManagerTest {
             awaitCondition { fakeTransport.closed }
         } finally {
             managerScope.cancel()
+        }
+    }
+
+    @Test
+    fun standby_waitsForConfirmationAudioPlaybackDrainBeforeClosingSession() = runBlocking {
+        Dispatchers.setMain(Dispatchers.Unconfined)
+        val managerScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        try {
+            val captureEngine = mockk<AudioCaptureEngine>(relaxed = true)
+            every { captureEngine.startCaptureStream() } returns emptyFlow()
+
+            val playbackQueue = Channel<ByteArray?>(Channel.UNLIMITED)
+            val playbackState = MutableStateFlow<PlaybackState>(PlaybackState.Idle)
+            val playbackEngine = mockk<AudioPlaybackEngine>(relaxed = true)
+            every { playbackEngine.audioQueue } returns playbackQueue
+            every { playbackEngine.playbackState } returns playbackState
+
+            val fakeTransport = FakeTransport()
+            val fakeClient = GeminiLiveClient { fakeTransport }
+
+            val manager = GeminiLiveManager(
+                scope = managerScope,
+                audioCaptureEngine = captureEngine,
+                audioPlaybackEngine = playbackEngine,
+                liveClient = fakeClient
+            )
+            manager.onStandby = {
+                manager.requestStandbyAfterPlayback()
+            }
+
+            manager.startSession()
+            awaitCondition {
+                fakeTransport.sentTexts.any { it.second && it.first.contains("welcome message") }
+            }
+
+            // Complete welcome greeting turn so manager transitions to Listening
+            fakeTransport.inbound.send(
+                LiveServerEvent.ServerContent(
+                    audioChunks = emptyList(),
+                    textParts = emptyList(),
+                    turnComplete = true,
+                    interrupted = false
+                )
+            )
+            awaitCondition { manager.state.value == GeminiLiveState.Listening }
+
+            // User says "Standby Aris" -> Gemini invokes standby_system
+            fakeTransport.inbound.send(
+                LiveServerEvent.ToolCall(
+                    listOf(
+                        LiveFunctionCall(
+                            id = "call_standby",
+                            name = "standby_system",
+                            args = emptyMap()
+                        )
+                    )
+                )
+            )
+            awaitCondition { fakeTransport.sentToolResponses.isNotEmpty() }
+            val standbyResponse = fakeTransport.sentToolResponses[0][0]
+            assertEquals("standby_system", standbyResponse.name)
+            assertTrue(standbyResponse.result.contains("Entering standby mode"))
+            assertTrue(standbyResponse.result.contains("standby confirmation"))
+
+            // Simulate Gemini streaming confirmation audio chunks and turnComplete BEFORE playbackState flips to Playing
+            fakeTransport.inbound.send(
+                LiveServerEvent.ServerContent(
+                    audioChunks = listOf(byteArrayOf(1, 2, 3, 4)),
+                    textParts = emptyList(),
+                    turnComplete = false,
+                    interrupted = false
+                )
+            )
+            // Drain queue as AudioPlaybackEngine does right before setting PlaybackState.Playing
+            awaitCondition { playbackQueue.tryReceive().getOrNull() != null }
+
+            fakeTransport.inbound.send(
+                LiveServerEvent.ServerContent(
+                    audioChunks = emptyList(),
+                    textParts = emptyList(),
+                    turnComplete = true,
+                    interrupted = false
+                )
+            )
+
+            // Give protocol coroutine a moment to process turnComplete; must NOT close before audio plays!
+            Thread.sleep(100)
+            assertEquals(GeminiLiveState.Speaking, manager.state.value)
+            assertTrue("Session must stay open until standby confirmation finishes playing", !fakeTransport.closed)
+
+            // Playback engine enters Playing, then drains to Idle
+            playbackState.value = PlaybackState.Playing
+            Thread.sleep(50)
+            assertEquals(GeminiLiveState.Speaking, manager.state.value)
+            assertTrue(!fakeTransport.closed)
+
+            playbackState.value = PlaybackState.Idle
+            awaitCondition { manager.state.value == GeminiLiveState.Idle && fakeTransport.closed }
+        } finally {
+            managerScope.cancel()
+            Dispatchers.resetMain()
         }
     }
 }

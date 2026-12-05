@@ -1,5 +1,6 @@
 package com.nowlsantos.imperial.speech.tool
 
+import com.nowlsantos.imperial.presentation.ArisFeedback
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -114,7 +115,7 @@ class GeminiToolDispatcher {
             }
             "standby_system" -> {
                 onStandby?.invoke()
-                "Status: SUCCESS. Entering standby mode. MANDATORY: You MUST speak a warm, brief British farewell aloud right now (e.g. 'Certainly, entering standby mode. Have a wonderful evening.') before concluding."
+                ArisFeedback.enteringStandby()
             }
             "set_master_scene" -> {
                 val scene = extractStringArg(args, "scene_name", "sceneName", "scene", "mode", "ambient").ifBlank { "Relax" }

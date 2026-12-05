@@ -224,6 +224,11 @@ class GeminiToolHandlersTest {
         val feedback3 = callback.invoke("good night")
         assertTrue(feedback3.contains("Status: SUCCESS"))
         assertTrue(feedback3.contains("Entering standby mode"))
+
+        val feedback4 = callback.invoke("Standby Aris")
+        assertTrue(feedback4.contains("Status: SUCCESS"))
+        assertTrue(feedback4.contains("Entering standby mode"))
+        assertTrue(feedback4.contains("standby confirmation"))
     }
 
     @Test
