@@ -135,6 +135,21 @@ object GeminiToolDeclarations {
             )
         ),
         GeminiFunctionDeclaration(
+            name = "toggle_selection_group",
+            description = "Expand or collapse an accordion option group on the active selection/ordering screen (e.g., 'Open Sides', 'Show Drinks', 'Expand Coffee or Tea', 'Collapse Bakery Basket', 'Expand all', 'Close all'). Call this whenever the guest asks to open, show, view, expand, close, or collapse a menu section or option group on the current ordering screen.",
+            parameters = mapOf(
+                "group_name" to GeminiParameterSchema(
+                    type = GeminiSchemaType.STRING,
+                    description = "The name of the option group/section to open or close, or 'all' to expand/collapse every group on the current screen."
+                ),
+                "expanded" to GeminiParameterSchema(
+                    type = GeminiSchemaType.BOOLEAN,
+                    description = "True to expand/open the group (default), false to collapse/close it.",
+                    required = false
+                )
+            )
+        ),
+        GeminiFunctionDeclaration(
             name = "submit_order",
             description = "Submit the current selections and proceed to the order summary screen. MANDATORY MANDATE: NEVER call 'submit_order' automatically right after selecting an item. You MUST ONLY call 'submit_order' when the guest speaks an explicit completion phrase ('That will be all', 'That's it', 'Show me my order summary', 'Complete order', 'Checkout', 'No that is all', 'Finished')."
         ),

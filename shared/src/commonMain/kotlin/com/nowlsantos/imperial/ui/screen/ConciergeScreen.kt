@@ -373,6 +373,11 @@ fun ConciergeScreen(
                                                     if (detailNode == null) {
                                                         viewModel.onScrollStatusChanged(node, canDown = canDown, canUp = canUp)
                                                     }
+                                                },
+                                                expandedGroupIndices = uiState.expandedSelectionGroups,
+                                                focusedGroupEvent = uiState.focusedSelectionGroup,
+                                                onToggleGroupExpand = { groupIndex ->
+                                                    viewModel.onEvent(ConciergeUiEvent.OnToggleSelectionGroup(groupIndex))
                                                 }
                                             )
 

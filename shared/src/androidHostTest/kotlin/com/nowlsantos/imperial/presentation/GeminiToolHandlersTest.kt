@@ -6,6 +6,7 @@ import com.nowlsantos.imperial.repository.ConciergeRepository
 import com.nowlsantos.imperial.speech.GeminiLiveManager
 import com.nowlsantos.common.DocumentNode
 import com.nowlsantos.common.UiTemplate
+import kotlinx.serialization.json.JsonPrimitive
 import io.mockk.mockk
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -488,5 +489,146 @@ class GeminiToolHandlersTest {
         assertEquals(0.0, placed.basePrice, 0.001)
         assertEquals(20.0, placed.total, 0.001)
         assertEquals(listOf("Fresh Orange Juice (x2)" to 20.0), placed.items)
+    }
+
+    private fun multiGroupSelectionNode(): DocumentNode {
+        return DocumentNode(
+            name = "Evening Dining",
+            content = "",
+            price = 65.0,
+            uiTemplate = UiTemplate.SELECTION_VIEW,
+            children = listOf(
+                DocumentNode(
+                    name = "Starter",
+                    content = "",
+                    control = "radio",
+                    children = listOf(
+                        DocumentNode(name = "Soup", content = ""),
+                        DocumentNode(name = "Salad", content = ""),
+                        DocumentNode(name = "Tartare", content = "")
+                    )
+                ),
+                DocumentNode(
+                    name = "Sides",
+                    content = "",
+                    control = "checkbox",
+                    children = listOf(
+                        DocumentNode(name = "Truffle Fries", content = ""),
+                        DocumentNode(name = "Asparagus", content = ""),
+                        DocumentNode(name = "Mashed Potato", content = "")
+                    )
+                ),
+                DocumentNode(
+                    name = "Desserts",
+                    content = "",
+                    control = "checkbox",
+                    children = listOf(
+                        DocumentNode(name = "Tiramisu", content = ""),
+                        DocumentNode(name = "Cheesecake", content = ""),
+                        DocumentNode(name = "Sorbet", content = "")
+                    )
+                )
+            )
+        )
+    }
+
+    @Test
+    fun toggle_selection_group_opens_closes_and_expands_all_groups() = runBlocking {
+        val node = multiGroupSelectionNode()
+        val flow = uiStateFlow()
+        flow.value = flow.value.copy(
+            currentNode = node,
+            navStack = listOf(TestTreeFixture.rootHome, node)
+        )
+
+        val openSidesResult = geminiLiveManager.fallbackDispatcher.executeFallbackTool(
+            "toggle_selection_group",
+            mapOf("group_name" to JsonPrimitive("Sides"), "expanded" to JsonPrimitive(true))
+        )
+        assertTrue(openSidesResult.contains("Status: SUCCESS"))
+        assertTrue(openSidesResult.contains("Truffle Fries"))
+        assertEquals(setOf(0, 1), viewModel.uiState.value.expandedSelectionGroups)
+        assertEquals(1, viewModel.uiState.value.focusedSelectionGroup?.groupIndex)
+
+        val closeSidesResult = geminiLiveManager.fallbackDispatcher.executeFallbackTool(
+            "toggle_selection_group",
+            mapOf("group_name" to JsonPrimitive("Sides"), "expanded" to JsonPrimitive(false))
+        )
+        assertTrue(closeSidesResult.contains("Status: SUCCESS"))
+        assertEquals(setOf(0), viewModel.uiState.value.expandedSelectionGroups)
+
+        val expandAllResult = geminiLiveManager.fallbackDispatcher.executeFallbackTool(
+            "toggle_selection_group",
+            mapOf("group_name" to JsonPrimitive("all"), "expanded" to JsonPrimitive(true))
+        )
+        assertTrue(expandAllResult.contains("Status: SUCCESS"))
+        assertEquals(setOf(0, 1, 2), viewModel.uiState.value.expandedSelectionGroups)
+
+        val collapseAllResult = geminiLiveManager.fallbackDispatcher.executeFallbackTool(
+            "toggle_selection_group",
+            mapOf("group_name" to JsonPrimitive("collapse all"))
+        )
+        assertTrue(collapseAllResult.contains("Status: SUCCESS"))
+        assertEquals(emptySet<Int>(), viewModel.uiState.value.expandedSelectionGroups)
+    }
+
+    @Test
+    fun navigate_and_service_info_intercept_selection_group_names_on_selection_view() = runBlocking {
+        val node = multiGroupSelectionNode()
+        val flow = uiStateFlow()
+        flow.value = flow.value.copy(
+            currentNode = node,
+            navStack = listOf(TestTreeFixture.rootHome, node)
+        )
+
+        val navFeedback = geminiLiveManager.onNavigate!!.invoke("Open Sides")
+        assertTrue(navFeedback.contains("Status: SUCCESS"))
+        assertEquals("Evening Dining", viewModel.uiState.value.currentNode?.name)
+        assertEquals(setOf(0, 1), viewModel.uiState.value.expandedSelectionGroups)
+        assertEquals(1, viewModel.uiState.value.focusedSelectionGroup?.groupIndex)
+
+        val infoFeedback = geminiLiveManager.onGetServiceInfo!!.invoke("Show Desserts")
+        assertTrue(infoFeedback.contains("Status: SUCCESS"))
+        assertEquals("Evening Dining", viewModel.uiState.value.currentNode?.name)
+        assertEquals(setOf(0, 1, 2), viewModel.uiState.value.expandedSelectionGroups)
+        assertEquals(2, viewModel.uiState.value.focusedSelectionGroup?.groupIndex)
+    }
+
+    @Test
+    fun select_option_auto_expands_collapsed_group_and_sets_focus_even_with_blank_group() = runBlocking {
+        val node = multiGroupSelectionNode()
+        val flow = uiStateFlow()
+        flow.value = flow.value.copy(
+            currentNode = node,
+            navStack = listOf(TestTreeFixture.rootHome, node)
+        )
+
+        val feedback = geminiLiveManager.onSelectOption!!.invoke("", "Tiramisu")
+        assertTrue(feedback.contains("Status: SUCCESS"))
+        val state = viewModel.uiState.value
+        assertEquals("Tiramisu", state.selections["Desserts"])
+        assertTrue(2 in (state.expandedSelectionGroups ?: emptySet()))
+        assertEquals(2, state.focusedSelectionGroup?.groupIndex)
+    }
+
+    @Test
+    fun ui_onToggleSelectionGroup_toggles_state_and_resets_on_navigation() = runBlocking {
+        val node = multiGroupSelectionNode()
+        val otherNode = DocumentNode(name = "Other Dish", content = "", uiTemplate = UiTemplate.SELECTION_VIEW)
+        val flow = uiStateFlow()
+        flow.value = flow.value.copy(
+            currentNode = node,
+            navStack = listOf(TestTreeFixture.rootHome, node)
+        )
+
+        viewModel.onEvent(ConciergeUiEvent.OnToggleSelectionGroup(2))
+        assertEquals(setOf(0, 2), viewModel.uiState.value.expandedSelectionGroups)
+
+        viewModel.onEvent(ConciergeUiEvent.OnToggleSelectionGroup(2))
+        assertEquals(setOf(0), viewModel.uiState.value.expandedSelectionGroups)
+
+        viewModel.onEvent(ConciergeUiEvent.OnNodeSelected(otherNode))
+        assertNull(viewModel.uiState.value.expandedSelectionGroups)
+        assertNull(viewModel.uiState.value.focusedSelectionGroup)
     }
 }

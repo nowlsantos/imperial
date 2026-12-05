@@ -252,4 +252,56 @@ object SelectionOrderCalculator {
             missingRequiredCount = missingRequiredCount
         )
     }
+
+    fun defaultExpandedGroupIndices(calculated: CalculatedOrderSummary): Set<Int> {
+        if (calculated.groupStates.size <= 2) {
+            return calculated.groupStates.map { it.index }.toSet()
+        }
+        val firstRequiredIncomplete = calculated.groupStates.firstOrNull { it.isRequired && !it.isSatisfied }?.index
+        val fallbackFirst = calculated.groupStates.firstOrNull()?.index
+        return calculated.groupStates.mapNotNull { state ->
+            val defaultExpanded = state.isSatisfied ||
+                state.group.children.size <= 2 ||
+                state.index == (firstRequiredIncomplete ?: fallbackFirst)
+            if (defaultExpanded) state.index else null
+        }.toSet()
+    }
+
+    fun findMatchingGroup(
+        calculated: CalculatedOrderSummary,
+        query: String
+    ): SelectionGroupState? {
+        val cleaned = query.trim().lowercase()
+            .removePrefix("open ")
+            .removePrefix("show ")
+            .removePrefix("expand ")
+            .removePrefix("close ")
+            .removePrefix("collapse ")
+            .removePrefix("the ")
+            .trim()
+        if (cleaned.isBlank()) return null
+
+        // 1. Exact match on raw group name, display title, or storage key
+        calculated.groupStates.firstOrNull { state ->
+            state.group.name.trim().equals(cleaned, ignoreCase = true) ||
+                state.displayTitle.trim().equals(cleaned, ignoreCase = true) ||
+                state.storageKey.trim().equals(cleaned, ignoreCase = true)
+        }?.let { return it }
+
+        // 2. Substring / partial match on group name or display title
+        calculated.groupStates.firstOrNull { state ->
+            val raw = state.group.name.trim().lowercase()
+            val title = state.displayTitle.trim().lowercase()
+            (raw.isNotBlank() && (raw.contains(cleaned) || cleaned.contains(raw))) ||
+                (title.isNotBlank() && (title.contains(cleaned) || cleaned.contains(title)))
+        }?.let { return it }
+
+        // 3. Fallback: match a child option name belonging to a single group
+        return calculated.groupStates.firstOrNull { state ->
+            state.group.children.any { child ->
+                val cName = child.name.trim().lowercase()
+                cName == cleaned || (cName.isNotBlank() && (cName.contains(cleaned) || cleaned.contains(cName)))
+            }
+        }
+    }
 }

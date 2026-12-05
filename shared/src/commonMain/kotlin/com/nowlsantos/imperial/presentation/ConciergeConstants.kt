@@ -105,6 +105,17 @@ internal object ArisFeedback {
         "Status: SUCCESS. London weather: $weather."
     fun enteringStandby() =
         "Status: SUCCESS. Entering standby mode. MANDATORY: Speak a warm, brief British standby confirmation aloud right now (for example: 'Certainly, I am entering standby now. Simply tap whenever you require my assistance.') before concluding."
+    fun selectionGroupToggled(groupTitle: String, expanded: Boolean, options: List<String> = emptyList()): String {
+        val action = if (expanded) "Opened" else "Closed"
+        val optionsHint = if (expanded && options.isNotEmpty()) {
+            " Available options: ${options.joinToString(", ")}."
+        } else ""
+        return "Status: SUCCESS. $action '$groupTitle'.$optionsHint"
+    }
+    fun selectionGroupsExpandedAll() =
+        "Status: SUCCESS. Opened all option groups on this screen."
+    fun selectionGroupsCollapsedAll() =
+        "Status: SUCCESS. Collapsed all option groups on this screen."
 }
 
 internal enum class MediaCategory(

@@ -157,6 +157,9 @@ class GeminiLiveManager(
     var onSelectOption: (suspend (String, String) -> String)?
         get() = fallbackDispatcher.onSelectOption
         set(value) { fallbackDispatcher.onSelectOption = value }
+    var onToggleSelectionGroup: (suspend (String, Boolean) -> String)?
+        get() = fallbackDispatcher.onToggleSelectionGroup
+        set(value) { fallbackDispatcher.onToggleSelectionGroup = value }
     var onSubmitOrder: (suspend () -> String)?
         get() = fallbackDispatcher.onSubmitOrder
         set(value) { fallbackDispatcher.onSubmitOrder = value }

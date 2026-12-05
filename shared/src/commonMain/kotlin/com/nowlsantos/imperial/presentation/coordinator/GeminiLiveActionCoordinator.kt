@@ -2,6 +2,8 @@ package com.nowlsantos.imperial.presentation.coordinator
 
 import com.nowlsantos.imperial.domain.intent.ActionIntentProcessor
 import com.nowlsantos.imperial.domain.navigation.NodeNavigationEngine
+import com.nowlsantos.imperial.domain.order.SelectionGroupState
+import com.nowlsantos.imperial.domain.order.SelectionOrderCalculator
 import com.nowlsantos.imperial.presentation.ActionDefaultText
 import com.nowlsantos.imperial.presentation.ActionStatus
 import com.nowlsantos.imperial.presentation.ArisFeedback
@@ -11,6 +13,7 @@ import com.nowlsantos.imperial.presentation.DevicePowerState
 import com.nowlsantos.imperial.presentation.OrderState
 import com.nowlsantos.imperial.presentation.ScrollEvent
 import com.nowlsantos.imperial.presentation.SectionNodes
+import com.nowlsantos.imperial.presentation.SelectionGroupFocusEvent
 import com.nowlsantos.imperial.presentation.SystemStateKey
 import com.nowlsantos.imperial.repository.ConciergeRepository
 import com.nowlsantos.imperial.speech.GeminiLiveManager
@@ -33,6 +36,7 @@ class GeminiLiveActionCoordinator(
 
     private var lastNotifiedScreenName: String? = "Home"
     private var orderResetJob: kotlinx.coroutines.Job? = null
+    private var stateProvider: (() -> ConciergeUiState)? = null
 
     /**
      * Touch-gated context update.
@@ -48,8 +52,23 @@ class GeminiLiveActionCoordinator(
         lastNotifiedScreenName = nodeName
 
         val whitelistDetails = if (currentNode?.uiTemplate == UiTemplate.SELECTION_VIEW && currentNode.children.isNotEmpty()) {
+            val currentState = stateProvider?.invoke()
+            val calculated = SelectionOrderCalculator.calculateOrderSummary(
+                currentNode,
+                currentState?.selections ?: emptyMap()
+            )
+            val resolvedExpanded = if (calculated.groupStates.size <= 2) {
+                calculated.groupStates.map { it.index }.toSet()
+            } else {
+                currentState?.expandedSelectionGroups
+                    ?: SelectionOrderCalculator.defaultExpandedGroupIndices(calculated)
+            }
+            val groupStatuses = calculated.groupStates.joinToString("; ") { groupState ->
+                val status = if (groupState.index in resolvedExpanded) "OPEN" else "CLOSED"
+                "${groupState.displayTitle} [$status]"
+            }
             val items = currentNode.children.flatMap { group -> group.children.map { it.name } }
-            " Valid selectable items on this screen: [${items.joinToString(", ")}]. Use 'select_option' exclusively."
+            " Option groups: [$groupStatuses]. Valid selectable items on this screen: [${items.joinToString(", ")}]. Use 'toggle_selection_group' to open/close groups and 'select_option' exclusively to choose items."
         } else ""
 
         val contextSummary = "Active Screen: '$nodeName' (Template: ${currentNode?.uiTemplate ?: "RIBBON_HUB"}).$whitelistDetails"
@@ -65,6 +84,7 @@ class GeminiLiveActionCoordinator(
     ) {
         // Bind dynamic root node provider to extract master_tree.json navigation targets dynamically
         geminiLiveManager.getRootNode = getRootNode
+        stateProvider = getState
 
         fun processIntentImmediate(intent: ActionIntent): String {
             val root = getRootNode()
@@ -83,6 +103,114 @@ class GeminiLiveActionCoordinator(
             return result.feedback
         }
 
+        fun handleToggleSelectionGroup(groupName: String, expanded: Boolean): String {
+            val currentState = getState()
+            val currentNode = currentState.currentNode
+            if (currentNode?.uiTemplate != UiTemplate.SELECTION_VIEW || currentNode.children.isEmpty()) {
+                return "Status: NOT_APPLICABLE. No selection groups are present on the current screen."
+            }
+
+            val calculated = SelectionOrderCalculator.calculateOrderSummary(currentNode, currentState.selections)
+            val cleaned = groupName.trim().lowercase()
+                .removePrefix("open ")
+                .removePrefix("show ")
+                .removePrefix("expand ")
+                .removePrefix("close ")
+                .removePrefix("collapse ")
+                .removePrefix("the ")
+                .trim()
+
+            if (cleaned in setOf("all", "everything", "all groups", "all sections", "all options")) {
+                updateState { state ->
+                    val isSpeakingNow = geminiLiveManager.state.value == GeminiLiveState.Speaking
+                    val isListeningNow = geminiLiveManager.state.value == GeminiLiveState.Listening
+                    val updatedExpanded = if (expanded) {
+                        calculated.groupStates.map { it.index }.toSet()
+                    } else {
+                        emptySet()
+                    }
+                    state.copy(
+                        expandedSelectionGroups = updatedExpanded,
+                        focusedSelectionGroup = if (expanded && calculated.groupStates.isNotEmpty()) {
+                            SelectionGroupFocusEvent(groupIndex = 0)
+                        } else {
+                            null
+                        },
+                        isSpeaking = isSpeakingNow,
+                        isListening = isListeningNow,
+                        isStreaming = false
+                    )
+                }
+                return if (expanded) {
+                    ArisFeedback.selectionGroupsExpandedAll()
+                } else {
+                    ArisFeedback.selectionGroupsCollapsedAll()
+                }
+            }
+
+            val matchedGroup = SelectionOrderCalculator.findMatchingGroup(calculated, groupName)
+                ?: return "Status: NOT_FOUND. Could not find option group '$groupName' on '${currentNode.name}'."
+
+            updateState { state ->
+                val latestCalculated = SelectionOrderCalculator.calculateOrderSummary(currentNode, state.selections)
+                val baseExpanded = state.expandedSelectionGroups
+                    ?: SelectionOrderCalculator.defaultExpandedGroupIndices(latestCalculated)
+                val updatedExpanded = if (expanded) {
+                    baseExpanded + matchedGroup.index
+                } else {
+                    baseExpanded - matchedGroup.index
+                }
+                val isSpeakingNow = geminiLiveManager.state.value == GeminiLiveState.Speaking
+                val isListeningNow = geminiLiveManager.state.value == GeminiLiveState.Listening
+                state.copy(
+                    expandedSelectionGroups = updatedExpanded,
+                    focusedSelectionGroup = if (expanded) {
+                        SelectionGroupFocusEvent(groupIndex = matchedGroup.index)
+                    } else {
+                        state.focusedSelectionGroup
+                    },
+                    isSpeaking = isSpeakingNow,
+                    isListening = isListeningNow,
+                    isStreaming = false
+                )
+            }
+            val options = matchedGroup.group.children.map { it.name }.filter { it.isNotBlank() }
+            return ArisFeedback.selectionGroupToggled(matchedGroup.displayTitle, expanded, options)
+        }
+
+        fun tryInterceptSelectionGroup(target: String): String? {
+            val currentState = getState()
+            val currentNode = currentState.currentNode
+            if (currentNode?.uiTemplate != UiTemplate.SELECTION_VIEW || currentNode.children.isEmpty()) return null
+
+            val rawLower = target.trim().lowercase()
+            val cleaned = rawLower
+                .removePrefix("open ")
+                .removePrefix("show ")
+                .removePrefix("expand ")
+                .removePrefix("close ")
+                .removePrefix("collapse ")
+                .removePrefix("the ")
+                .trim()
+            if (cleaned.isBlank()) return null
+
+            val wantExpanded = !(rawLower.startsWith("close ") || rawLower.startsWith("collapse "))
+            if (cleaned in setOf("all", "everything", "all groups", "all sections", "all options")) {
+                return handleToggleSelectionGroup("all", wantExpanded)
+            }
+
+            val calculated = SelectionOrderCalculator.calculateOrderSummary(currentNode, currentState.selections)
+            val matchedGroup: SelectionGroupState? = calculated.groupStates.firstOrNull { state ->
+                val raw = state.group.name.trim().lowercase()
+                val title = state.displayTitle.trim().lowercase()
+                val key = state.storageKey.trim().lowercase()
+                (raw.isNotBlank() && (raw == cleaned || raw.contains(cleaned) || cleaned.contains(raw))) ||
+                    (title.isNotBlank() && (title == cleaned || title.contains(cleaned) || cleaned.contains(title))) ||
+                    key == cleaned
+            }
+            return matchedGroup?.let { handleToggleSelectionGroup(target, wantExpanded) }
+        }
+
         // DISABLE SPOKEN TEXT PARSING COMPLETELY
         geminiLiveManager.onSpokenTextReceived = null
 
@@ -98,7 +226,8 @@ class GeminiLiveActionCoordinator(
                 geminiLiveManager.requestStandbyAfterPlayback()
                 ArisFeedback.enteringStandby()
             } else {
-                processIntentImmediate(ActionIntent(ActionType.NAVIGATE, targetSection = target))
+                tryInterceptSelectionGroup(target)
+                    ?: processIntentImmediate(ActionIntent(ActionType.NAVIGATE, targetSection = target))
             }
         }
 
@@ -132,17 +261,22 @@ class GeminiLiveActionCoordinator(
         }
 
         geminiLiveManager.onGetServiceInfo = { topic ->
-            val root = getRootNode()
-            val current = getState().currentNode
-            val path = root?.let { navigationEngine.findPathToNode(topic, it, current) }
-            val matchedNode = path?.last()
-
-            // Infallible Navigation Fail-Safe: If get_service_info is called for any browsable node, execute NAVIGATE!
-            if (matchedNode != null) {
-                Logger.d("get_service_info called for node '${matchedNode.name}'. Executing NAVIGATE for UI transition.", "ACTION_INTENT")
-                processIntentImmediate(ActionIntent(ActionType.NAVIGATE, targetSection = topic))
+            val intercepted = tryInterceptSelectionGroup(topic)
+            if (intercepted != null) {
+                intercepted
             } else {
-                processIntentImmediate(ActionIntent(ActionType.SERVICE_INFO, targetSection = topic))
+                val root = getRootNode()
+                val current = getState().currentNode
+                val path = root?.let { navigationEngine.findPathToNode(topic, it, current) }
+                val matchedNode = path?.last()
+
+                // Infallible Navigation Fail-Safe: If get_service_info is called for any browsable node, execute NAVIGATE!
+                if (matchedNode != null) {
+                    Logger.d("get_service_info called for node '${matchedNode.name}'. Executing NAVIGATE for UI transition.", "ACTION_INTENT")
+                    processIntentImmediate(ActionIntent(ActionType.NAVIGATE, targetSection = topic))
+                } else {
+                    processIntentImmediate(ActionIntent(ActionType.SERVICE_INFO, targetSection = topic))
+                }
             }
         }
 
@@ -214,6 +348,8 @@ class GeminiLiveActionCoordinator(
                     currentNode = if (isAlreadyOnScreen) state.currentNode else (destinationNode ?: state.currentNode),
                     navStack = if (isAlreadyOnScreen) state.navStack else (path ?: state.navStack),
                     selections = updatedSelections,
+                    expandedSelectionGroups = if (isAlreadyOnScreen) state.expandedSelectionGroups else null,
+                    focusedSelectionGroup = if (isAlreadyOnScreen) state.focusedSelectionGroup else null,
                     actionParams = mapOf(
                         SystemStateKey.SUBTITLE.key to "$party Guests • $date",
                         SystemStateKey.STATUS.key to ActionStatus.RESERVED.value
@@ -247,6 +383,8 @@ class GeminiLiveActionCoordinator(
                     currentNode = if (isAlreadyOnScreen) state.currentNode else (destinationNode ?: state.currentNode),
                     navStack = if (isAlreadyOnScreen) state.navStack else (path ?: state.navStack),
                     selections = updatedSelections,
+                    expandedSelectionGroups = if (isAlreadyOnScreen) state.expandedSelectionGroups else null,
+                    focusedSelectionGroup = if (isAlreadyOnScreen) state.focusedSelectionGroup else null,
                     actionParams = mapOf(
                         SystemStateKey.SUBTITLE.key to "$party Guests • $dateTime",
                         SystemStateKey.STATUS.key to ActionStatus.SPA_RESERVED.value
@@ -276,6 +414,8 @@ class GeminiLiveActionCoordinator(
                     currentNode = if (isAlreadyOnScreen) currentState.currentNode else (destinationNode ?: currentState.currentNode),
                     navStack = if (isAlreadyOnScreen) currentState.navStack else (path ?: currentState.navStack),
                     selections = updatedSelections,
+                    expandedSelectionGroups = if (isAlreadyOnScreen) currentState.expandedSelectionGroups else null,
+                    focusedSelectionGroup = if (isAlreadyOnScreen) currentState.focusedSelectionGroup else null,
                     actionParams = mapOf(
                         SystemStateKey.SUBTITLE.key to "To $dest at $time",
                         SystemStateKey.STATUS.key to "$vehicle ${ActionStatus.CONFIRMED.value}"
@@ -305,6 +445,8 @@ class GeminiLiveActionCoordinator(
                     currentNode = if (isAlreadyOnScreen) currentState.currentNode else (destinationNode ?: currentState.currentNode),
                     navStack = if (isAlreadyOnScreen) currentState.navStack else (path ?: currentState.navStack),
                     selections = updatedSelections,
+                    expandedSelectionGroups = if (isAlreadyOnScreen) currentState.expandedSelectionGroups else null,
+                    focusedSelectionGroup = if (isAlreadyOnScreen) currentState.focusedSelectionGroup else null,
                     actionParams = mapOf(
                         SystemStateKey.SUBTITLE.key to "$party Guests at $time",
                         SystemStateKey.STATUS.key to ActionStatus.CONFIRMED.value
@@ -382,6 +524,10 @@ class GeminiLiveActionCoordinator(
             ArisFeedback.serviceInfo("Modal", "Closed modal")
         }
 
+        geminiLiveManager.onToggleSelectionGroup = { groupName, expanded ->
+            handleToggleSelectionGroup(groupName, expanded)
+        }
+
         geminiLiveManager.onSelectOption = { group, option ->
             val isLanguageGroup = group.equals("Language", ignoreCase = true) || group.equals("Languages", ignoreCase = true)
             if (isLanguageGroup) {
@@ -401,33 +547,75 @@ class GeminiLiveActionCoordinator(
                 val current = getState().currentNode
 
                 val groupNode = if (current?.uiTemplate == UiTemplate.SELECTION_VIEW) {
-                    current.children.find { g ->
-                        val gName = g.name.lowercase()
-                        val qGroup = group.lowercase()
-                        gName == qGroup || gName.contains(qGroup) || qGroup.contains(gName) ||
-                        g.children.any { c -> c.name.lowercase().contains(qGroup) || qGroup.contains(c.name.lowercase()) }
+                    val qGroup = group.lowercase().trim()
+                    val byGroup = if (qGroup.isNotBlank()) {
+                        current.children.find { g ->
+                            val gName = g.name.lowercase().trim()
+                            (gName.isNotBlank() && (gName == qGroup || gName.contains(qGroup) || qGroup.contains(gName))) ||
+                                g.children.any { c ->
+                                    val cName = c.name.lowercase().trim()
+                                    cName.isNotBlank() && (cName.contains(qGroup) || qGroup.contains(cName))
+                                }
+                        }
+                    } else null
+
+                    byGroup ?: run {
+                        val qOpt = option.lowercase().trim()
+                        if (qOpt.isNotBlank()) {
+                            current.children.find { g ->
+                                g.children.any { c ->
+                                    val cName = c.name.lowercase().trim()
+                                    cName == qOpt || (cName.isNotBlank() && (cName.contains(qOpt) || qOpt.contains(cName)))
+                                }
+                            }
+                        } else null
                     }
                 } else null
 
-                val targetGroup = groupNode?.name ?: group
+                val targetGroup = groupNode?.let {
+                    val idx = current?.children?.indexOf(it) ?: -1
+                    if (idx >= 0) SelectionOrderCalculator.groupStorageKey(it, idx) else it.name
+                } ?: group
+                val matchedGroupIndex = if (current?.uiTemplate == UiTemplate.SELECTION_VIEW && groupNode != null) {
+                    current.children.indexOf(groupNode).takeIf { it >= 0 }
+                } else null
 
                 updateState { state ->
                     val existingVal = state.selections.entries.find { (k, _) ->
-                        k.equals(targetGroup, ignoreCase = true) || k.lowercase().contains(targetGroup.lowercase()) || targetGroup.lowercase().contains(k.lowercase())
+                        k.equals(targetGroup, ignoreCase = true) ||
+                            (targetGroup.isNotBlank() && k.isNotBlank() && (k.lowercase().contains(targetGroup.lowercase()) || targetGroup.lowercase().contains(k.lowercase())))
                     }?.value
 
                     val mergedVal = mergeSelectionValue(groupNode, existingVal, option)
                     val updatedSelections = state.selections + (targetGroup to mergedVal)
                     val isSpeakingNow = geminiLiveManager.state.value == GeminiLiveState.Speaking
                     val isListeningNow = geminiLiveManager.state.value == GeminiLiveState.Listening
+
+                    val updatedExpanded = if (matchedGroupIndex != null && current != null) {
+                        val calculated = SelectionOrderCalculator.calculateOrderSummary(current, updatedSelections)
+                        val baseExpanded = state.expandedSelectionGroups
+                            ?: SelectionOrderCalculator.defaultExpandedGroupIndices(calculated)
+                        baseExpanded + matchedGroupIndex
+                    } else {
+                        state.expandedSelectionGroups
+                    }
+                    val updatedFocus = if (matchedGroupIndex != null) {
+                        SelectionGroupFocusEvent(groupIndex = matchedGroupIndex)
+                    } else {
+                        state.focusedSelectionGroup
+                    }
+
                     state.copy(
                         selections = updatedSelections,
+                        expandedSelectionGroups = updatedExpanded,
+                        focusedSelectionGroup = updatedFocus,
                         isSpeaking = isSpeakingNow,
                         isListening = isListeningNow,
                         isStreaming = false
                     )
                 }
-                ArisFeedback.selectionSuccess(targetGroup, option)
+                val displayGroup = groupNode?.name?.takeIf { it.isNotBlank() } ?: targetGroup
+                ArisFeedback.selectionSuccess(displayGroup, option)
             }
         }
 
@@ -442,6 +630,8 @@ class GeminiLiveActionCoordinator(
                         currentNode = summary,
                         navStack = state.navStack + summary,
                         isOrderConfirmed = false,
+                        expandedSelectionGroups = null,
+                        focusedSelectionGroup = null,
                         isSpeaking = isSpeakingNow,
                         isListening = isListeningNow,
                         isStreaming = false
@@ -481,11 +671,15 @@ class GeminiLiveActionCoordinator(
                                 currentNode = root,
                                 navStack = listOf(root),
                                 selections = state.selections.filterKeys { k -> k.equals("Language", ignoreCase = true) },
-                                isOrderConfirmed = false
+                                isOrderConfirmed = false,
+                                expandedSelectionGroups = null,
+                                focusedSelectionGroup = null
                             )
                         } ?: state.copy(
                             selections = state.selections.filterKeys { k -> k.equals("Language", ignoreCase = true) },
-                            isOrderConfirmed = false
+                            isOrderConfirmed = false,
+                            expandedSelectionGroups = null,
+                            focusedSelectionGroup = null
                         )
                     } else state
                 }
@@ -522,6 +716,7 @@ class GeminiLiveActionCoordinator(
     fun unbindCallbacks() {
         orderResetJob?.cancel()
         orderResetJob = null
+        stateProvider = null
         geminiLiveManager.getRootNode = null
         geminiLiveManager.onSpokenTextReceived = null
         geminiLiveManager.onNavigate = null
@@ -542,6 +737,7 @@ class GeminiLiveActionCoordinator(
         geminiLiveManager.onGetWeather = null
         geminiLiveManager.onCloseModal = null
         geminiLiveManager.onSelectOption = null
+        geminiLiveManager.onToggleSelectionGroup = null
         geminiLiveManager.onSubmitOrder = null
         geminiLiveManager.onConfirmOrder = null
         geminiLiveManager.onCancelOrder = null

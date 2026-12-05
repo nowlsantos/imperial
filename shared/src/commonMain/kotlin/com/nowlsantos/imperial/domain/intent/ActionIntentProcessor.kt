@@ -1,6 +1,7 @@
 package com.nowlsantos.imperial.domain.intent
 
 import com.nowlsantos.imperial.domain.navigation.NodeNavigationEngine
+import com.nowlsantos.imperial.domain.order.SelectionOrderCalculator
 import com.nowlsantos.imperial.presentation.*
 import com.nowlsantos.imperial.presentation.MediaCategory
 import com.nowlsantos.imperial.platform.currentTimeMillis
@@ -50,6 +51,8 @@ class ActionIntentProcessor(
                         currentNode = summaryNode,
                         navStack = currentState.navStack + summaryNode,
                         isOrderConfirmed = false,
+                        expandedSelectionGroups = null,
+                        focusedSelectionGroup = null,
                         isStreaming = false
                     )
                     return ProcessedIntentResult(updatedState, ArisFeedback.orderSubmitted())
@@ -72,27 +75,37 @@ class ActionIntentProcessor(
                 // and treat it as selecting that option (select_option) instead of navigating away!
                 val currentNode = currentState.currentNode
                 if (currentNode?.uiTemplate == UiTemplate.SELECTION_VIEW && currentNode.children.isNotEmpty()) {
+                    var matchedGroupIndex: Int? = null
                     var matchedGroup: String? = null
                     var matchedOption: String? = null
 
-                    currentNode.children.forEach { group ->
+                    currentNode.children.forEachIndexed { index, group ->
                         group.children.find { opt ->
                             val oName = opt.name.lowercase()
                             oName == targetClean || oName.contains(targetClean) || targetClean.contains(oName)
                         }?.let { matchedOpt ->
-                            matchedGroup = group.name
+                            matchedGroupIndex = index
+                            matchedGroup = SelectionOrderCalculator.groupStorageKey(group, index)
                             matchedOption = matchedOpt.name
                         }
                     }
 
-                    if (matchedGroup != null && matchedOption != null) {
-                        Logger.d("SELECTION INTERCEPTION SAFEGUARD: Intercepted navigation intent '$target' on SELECTION_VIEW as select_option($matchedGroup, $matchedOption).", "ACTION_INTENT")
-                        val updatedSelections = currentState.selections + (matchedGroup to matchedOption)
+                    val groupKey = matchedGroup
+                    val optionName = matchedOption
+                    val groupIdx = matchedGroupIndex
+                    if (groupKey != null && optionName != null && groupIdx != null) {
+                        Logger.d("SELECTION INTERCEPTION SAFEGUARD: Intercepted navigation intent '$target' on SELECTION_VIEW as select_option($groupKey, $optionName).", "ACTION_INTENT")
+                        val updatedSelections = currentState.selections + (groupKey to optionName)
+                        val calculated = SelectionOrderCalculator.calculateOrderSummary(currentNode, updatedSelections)
+                        val baseExpanded = currentState.expandedSelectionGroups
+                            ?: SelectionOrderCalculator.defaultExpandedGroupIndices(calculated)
                         val updatedState = currentState.copy(
                             selections = updatedSelections,
+                            expandedSelectionGroups = baseExpanded + groupIdx,
+                            focusedSelectionGroup = SelectionGroupFocusEvent(groupIndex = groupIdx),
                             isStreaming = false
                         )
-                        return ProcessedIntentResult(updatedState, ArisFeedback.selectionSuccess(matchedGroup, matchedOption))
+                        return ProcessedIntentResult(updatedState, ArisFeedback.selectionSuccess(groupKey, optionName))
                     }
                 }
 
@@ -174,11 +187,14 @@ class ActionIntentProcessor(
                         if (!hubPath.isNullOrEmpty()) {
                             val destinationNode = hubPath.last()
                             val updatedMediaState = currentState.mediaState + (targetCategoryName to "Filter: $matchedGenreChip")
+                            val isNewNode = destinationNode.name != currentState.currentNode?.name
                             val updatedState = currentState.copy(
                                 currentNode = destinationNode,
                                 navStack = hubPath,
                                 mediaState = updatedMediaState,
                                 selections = currentState.selections.filterKeys { k -> k.equals("Language", ignoreCase = true) },
+                                expandedSelectionGroups = if (isNewNode) null else currentState.expandedSelectionGroups,
+                                focusedSelectionGroup = if (isNewNode) null else currentState.focusedSelectionGroup,
                                 isStreaming = false
                             )
                             return ProcessedIntentResult(updatedState, ArisFeedback.mediaPlaying("Filtering by $matchedGenreChip", targetCategoryName))
@@ -246,6 +262,8 @@ class ActionIntentProcessor(
                         roomStates = updatedRoomStates,
                         mediaState = updatedMediaState,
                         selections = updatedSelections,
+                        expandedSelectionGroups = if (isNavigatingToNewNode) null else currentState.expandedSelectionGroups,
+                        focusedSelectionGroup = if (isNavigatingToNewNode) null else currentState.focusedSelectionGroup,
                         isStreaming = false
                     )
                     
@@ -294,6 +312,8 @@ class ActionIntentProcessor(
                     navStack = path ?: currentState.navStack,
                     roomStates = updatedRoomStates,
                     selections = updatedSelections,
+                    expandedSelectionGroups = if (isNavigatingAway) null else currentState.expandedSelectionGroups,
+                    focusedSelectionGroup = if (isNavigatingAway) null else currentState.focusedSelectionGroup,
                     isStreaming = false
                 )
                 ProcessedIntentResult(updatedState, ArisFeedback.roomUpdate(category, target, value))
@@ -361,6 +381,8 @@ class ActionIntentProcessor(
                     navStack = categoryPath ?: currentState.navStack,
                     mediaState = updatedMediaState,
                     selections = updatedSelections,
+                    expandedSelectionGroups = if (isNavigatingAway) null else currentState.expandedSelectionGroups,
+                    focusedSelectionGroup = if (isNavigatingAway) null else currentState.focusedSelectionGroup,
                     isStreaming = false
                 )
                 ProcessedIntentResult(updatedState, ArisFeedback.mediaPlaying(finalValue.ifBlank { destinationNode?.name ?: targetCategoryName }, targetCategoryName))
@@ -382,6 +404,8 @@ class ActionIntentProcessor(
                         currentNode = matchedNode,
                         navStack = path,
                         selections = updatedSelections,
+                        expandedSelectionGroups = if (isNavigatingAway) null else currentState.expandedSelectionGroups,
+                        focusedSelectionGroup = if (isNavigatingAway) null else currentState.focusedSelectionGroup,
                         isStreaming = false
                     )
                     ProcessedIntentResult(updatedState, ArisFeedback.serviceInfo(topic, matchedNode.content))

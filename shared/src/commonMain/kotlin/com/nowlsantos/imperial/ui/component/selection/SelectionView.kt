@@ -31,8 +31,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,6 +47,7 @@ import com.nowlsantos.imperial.domain.order.CalculatedOrderSummary
 import com.nowlsantos.imperial.domain.order.SelectionOrderCalculator
 import com.nowlsantos.imperial.platform.formatDecimal2
 import com.nowlsantos.imperial.presentation.ScrollEvent
+import com.nowlsantos.imperial.presentation.SelectionGroupFocusEvent
 import com.nowlsantos.imperial.resources.Res
 import com.nowlsantos.imperial.resources.apply_settings
 import com.nowlsantos.imperial.resources.complete_selection
@@ -74,7 +76,10 @@ fun SelectionView(
     onOrderClick: () -> Unit,
     department: String = "Dining",
     scrollEvent: ScrollEvent? = null,
-    onScrollStatusChanged: (canScrollDown: Boolean, canScrollUp: Boolean) -> Unit = { _, _ -> }
+    onScrollStatusChanged: (canScrollDown: Boolean, canScrollUp: Boolean) -> Unit = { _, _ -> },
+    expandedGroupIndices: Set<Int>? = null,
+    focusedGroupEvent: SelectionGroupFocusEvent? = null,
+    onToggleGroupExpand: ((Int) -> Unit)? = null
 ) {
     Logger.d("SelectionView rendering node: '${node.name}' with ${node.children.size} groups", "SELECTION_VIEW")
 
@@ -84,19 +89,24 @@ fun SelectionView(
     val lazyListState = key(node.name) { rememberLazyListState() }
 
     val isCollapsible = calculated.groupStates.size > 2
-    val expandedStateMap = remember(node.name) {
-        mutableStateMapOf<Int, Boolean>().apply {
-            if (!isCollapsible) {
-                calculated.groupStates.forEach { put(it.index, true) }
+    var localExpandedIndices by remember(node.name) { mutableStateOf<Set<Int>?>(null) }
+    val resolvedExpandedIndices = if (!isCollapsible) {
+        calculated.groupStates.map { it.index }.toSet()
+    } else {
+        expandedGroupIndices
+            ?: localExpandedIndices
+            ?: SelectionOrderCalculator.defaultExpandedGroupIndices(calculated)
+    }
+    val handleToggleGroup: (Int) -> Unit = { groupIndex ->
+        if (onToggleGroupExpand != null) {
+            onToggleGroupExpand(groupIndex)
+        } else {
+            val base = localExpandedIndices
+                ?: SelectionOrderCalculator.defaultExpandedGroupIndices(calculated)
+            localExpandedIndices = if (groupIndex in base) {
+                base - groupIndex
             } else {
-                val firstRequiredIncomplete = calculated.groupStates.firstOrNull { it.isRequired && !it.isSatisfied }?.index
-                val fallbackFirst = calculated.groupStates.firstOrNull()?.index
-                calculated.groupStates.forEach { state ->
-                    val defaultExpanded = state.isSatisfied ||
-                        state.group.children.size <= 2 ||
-                        state.index == (firstRequiredIncomplete ?: fallbackFirst)
-                    put(state.index, defaultExpanded)
-                }
+                base + groupIndex
             }
         }
     }
@@ -168,7 +178,9 @@ fun SelectionView(
                         showHeroInList = false,
                         heroDrawable = photoDrawable,
                         isCollapsible = isCollapsible,
-                        expandedStateMap = expandedStateMap,
+                        expandedGroupIndices = resolvedExpandedIndices,
+                        focusedGroupEvent = focusedGroupEvent,
+                        onToggleGroupExpand = handleToggleGroup,
                         onSelectionChange = onSelectionChange
                     )
 
@@ -210,7 +222,9 @@ fun SelectionView(
                     showHeroInList = hasHeroVisual,
                     heroDrawable = photoDrawable,
                     isCollapsible = isCollapsible,
-                    expandedStateMap = expandedStateMap,
+                    expandedGroupIndices = resolvedExpandedIndices,
+                    focusedGroupEvent = focusedGroupEvent,
+                    onToggleGroupExpand = handleToggleGroup,
                     onSelectionChange = onSelectionChange
                 )
 
@@ -235,9 +249,20 @@ private fun SelectionGroupsLazyList(
     showHeroInList: Boolean,
     heroDrawable: org.jetbrains.compose.resources.DrawableResource,
     isCollapsible: Boolean,
-    expandedStateMap: MutableMap<Int, Boolean>,
+    expandedGroupIndices: Set<Int>,
+    focusedGroupEvent: SelectionGroupFocusEvent?,
+    onToggleGroupExpand: (Int) -> Unit,
     onSelectionChange: (String, String) -> Unit
 ) {
+    LaunchedEffect(focusedGroupEvent) {
+        focusedGroupEvent?.let { event ->
+            val headerCount = if (showHeroInList) 2 else 1
+            val maxIndex = (headerCount + calculated.groupStates.size - 1).coerceAtLeast(0)
+            val targetItemIndex = (headerCount + event.groupIndex).coerceIn(0, maxIndex)
+            lazyListState.animateScrollToItem(targetItemIndex)
+        }
+    }
+
     LazyColumn(
         state = lazyListState,
         modifier = modifier,
@@ -296,13 +321,11 @@ private fun SelectionGroupsLazyList(
             key = { "${it.index}_${it.storageKey}" }
         ) { state ->
             val isExpanded = if (isCollapsible) {
-                expandedStateMap[state.index] ?: false
+                state.index in expandedGroupIndices
             } else {
                 true
             }
-            val onToggleExpand = {
-                expandedStateMap[state.index] = !isExpanded
-            }
+            val onToggleExpand = { onToggleGroupExpand(state.index) }
 
             when (state.controlType) {
                 "checkbox" -> CheckboxSelectionGroupCard(

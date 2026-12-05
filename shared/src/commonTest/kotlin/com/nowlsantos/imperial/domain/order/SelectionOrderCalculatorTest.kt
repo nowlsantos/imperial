@@ -148,4 +148,59 @@ class SelectionOrderCalculatorTest {
         assertEquals(28.0, placed.total)
         assertEquals(summary.items, placed.items)
     }
+
+    @Test
+    fun defaultExpandedGroupIndices_and_findMatchingGroup_handleCollapsedAccordions() {
+        val dinnerMenu = DocumentNode(
+            name = "Dinner Set",
+            content = "",
+            uiTemplate = UiTemplate.SELECTION_VIEW,
+            price = 75.0,
+            children = listOf(
+                DocumentNode(
+                    name = "Starter",
+                    content = "",
+                    control = "radio",
+                    children = listOf(
+                        DocumentNode(name = "Soup", content = ""),
+                        DocumentNode(name = "Salad", content = ""),
+                        DocumentNode(name = "Tartare", content = "")
+                    )
+                ),
+                DocumentNode(
+                    name = "Main Course",
+                    content = "",
+                    control = "radio",
+                    children = listOf(
+                        DocumentNode(name = "Sea Bass", content = ""),
+                        DocumentNode(name = "Ribeye", content = ""),
+                        DocumentNode(name = "Risotto", content = "")
+                    )
+                ),
+                DocumentNode(
+                    name = "Sides",
+                    content = "",
+                    control = "checkbox",
+                    children = listOf(
+                        DocumentNode(name = "Truffle Fries", content = ""),
+                        DocumentNode(name = "Spinach", content = ""),
+                        DocumentNode(name = "Broccolini", content = "")
+                    )
+                )
+            )
+        )
+
+        val calculated = SelectionOrderCalculator.calculateOrderSummary(dinnerMenu, emptyMap())
+        assertEquals(setOf(0), SelectionOrderCalculator.defaultExpandedGroupIndices(calculated))
+
+        val sidesMatch = SelectionOrderCalculator.findMatchingGroup(calculated, "open Sides")
+        assertEquals(2, sidesMatch?.index)
+        assertEquals("Sides", sidesMatch?.displayTitle)
+
+        val mainMatch = SelectionOrderCalculator.findMatchingGroup(calculated, "show Main")
+        assertEquals(1, mainMatch?.index)
+
+        val childFallbackMatch = SelectionOrderCalculator.findMatchingGroup(calculated, "Truffle Fries")
+        assertEquals(2, childFallbackMatch?.index)
+    }
 }

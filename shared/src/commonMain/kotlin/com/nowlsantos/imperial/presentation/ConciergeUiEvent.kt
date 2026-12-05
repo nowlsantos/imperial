@@ -10,6 +10,7 @@ sealed interface ConciergeUiEvent {
     data object OnHomeClicked : ConciergeUiEvent
     data class OnNodeSelected(val node: DocumentNode) : ConciergeUiEvent
     data class OnSelectionChanged(val group: String, val option: String) : ConciergeUiEvent
+    data class OnToggleSelectionGroup(val groupIndex: Int) : ConciergeUiEvent
     data class OnLanguageSelected(val language: String) : ConciergeUiEvent
     data class OnRoomControlChanged(val category: String, val target: String, val value: String) : ConciergeUiEvent
     data class OnActiveRoomZoneChanged(val zone: String) : ConciergeUiEvent

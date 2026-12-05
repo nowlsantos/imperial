@@ -18,6 +18,7 @@ class GeminiToolDispatcher {
     var onMediaControl: (suspend (String, String, String) -> String)? = null
     var onGetServiceInfo: (suspend (String) -> String)? = null
     var onSelectOption: (suspend (String, String) -> String)? = null
+    var onToggleSelectionGroup: (suspend (String, Boolean) -> String)? = null
     var onSubmitOrder: (suspend () -> String)? = null
     var onConfirmOrder: (suspend () -> String)? = null
     var onCancelOrder: (suspend (String) -> String)? = null
@@ -68,6 +69,22 @@ class GeminiToolDispatcher {
                 val group = extractStringArg(args, "group", "category", "section")
                 val option = extractStringArg(args, "option", "item", "selection", "choice")
                 onSelectOption?.invoke(group, option) ?: "Selection unavailable"
+            }
+            "toggle_selection_group" -> {
+                val groupName = extractStringArg(
+                    args,
+                    "group_name", "groupName", "group", "section", "target", "name"
+                )
+                val expandedStr = extractStringArg(args, "expanded", "open", "state")
+                val expanded = when (expandedStr.lowercase()) {
+                    "false", "closed", "close", "collapse", "no", "0" -> false
+                    "true", "open", "expand", "yes", "1" -> true
+                    else -> {
+                        val lowerName = groupName.trim().lowercase()
+                        !(lowerName.startsWith("close ") || lowerName.startsWith("collapse "))
+                    }
+                }
+                onToggleSelectionGroup?.invoke(groupName, expanded) ?: "Toggle group unavailable"
             }
             "submit_order" -> onSubmitOrder?.invoke() ?: "Order submission unavailable"
             "confirm_order" -> onConfirmOrder?.invoke() ?: "Order confirmation unavailable"

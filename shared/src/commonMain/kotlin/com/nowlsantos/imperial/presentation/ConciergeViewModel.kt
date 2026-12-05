@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nowlsantos.imperial.domain.intent.ActionIntentProcessor
 import com.nowlsantos.imperial.domain.navigation.NodeNavigationEngine
+import com.nowlsantos.imperial.domain.order.SelectionOrderCalculator
 import com.nowlsantos.imperial.domain.sync.BrainConnectionWatchdog
 import com.nowlsantos.imperial.domain.sync.SyncResult
 import com.nowlsantos.imperial.platform.currentTimeMillis
@@ -261,7 +262,9 @@ class ConciergeViewModel(
                     state.copy(
                         currentNode = it,
                         navStack = path,
-                        selections = if (!isOrderSummary) state.selections.filterKeys { k -> k.equals("Language", ignoreCase = true) } else state.selections
+                        selections = if (!isOrderSummary) state.selections.filterKeys { k -> k.equals("Language", ignoreCase = true) } else state.selections,
+                        expandedSelectionGroups = null,
+                        focusedSelectionGroup = null
                     )
                 }
             }
@@ -295,6 +298,8 @@ class ConciergeViewModel(
                     selections = if (isNavigatingToNewNode && !isOrderSummary) {
                         it.selections.filterKeys { k -> k.equals("Language", ignoreCase = true) }
                     } else it.selections,
+                    expandedSelectionGroups = if (isNavigatingToNewNode) null else it.expandedSelectionGroups,
+                    focusedSelectionGroup = if (isNavigatingToNewNode) null else it.focusedSelectionGroup,
                     isOrderConfirmed = false,
                     isMenuOpen = false
                 ) }
@@ -302,6 +307,19 @@ class ConciergeViewModel(
             }
             is ConciergeUiEvent.OnSelectionChanged -> {
                 _uiState.update { it.copy(selections = it.selections + (event.group to event.option)) }
+            }
+            is ConciergeUiEvent.OnToggleSelectionGroup -> {
+                _uiState.update { state ->
+                    val calculated = SelectionOrderCalculator.calculateOrderSummary(state.currentNode, state.selections)
+                    val baseExpanded = state.expandedSelectionGroups
+                        ?: SelectionOrderCalculator.defaultExpandedGroupIndices(calculated)
+                    val updatedExpanded = if (event.groupIndex in baseExpanded) {
+                        baseExpanded - event.groupIndex
+                    } else {
+                        baseExpanded + event.groupIndex
+                    }
+                    state.copy(expandedSelectionGroups = updatedExpanded)
+                }
             }
             is ConciergeUiEvent.OnLanguageSelected -> {
                 _uiState.update { it.copy(selections = it.selections + ("Language" to event.language), activeTopBarDialog = TopBarDialogType.NONE) }
@@ -337,7 +355,9 @@ class ConciergeViewModel(
                     _uiState.update { it.copy(
                         currentNode = summary,
                         navStack = it.navStack + summary,
-                        isOrderConfirmed = false
+                        isOrderConfirmed = false,
+                        expandedSelectionGroups = null,
+                        focusedSelectionGroup = null
                     ) }
                 }
             }
@@ -365,7 +385,9 @@ class ConciergeViewModel(
                                 currentNode = root,
                                 navStack = listOf(root),
                                 selections = it.selections.filterKeys { k -> k.equals("Language", ignoreCase = true) },
-                                isOrderConfirmed = false
+                                isOrderConfirmed = false,
+                                expandedSelectionGroups = null,
+                                focusedSelectionGroup = null
                             ) }
                         }
                     }
@@ -407,7 +429,9 @@ class ConciergeViewModel(
                 navStack = updatedStack,
                 selections = if (isReturningToConfigurator) it.selections else it.selections.filterKeys { k -> k.equals("Language", ignoreCase = true) },
                 isOrderConfirmed = false,
-                isMenuOpen = false
+                isMenuOpen = false,
+                expandedSelectionGroups = null,
+                focusedSelectionGroup = null
             ) }
             actionCoordinator.notifyClientStateChanged(_uiState.value.currentNode)
             speakLocal(ArisFeedback.navSuccess(previousNode.name, previousNode.content))
@@ -422,7 +446,9 @@ class ConciergeViewModel(
                 navStack = listOf(root),
                 selections = it.selections.filterKeys { k -> k.equals("Language", ignoreCase = true) },
                 isOrderConfirmed = false,
-                isMenuOpen = false
+                isMenuOpen = false,
+                expandedSelectionGroups = null,
+                focusedSelectionGroup = null
             ) }
             actionCoordinator.notifyClientStateChanged(_uiState.value.currentNode)
             speakLocal(ArisFeedback.returningHome())

@@ -12,6 +12,11 @@ data class ScrollEvent(
     val direction: String
 )
 
+data class SelectionGroupFocusEvent(
+    val id: Long = nanoTime(),
+    val groupIndex: Int
+)
+
 enum class OrderState {
     CREATION,
     CONFIRMED,
@@ -57,5 +62,7 @@ data class ConciergeUiState(
     val canScrollUp: Boolean = false,
     val activeRoomZone: String = "BEDROOM",
     val activeTopBarDialog: TopBarDialogType = TopBarDialogType.NONE,
-    val isMenuOpen: Boolean = false
+    val isMenuOpen: Boolean = false,
+    val expandedSelectionGroups: Set<Int>? = null,
+    val focusedSelectionGroup: SelectionGroupFocusEvent? = null
 )
