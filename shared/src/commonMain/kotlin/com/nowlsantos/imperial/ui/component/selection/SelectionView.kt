@@ -41,6 +41,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.nowlsantos.common.DocumentNode
 import com.nowlsantos.imperial.domain.order.CalculatedOrderSummary
 import com.nowlsantos.imperial.domain.order.GroupTitleKind
@@ -493,8 +494,9 @@ private fun SelectionBottomActionDock(
                 Text(
                     text = if (calculated.isOrderReady) buttonText else stringResource(Res.string.complete_selection),
                     style = sfTypography.titleSmall,
+                    fontSize = if (calculated.isOrderReady) sfTypography.titleSmall.fontSize else 16.sp,
                     color = if (calculated.isOrderReady) colors.onAccentGold else colors.textMuted,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = if (calculated.isOrderReady) FontWeight.Bold else FontWeight.Medium
                 )
             }
         }
