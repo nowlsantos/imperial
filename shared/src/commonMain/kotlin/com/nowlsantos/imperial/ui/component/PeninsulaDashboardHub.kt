@@ -8,22 +8,29 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nowlsantos.common.DocumentNode
 import com.nowlsantos.imperial.platform.platformRoundedShadow
+import com.nowlsantos.imperial.presentation.ScrollEvent
 import com.nowlsantos.imperial.resources.Res
 import com.nowlsantos.imperial.resources.hub_aris_listening
 import com.nowlsantos.imperial.resources.hub_aris_speak
@@ -57,6 +65,7 @@ import com.nowlsantos.imperial.ui.component.widget.AudioWaveformBars
 import com.nowlsantos.imperial.ui.component.widget.VoiceIndicatorState
 import com.nowlsantos.imperial.ui.component.widget.debouncedClick
 import com.nowlsantos.imperial.ui.theme.BlackPen
+import com.nowlsantos.imperial.ui.theme.ConciergeMotion
 import com.nowlsantos.imperial.ui.theme.GoldPen
 import com.nowlsantos.imperial.ui.theme.IndicatorBlue
 import com.nowlsantos.imperial.ui.theme.IndicatorGreen
@@ -79,6 +88,8 @@ fun ImperialDashboardHub(
     isSpeaking: Boolean = false,
     isStreaming: Boolean = false,
     voiceVolume: Float = 0f,
+    scrollEvent: ScrollEvent? = null,
+    onScrollStatusChanged: (canScrollDown: Boolean, canScrollUp: Boolean) -> Unit = { _, _ -> },
     onNodeClick: (DocumentNode) -> Unit,
     onPenchatClick: () -> Unit = {},
     onMicClick: () -> Unit = {}
@@ -90,94 +101,154 @@ fun ImperialDashboardHub(
     val spaWellnessNode = findNodeOrSynthetic(nodes, "Spa and Wellness")
     val shoppingNode = findNodeOrSynthetic(nodes, "Shopping")
 
-    Column(
+    val scrollState = rememberScrollState()
+    val canScrollDown by remember { derivedStateOf { scrollState.canScrollForward } }
+    val canScrollUp by remember { derivedStateOf { scrollState.canScrollBackward } }
+    var lastHandledScrollId by remember { mutableStateOf(scrollEvent?.id) }
+
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(PhoneBackgroundDark)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Row 1: Room Control | TV Remote
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            PhoneHubCard(
-                title = stringResource(Res.string.hub_room_control),
-                iconRes = getCardImageResource(roomControlNode),
-                modifier = Modifier.weight(1f).aspectRatio(1.02f),
-                onClick = { onNodeClick(roomControlNode) }
-            )
-            PhoneHubCard(
-                title = stringResource(Res.string.hub_tv_remote),
-                iconRes = getCardImageResource(tvRemoteNode),
-                modifier = Modifier.weight(1f).aspectRatio(1.02f),
-                onClick = { onNodeClick(tvRemoteNode) }
-            )
+        val rowSpacing = 12.dp
+        val topPadding = 8.dp
+        val bottomPadding = 14.dp
+        val minRowHeight = 108.dp
+        val availableRowHeight = (maxHeight - topPadding - bottomPadding - rowSpacing * 3) / 4f
+        val needsScroll = availableRowHeight < minRowHeight
+        val effectiveCanScrollDown = needsScroll && canScrollDown
+        val effectiveCanScrollUp = needsScroll && canScrollUp
+
+        LaunchedEffect(effectiveCanScrollDown, effectiveCanScrollUp) {
+            onScrollStatusChanged(effectiveCanScrollDown, effectiveCanScrollUp)
         }
 
-        // Row 2: Guest Services | Dining
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            PhoneHubCard(
-                title = stringResource(Res.string.hub_guest_services),
-                iconRes = getCardImageResource(guestServicesNode),
-                modifier = Modifier.weight(1f).aspectRatio(1.02f),
-                onClick = { onNodeClick(guestServicesNode) }
-            )
-            PhoneHubCard(
-                title = stringResource(Res.string.hub_dining),
-                iconRes = getCardImageResource(diningNode),
-                modifier = Modifier.weight(1f).aspectRatio(1.02f),
-                onClick = { onNodeClick(diningNode) }
-            )
+        LaunchedEffect(scrollEvent, needsScroll) {
+            if (!needsScroll) return@LaunchedEffect
+            scrollEvent?.let { event ->
+                if (event.id == lastHandledScrollId) return@let
+                lastHandledScrollId = event.id
+                val scrollSpec = ConciergeMotion.smoothTween<Float>(ConciergeMotion.SCROLL_GLIDE_MS)
+                when (event.direction) {
+                    "DOWN" -> scrollState.animateScrollTo(
+                        (scrollState.value + 500).coerceAtMost(scrollState.maxValue),
+                        animationSpec = scrollSpec
+                    )
+                    "UP" -> scrollState.animateScrollTo(
+                        (scrollState.value - 500).coerceAtLeast(0),
+                        animationSpec = scrollSpec
+                    )
+                    "TOP" -> scrollState.animateScrollTo(0, animationSpec = scrollSpec)
+                    "BOTTOM" -> scrollState.animateScrollTo(scrollState.maxValue, animationSpec = scrollSpec)
+                }
+            }
         }
 
-        // Row 3: Spa & Wellness | Shopping
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            PhoneHubCard(
-                title = stringResource(Res.string.hub_spa_wellness),
-                iconRes = getCardImageResource(spaWellnessNode),
-                modifier = Modifier.weight(1f).aspectRatio(1.02f),
-                onClick = { onNodeClick(spaWellnessNode) }
-            )
-            PhoneHubCard(
-                title = stringResource(Res.string.hub_shopping),
-                iconRes = getCardImageResource(shoppingNode),
-                modifier = Modifier.weight(1f).aspectRatio(1.02f),
-                onClick = { onNodeClick(shoppingNode) }
-            )
+        val columnModifier = if (needsScroll) {
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(scrollState)
+                .padding(start = 16.dp, top = topPadding, end = 16.dp, bottom = bottomPadding)
+        } else {
+            Modifier
+                .fillMaxSize()
+                .padding(start = 16.dp, top = topPadding, end = 16.dp, bottom = bottomPadding)
         }
 
-        // Row 4: Penchat | Aris Microphone button
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        Column(
+            modifier = columnModifier,
+            verticalArrangement = Arrangement.spacedBy(rowSpacing)
         ) {
-            PhoneHubCard(
-                title = stringResource(Res.string.hub_penchat),
-                iconRes = Res.drawable.top_penchat_icon,
-                modifier = Modifier.weight(1f).aspectRatio(1.02f),
-                onClick = onPenchatClick
-            )
+            val rowModifier = if (needsScroll) {
+                Modifier
+                    .fillMaxWidth()
+                    .height(minRowHeight)
+            } else {
+                Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+            }
 
-            ArisHubMicCard(
-                isListening = isListening,
-                isSpeaking = isSpeaking,
-                isStreaming = isStreaming,
-                voiceVolume = voiceVolume,
-                modifier = Modifier.weight(1f).aspectRatio(1.02f),
-                onClick = onMicClick
-            )
+            // Row 1: Room Control | TV Control
+            Row(
+                modifier = rowModifier,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                PhoneHubCard(
+                    title = stringResource(Res.string.hub_room_control),
+                    iconRes = getCardImageResource(roomControlNode),
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    onClick = { onNodeClick(roomControlNode) }
+                )
+                PhoneHubCard(
+                    title = stringResource(Res.string.hub_tv_remote),
+                    iconRes = getCardImageResource(tvRemoteNode),
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    onClick = { onNodeClick(tvRemoteNode) }
+                )
+            }
+
+            // Row 2: Guest Services | Dining
+            Row(
+                modifier = rowModifier,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                PhoneHubCard(
+                    title = stringResource(Res.string.hub_guest_services),
+                    iconRes = getCardImageResource(guestServicesNode),
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    onClick = { onNodeClick(guestServicesNode) }
+                )
+                PhoneHubCard(
+                    title = stringResource(Res.string.hub_dining),
+                    iconRes = getCardImageResource(diningNode),
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    onClick = { onNodeClick(diningNode) }
+                )
+            }
+
+            // Row 3: Spa & Wellness | Shopping
+            Row(
+                modifier = rowModifier,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                PhoneHubCard(
+                    title = stringResource(Res.string.hub_spa_wellness),
+                    iconRes = getCardImageResource(spaWellnessNode),
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    onClick = { onNodeClick(spaWellnessNode) }
+                )
+                PhoneHubCard(
+                    title = stringResource(Res.string.hub_shopping),
+                    iconRes = getCardImageResource(shoppingNode),
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    onClick = { onNodeClick(shoppingNode) }
+                )
+            }
+
+            // Row 4: Penchat | Aris Microphone button
+            Row(
+                modifier = rowModifier,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                PhoneHubCard(
+                    title = stringResource(Res.string.hub_penchat),
+                    iconRes = Res.drawable.top_penchat_icon,
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    onClick = onPenchatClick
+                )
+
+                ArisHubMicCard(
+                    isListening = isListening,
+                    isSpeaking = isSpeaking,
+                    isStreaming = isStreaming,
+                    voiceVolume = voiceVolume,
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    onClick = onMicClick
+                )
+            }
         }
-
-        Spacer(modifier = Modifier.height(6.dp))
     }
 }
 
@@ -212,7 +283,7 @@ private fun PhoneHubCard(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 12.dp, vertical = 14.dp),
+                .padding(horizontal = 12.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
@@ -225,7 +296,9 @@ private fun PhoneHubCard(
                 Image(
                     painter = painterResource(iconRes),
                     contentDescription = title,
-                    modifier = Modifier.size(72.dp),
+                    modifier = Modifier
+                        .sizeIn(maxWidth = 72.dp, maxHeight = 72.dp)
+                        .fillMaxSize(),
                     contentScale = ContentScale.Fit
                 )
             }
@@ -311,7 +384,7 @@ private fun ArisHubMicCard(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 12.dp, vertical = 14.dp),
+                .padding(horizontal = 12.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
@@ -328,7 +401,16 @@ private fun ArisHubMicCard(
                     Image(
                         painter = painterResource(Res.drawable.microphone),
                         contentDescription = statusText,
-                        modifier = Modifier.size(if (isActive) 48.dp else 68.dp),
+                        modifier = if (isActive) {
+                            Modifier
+                                .weight(1f, fill = false)
+                                .sizeIn(maxWidth = 48.dp, maxHeight = 48.dp)
+                                .aspectRatio(1f)
+                        } else {
+                            Modifier
+                                .sizeIn(maxWidth = 68.dp, maxHeight = 68.dp)
+                                .fillMaxSize()
+                        },
                         contentScale = ContentScale.Fit,
                         colorFilter = ColorFilter.tint(activeColor)
                     )
@@ -336,7 +418,7 @@ private fun ArisHubMicCard(
                     if (isActive) {
                         Spacer(modifier = Modifier.height(6.dp))
                         AudioWaveformBars(
-                            modifier = Modifier.height(24.dp),
+                            modifier = Modifier.height(22.dp),
                             indicatorState = indicatorState,
                             voiceVolume = voiceVolume,
                             activeColor = activeColor,

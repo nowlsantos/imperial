@@ -16,6 +16,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.nowlsantos.imperial.presentation.ScrollEvent
+import com.nowlsantos.imperial.ui.theme.ConciergeMotion
 import com.nowlsantos.imperial.ui.theme.ImperialGold
 import com.nowlsantos.imperial.ui.theme.WhitePen
 import com.nowlsantos.imperial.ui.theme.sfTypography
@@ -28,6 +30,8 @@ data class LanguageItem(
 @Composable
 fun LanguagesModal(
     activeLanguage: String,
+    scrollEvent: ScrollEvent? = null,
+    onScrollStatusChanged: (canScrollDown: Boolean, canScrollUp: Boolean) -> Unit = { _, _ -> },
     onLanguageSelected: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -42,10 +46,39 @@ fun LanguagesModal(
         )
     }
 
+    val scrollState = rememberScrollState()
+    val canScrollDown by remember(scrollState) { derivedStateOf { scrollState.canScrollForward } }
+    val canScrollUp by remember(scrollState) { derivedStateOf { scrollState.canScrollBackward } }
+    var lastHandledScrollId by remember { mutableStateOf(scrollEvent?.id) }
+
+    LaunchedEffect(canScrollDown, canScrollUp) {
+        onScrollStatusChanged(canScrollDown, canScrollUp)
+    }
+
+    LaunchedEffect(scrollEvent) {
+        scrollEvent?.let { event ->
+            if (event.id == lastHandledScrollId) return@let
+            lastHandledScrollId = event.id
+            val scrollSpec = ConciergeMotion.smoothTween<Float>(ConciergeMotion.SCROLL_GLIDE_MS)
+            when (event.direction) {
+                "DOWN" -> scrollState.animateScrollTo(
+                    (scrollState.value + 500).coerceAtMost(scrollState.maxValue),
+                    animationSpec = scrollSpec
+                )
+                "UP" -> scrollState.animateScrollTo(
+                    (scrollState.value - 500).coerceAtLeast(0),
+                    animationSpec = scrollSpec
+                )
+                "TOP" -> scrollState.animateScrollTo(0, animationSpec = scrollSpec)
+                "BOTTOM" -> scrollState.animateScrollTo(scrollState.maxValue, animationSpec = scrollSpec)
+            }
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .verticalScroll(rememberScrollState()),
+            .verticalScroll(scrollState),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(

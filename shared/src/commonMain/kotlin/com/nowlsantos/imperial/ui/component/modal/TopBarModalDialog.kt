@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.nowlsantos.imperial.presentation.PlacedOrder
+import com.nowlsantos.imperial.presentation.ScrollEvent
 import com.nowlsantos.imperial.resources.Res
 import com.nowlsantos.imperial.resources.close_label
 import com.nowlsantos.imperial.ui.theme.BlackPen
@@ -43,6 +44,8 @@ fun TopBarModalDialog(
     dialogType: TopBarDialogType,
     selections: Map<String, String> = emptyMap(),
     pastOrders: List<PlacedOrder> = emptyList(),
+    scrollEvent: ScrollEvent? = null,
+    onScrollStatusChanged: (canScrollDown: Boolean, canScrollUp: Boolean) -> Unit = { _, _ -> },
     onLanguageSelected: (String) -> Unit = {},
     onCancelOrder: (String) -> Unit = {},
     onDismiss: () -> Unit
@@ -100,12 +103,16 @@ fun TopBarModalDialog(
                         when (renderedDialogType) {
                             TopBarDialogType.LANGUAGE -> LanguagesModal(
                                 activeLanguage = activeLanguage,
+                                scrollEvent = scrollEvent,
+                                onScrollStatusChanged = onScrollStatusChanged,
                                 onLanguageSelected = onLanguageSelected,
                                 onDismiss = onDismiss
                             )
                             TopBarDialogType.MESSAGES -> MessagesModal()
                             TopBarDialogType.MY_ORDERS -> MyOrdersModal(
                                 pastOrders = pastOrders,
+                                scrollEvent = scrollEvent,
+                                onScrollStatusChanged = onScrollStatusChanged,
                                 onCancelOrder = onCancelOrder
                             )
                             else -> {}

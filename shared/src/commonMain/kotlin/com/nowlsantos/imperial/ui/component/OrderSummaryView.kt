@@ -37,8 +37,12 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -49,6 +53,7 @@ import androidx.compose.ui.unit.sp
 import com.nowlsantos.common.DocumentNode
 import com.nowlsantos.imperial.domain.order.SelectionOrderCalculator
 import com.nowlsantos.imperial.platform.formatDecimal2
+import com.nowlsantos.imperial.presentation.ScrollEvent
 import com.nowlsantos.imperial.ui.theme.BlackPen
 import com.nowlsantos.imperial.ui.theme.ConciergeMotion
 import com.nowlsantos.imperial.ui.theme.GoldPen
@@ -66,6 +71,8 @@ fun OrderSummaryView(
     selections: Map<String, String>,
     orderTitle: String = node.name,
     isConfirmed: Boolean = false,
+    scrollEvent: ScrollEvent? = null,
+    onScrollStatusChanged: (canScrollDown: Boolean, canScrollUp: Boolean) -> Unit = { _, _ -> },
     onConfirm: () -> Unit,
     onViewOrders: () -> Unit = {},
     onHomeClick: () -> Unit = {}
@@ -118,6 +125,9 @@ fun OrderSummaryView(
                 label = "orderSummaryState"
             ) { confirmed ->
                 if (confirmed) {
+                    LaunchedEffect(confirmed) {
+                        onScrollStatusChanged(false, false)
+                    }
                     // ORDER DISPATCHED CONFIRMATION CARD
                     Column(
                         modifier = Modifier
@@ -224,6 +234,34 @@ fun OrderSummaryView(
                     val scrollState = key(node.name) { rememberScrollState() }
                     LaunchedEffect(node.name) {
                         scrollState.scrollTo(0)
+                    }
+
+                    val canScrollDown by remember(scrollState) { derivedStateOf { scrollState.canScrollForward } }
+                    val canScrollUp by remember(scrollState) { derivedStateOf { scrollState.canScrollBackward } }
+                    var lastHandledScrollId by remember { mutableStateOf(scrollEvent?.id) }
+
+                    LaunchedEffect(canScrollDown, canScrollUp) {
+                        onScrollStatusChanged(canScrollDown, canScrollUp)
+                    }
+
+                    LaunchedEffect(scrollEvent) {
+                        scrollEvent?.let { event ->
+                            if (event.id == lastHandledScrollId) return@let
+                            lastHandledScrollId = event.id
+                            val scrollSpec = ConciergeMotion.smoothTween<Float>(ConciergeMotion.SCROLL_GLIDE_MS)
+                            when (event.direction) {
+                                "DOWN" -> scrollState.animateScrollTo(
+                                    (scrollState.value + 500).coerceAtMost(scrollState.maxValue),
+                                    animationSpec = scrollSpec
+                                )
+                                "UP" -> scrollState.animateScrollTo(
+                                    (scrollState.value - 500).coerceAtLeast(0),
+                                    animationSpec = scrollSpec
+                                )
+                                "TOP" -> scrollState.animateScrollTo(0, animationSpec = scrollSpec)
+                                "BOTTOM" -> scrollState.animateScrollTo(scrollState.maxValue, animationSpec = scrollSpec)
+                            }
+                        }
                     }
 
                     Column(

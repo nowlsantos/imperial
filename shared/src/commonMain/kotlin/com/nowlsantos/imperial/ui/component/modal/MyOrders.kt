@@ -18,7 +18,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -27,6 +32,8 @@ import androidx.compose.ui.unit.dp
 import com.nowlsantos.imperial.platform.formatDecimal2
 import com.nowlsantos.imperial.presentation.OrderState
 import com.nowlsantos.imperial.presentation.PlacedOrder
+import com.nowlsantos.imperial.presentation.ScrollEvent
+import com.nowlsantos.imperial.ui.theme.ConciergeMotion
 import com.nowlsantos.imperial.ui.theme.ImperialGold
 import com.nowlsantos.imperial.ui.theme.RedPen
 import com.nowlsantos.imperial.ui.theme.WhitePen
@@ -35,11 +42,41 @@ import com.nowlsantos.imperial.ui.theme.sfTypography
 @Composable
 fun MyOrdersModal(
     pastOrders: List<PlacedOrder>,
+    scrollEvent: ScrollEvent? = null,
+    onScrollStatusChanged: (canScrollDown: Boolean, canScrollUp: Boolean) -> Unit = { _, _ -> },
     onCancelOrder: (String) -> Unit
 ) {
     val scrollState = key(pastOrders.size) { rememberScrollState() }
     LaunchedEffect(pastOrders.size) {
         scrollState.scrollTo(0)
+    }
+
+    val canScrollDown by remember(scrollState) { derivedStateOf { scrollState.canScrollForward } }
+    val canScrollUp by remember(scrollState) { derivedStateOf { scrollState.canScrollBackward } }
+    var lastHandledScrollId by remember { mutableStateOf(scrollEvent?.id) }
+
+    LaunchedEffect(canScrollDown, canScrollUp) {
+        onScrollStatusChanged(canScrollDown, canScrollUp)
+    }
+
+    LaunchedEffect(scrollEvent) {
+        scrollEvent?.let { event ->
+            if (event.id == lastHandledScrollId) return@let
+            lastHandledScrollId = event.id
+            val scrollSpec = ConciergeMotion.smoothTween<Float>(ConciergeMotion.SCROLL_GLIDE_MS)
+            when (event.direction) {
+                "DOWN" -> scrollState.animateScrollTo(
+                    (scrollState.value + 500).coerceAtMost(scrollState.maxValue),
+                    animationSpec = scrollSpec
+                )
+                "UP" -> scrollState.animateScrollTo(
+                    (scrollState.value - 500).coerceAtLeast(0),
+                    animationSpec = scrollSpec
+                )
+                "TOP" -> scrollState.animateScrollTo(0, animationSpec = scrollSpec)
+                "BOTTOM" -> scrollState.animateScrollTo(scrollState.maxValue, animationSpec = scrollSpec)
+            }
+        }
     }
 
     val orderedHistory = pastOrders.asReversed()

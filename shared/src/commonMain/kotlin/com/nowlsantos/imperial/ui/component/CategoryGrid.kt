@@ -20,7 +20,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -32,6 +37,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nowlsantos.common.DocumentNode
+import com.nowlsantos.imperial.presentation.ScrollEvent
 import com.nowlsantos.imperial.ui.component.widget.debouncedClick
 import com.nowlsantos.imperial.ui.theme.BlackPen
 import com.nowlsantos.imperial.ui.theme.MenuCardSurface
@@ -47,13 +53,44 @@ import org.jetbrains.compose.resources.painterResource
 fun CategoryGrid(
     title: String,
     nodes: List<DocumentNode>,
+    scrollEvent: ScrollEvent? = null,
+    onScrollStatusChanged: (canScrollDown: Boolean, canScrollUp: Boolean) -> Unit = { _, _ -> },
     onNodeClick: (DocumentNode) -> Unit,
 ) {
     Logger.d("CategoryGrid '$title' rendering ${nodes.size} nodes", "CATEGORY_GRID")
     val listState = key(title) { rememberLazyListState() }
 
-    LaunchedEffect(title) {
+    LaunchedEffect(title, nodes) {
         listState.scrollToItem(0)
+    }
+
+    val canScrollDown by remember(listState) { derivedStateOf { listState.canScrollForward } }
+    val canScrollUp by remember(listState) { derivedStateOf { listState.canScrollBackward } }
+    var lastHandledScrollId by remember { mutableStateOf(scrollEvent?.id) }
+
+    LaunchedEffect(canScrollDown, canScrollUp) {
+        onScrollStatusChanged(canScrollDown, canScrollUp)
+    }
+
+    LaunchedEffect(scrollEvent) {
+        scrollEvent?.let { event ->
+            if (event.id == lastHandledScrollId) return@let
+            lastHandledScrollId = event.id
+            when (event.direction) {
+                "DOWN" -> {
+                    val currentIndex = listState.firstVisibleItemIndex
+                    val targetIndex = (currentIndex + 2).coerceAtMost((nodes.size - 1).coerceAtLeast(0))
+                    listState.animateScrollToItem(targetIndex)
+                }
+                "UP" -> {
+                    val currentIndex = listState.firstVisibleItemIndex
+                    val targetIndex = (currentIndex - 2).coerceAtLeast(0)
+                    listState.animateScrollToItem(targetIndex)
+                }
+                "TOP" -> listState.animateScrollToItem(0)
+                "BOTTOM" -> listState.animateScrollToItem((nodes.size - 1).coerceAtLeast(0))
+            }
+        }
     }
 
     Column(

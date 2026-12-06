@@ -43,7 +43,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,6 +57,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nowlsantos.common.DocumentNode
+import com.nowlsantos.imperial.presentation.ScrollEvent
 import com.nowlsantos.imperial.resources.Res
 import com.nowlsantos.imperial.resources.close_label
 import com.nowlsantos.imperial.resources.menu_back_to_main
@@ -88,6 +94,8 @@ fun HamburgerMenuSheet(
     nodes: List<DocumentNode>,
     activeLanguage: String,
     activeOrdersCount: Int = 0,
+    scrollEvent: ScrollEvent? = null,
+    onScrollStatusChanged: (canScrollDown: Boolean, canScrollUp: Boolean) -> Unit = { _, _ -> },
     onDismiss: () -> Unit,
     onHomeClick: () -> Unit,
     onNodeClick: (DocumentNode) -> Unit,
@@ -109,6 +117,41 @@ fun HamburgerMenuSheet(
         enter = fadeIn(ConciergeMotion.smoothTween(ConciergeMotion.FADE_IN_MS)),
         exit = fadeOut(ConciergeMotion.smoothTween(ConciergeMotion.SHEET_EXIT_MS))
     ) {
+        val scrollState = rememberScrollState()
+        val canScrollDown by remember(scrollState) { derivedStateOf { scrollState.canScrollForward } }
+        val canScrollUp by remember(scrollState) { derivedStateOf { scrollState.canScrollBackward } }
+        var lastHandledScrollId by remember { mutableStateOf(scrollEvent?.id) }
+
+        LaunchedEffect(visible) {
+            if (visible) {
+                scrollState.scrollTo(0)
+            }
+        }
+
+        LaunchedEffect(canScrollDown, canScrollUp) {
+            onScrollStatusChanged(canScrollDown, canScrollUp)
+        }
+
+        LaunchedEffect(scrollEvent) {
+            scrollEvent?.let { event ->
+                if (event.id == lastHandledScrollId) return@let
+                lastHandledScrollId = event.id
+                val scrollSpec = ConciergeMotion.smoothTween<Float>(ConciergeMotion.SCROLL_GLIDE_MS)
+                when (event.direction) {
+                    "DOWN" -> scrollState.animateScrollTo(
+                        (scrollState.value + 500).coerceAtMost(scrollState.maxValue),
+                        animationSpec = scrollSpec
+                    )
+                    "UP" -> scrollState.animateScrollTo(
+                        (scrollState.value - 500).coerceAtLeast(0),
+                        animationSpec = scrollSpec
+                    )
+                    "TOP" -> scrollState.animateScrollTo(0, animationSpec = scrollSpec)
+                    "BOTTOM" -> scrollState.animateScrollTo(scrollState.maxValue, animationSpec = scrollSpec)
+                }
+            }
+        }
+
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -196,7 +239,7 @@ fun HamburgerMenuSheet(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .weight(1f)
-                                .verticalScroll(rememberScrollState()),
+                                .verticalScroll(scrollState),
                             verticalArrangement = Arrangement.spacedBy(20.dp)
                         ) {
                             // MY STAY

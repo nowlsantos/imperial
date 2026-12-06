@@ -37,6 +37,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
@@ -101,6 +104,34 @@ fun ConciergeScreen(
     val pageNode = pageStack.lastOrNull() ?: currentNode
     val isMainHub = pageStack.size <= 1 || pageNode?.uiTemplate == UiTemplate.RIBBON_HUB
     val rootChildren = uiState.navStack.firstOrNull()?.children ?: currentNode?.children.orEmpty()
+    val isTopBarDialogOpen = uiState.activeTopBarDialog != TopBarDialogType.NONE
+    val isMenuTopOverlay = uiState.isMenuOpen && !isTopBarDialogOpen
+    val isDetailTopOverlay = detailNode != null && !uiState.isMenuOpen && !isTopBarDialogOpen
+    val isOverlayOpen = detailNode != null || uiState.isMenuOpen || isTopBarDialogOpen
+
+    var suppressedScrollId by remember { mutableStateOf<Long?>(null) }
+    LaunchedEffect(isOverlayOpen, uiState.scrollEvent?.id) {
+        if (isOverlayOpen) {
+            suppressedScrollId = uiState.scrollEvent?.id
+        }
+    }
+    val pageScrollEvent = if (!isOverlayOpen && uiState.scrollEvent?.id != suppressedScrollId) {
+        uiState.scrollEvent
+    } else {
+        null
+    }
+
+    var suppressedSheetScrollId by remember { mutableStateOf<Long?>(null) }
+    LaunchedEffect(isDetailTopOverlay, detailNode, uiState.scrollEvent?.id) {
+        if (detailNode != null && !isDetailTopOverlay) {
+            suppressedSheetScrollId = uiState.scrollEvent?.id
+        }
+    }
+    val sheetScrollEvent = if (isDetailTopOverlay && uiState.scrollEvent?.id != suppressedSheetScrollId) {
+        uiState.scrollEvent
+    } else {
+        null
+    }
 
     LaunchedEffect(uiState.error) {
         uiState.error?.let { errorMsg ->
@@ -174,7 +205,7 @@ fun ConciergeScreen(
                                 Text(
                                     text = titleText,
                                     modifier = Modifier.fillMaxWidth(),
-                                    color = WhitePen,
+                                    color = GoldPen,
                                     fontFamily = if (mainHubMode) FontFamily.Serif else sfTypography.titleMedium.fontFamily,
                                     fontWeight = FontWeight.Normal,
                                     fontSize = if (mainHubMode) 18.sp else 17.sp,
@@ -288,6 +319,12 @@ fun ConciergeScreen(
                                     isSpeaking = uiState.isSpeaking,
                                     isStreaming = uiState.isStreaming,
                                     voiceVolume = uiState.voiceVolume,
+                                    scrollEvent = pageScrollEvent,
+                                    onScrollStatusChanged = { canDown, canUp ->
+                                        if (!isOverlayOpen) {
+                                            viewModel.onScrollStatusChanged(node, canDown = canDown, canUp = canUp)
+                                        }
+                                    },
                                     onNodeClick = { viewModel.onEvent(ConciergeUiEvent.OnNodeSelected(it)) },
                                     onPenchatClick = {
                                         viewModel.onEvent(ConciergeUiEvent.OnTopBarDialogChanged(TopBarDialogType.MESSAGES))
@@ -326,9 +363,9 @@ fun ConciergeScreen(
                                             UiTemplate.MEDIA_HUB -> MediaHubView(
                                                 node = node,
                                                 mediaState = uiState.mediaState,
-                                                scrollEvent = if (detailNode == null) uiState.scrollEvent else null,
+                                                scrollEvent = pageScrollEvent,
                                                 onScrollStatusChanged = { canDown, canUp ->
-                                                    if (detailNode == null) {
+                                                    if (!isOverlayOpen) {
                                                         viewModel.onScrollStatusChanged(node, canDown = canDown, canUp = canUp)
                                                     }
                                                 },
@@ -347,15 +384,21 @@ fun ConciergeScreen(
                                             UiTemplate.CATEGORY_GRID -> CategoryGrid(
                                                 title = node.name,
                                                 nodes = node.children,
+                                                scrollEvent = pageScrollEvent,
+                                                onScrollStatusChanged = { canDown, canUp ->
+                                                    if (!isOverlayOpen) {
+                                                        viewModel.onScrollStatusChanged(node, canDown = canDown, canUp = canUp)
+                                                    }
+                                                },
                                                 onNodeClick = { viewModel.onEvent(ConciergeUiEvent.OnNodeSelected(it)) }
                                             )
 
                                             UiTemplate.CHOICE_LIST -> ChoiceList(
                                                 title = node.name,
                                                 nodes = node.children,
-                                                scrollEvent = if (detailNode == null) uiState.scrollEvent else null,
+                                                scrollEvent = pageScrollEvent,
                                                 onScrollStatusChanged = { canDown, canUp ->
-                                                    if (detailNode == null) {
+                                                    if (!isOverlayOpen) {
                                                         viewModel.onScrollStatusChanged(node, canDown = canDown, canUp = canUp)
                                                     }
                                                 },
@@ -368,9 +411,9 @@ fun ConciergeScreen(
                                                 onSelectionChange = { g, o -> viewModel.onEvent(ConciergeUiEvent.OnSelectionChanged(g, o)) },
                                                 onOrderClick = { viewModel.onEvent(ConciergeUiEvent.OnSubmitOrder) },
                                                 department = uiState.navStack.getOrNull(1)?.name ?: "Service",
-                                                scrollEvent = if (detailNode == null) uiState.scrollEvent else null,
+                                                scrollEvent = pageScrollEvent,
                                                 onScrollStatusChanged = { canDown, canUp ->
-                                                    if (detailNode == null) {
+                                                    if (!isOverlayOpen) {
                                                         viewModel.onScrollStatusChanged(node, canDown = canDown, canUp = canUp)
                                                     }
                                                 },
@@ -387,9 +430,11 @@ fun ConciergeScreen(
                                                 roomStates = uiState.roomStates,
                                                 mediaState = uiState.mediaState,
                                                 navStack = uiState.navStack,
-                                                scrollEvent = uiState.scrollEvent,
+                                                scrollEvent = pageScrollEvent,
                                                 onScrollStatusChanged = { canDown, canUp ->
-                                                    viewModel.onScrollStatusChanged(node, canDown = canDown, canUp = canUp)
+                                                    if (!isOverlayOpen) {
+                                                        viewModel.onScrollStatusChanged(node, canDown = canDown, canUp = canUp)
+                                                    }
                                                 }
                                             )
 
@@ -398,6 +443,12 @@ fun ConciergeScreen(
                                                 selections = uiState.selections,
                                                 orderTitle = stack.getOrNull(stack.size - 2)?.name ?: node.name,
                                                 isConfirmed = uiState.isOrderConfirmed,
+                                                scrollEvent = pageScrollEvent,
+                                                onScrollStatusChanged = { canDown, canUp ->
+                                                    if (!isOverlayOpen) {
+                                                        viewModel.onScrollStatusChanged(node, canDown = canDown, canUp = canUp)
+                                                    }
+                                                },
                                                 onConfirm = { viewModel.onEvent(ConciergeUiEvent.OnConfirmOrder) },
                                                 onViewOrders = {
                                                     viewModel.onEvent(ConciergeUiEvent.OnTopBarDialogChanged(TopBarDialogType.MY_ORDERS))
@@ -411,6 +462,12 @@ fun ConciergeScreen(
                                                 isSpeaking = uiState.isSpeaking,
                                                 isStreaming = uiState.isStreaming,
                                                 voiceVolume = uiState.voiceVolume,
+                                                scrollEvent = pageScrollEvent,
+                                                onScrollStatusChanged = { canDown, canUp ->
+                                                    if (!isOverlayOpen) {
+                                                        viewModel.onScrollStatusChanged(node, canDown = canDown, canUp = canUp)
+                                                    }
+                                                },
                                                 onNodeClick = { viewModel.onEvent(ConciergeUiEvent.OnNodeSelected(it)) },
                                                 onPenchatClick = {
                                                     viewModel.onEvent(ConciergeUiEvent.OnTopBarDialogChanged(TopBarDialogType.MESSAGES))
@@ -483,9 +540,11 @@ fun ConciergeScreen(
             roomStates = uiState.roomStates,
             mediaState = uiState.mediaState,
             navStack = uiState.navStack,
-            scrollEvent = uiState.scrollEvent,
+            scrollEvent = sheetScrollEvent,
             onScrollStatusChanged = { canDown, canUp ->
-                detailNode?.let { viewModel.onScrollStatusChanged(it, canDown = canDown, canUp = canUp) }
+                if (!uiState.isMenuOpen && !isTopBarDialogOpen) {
+                    detailNode?.let { viewModel.onScrollStatusChanged(it, canDown = canDown, canUp = canUp) }
+                }
             },
             onDismiss = {
                 if (uiState.navStack.size > 1) {
@@ -502,6 +561,12 @@ fun ConciergeScreen(
             nodes = rootChildren,
             activeLanguage = uiState.selections["Language"] ?: "English (Default)",
             activeOrdersCount = uiState.pastOrders.count { it.state == OrderState.CONFIRMED },
+            scrollEvent = if (isMenuTopOverlay) uiState.scrollEvent else null,
+            onScrollStatusChanged = { canDown, canUp ->
+                if (isMenuTopOverlay) {
+                    viewModel.onScrollStatusChanged(currentNode, canDown = canDown, canUp = canUp)
+                }
+            },
             onDismiss = { viewModel.onEvent(ConciergeUiEvent.OnMenuToggled(false)) },
             onHomeClick = { viewModel.onEvent(ConciergeUiEvent.OnHomeClicked) },
             onNodeClick = { viewModel.onEvent(ConciergeUiEvent.OnNodeSelected(it)) },
@@ -513,6 +578,12 @@ fun ConciergeScreen(
             dialogType = uiState.activeTopBarDialog,
             selections = uiState.selections,
             pastOrders = uiState.pastOrders,
+            scrollEvent = if (isTopBarDialogOpen) uiState.scrollEvent else null,
+            onScrollStatusChanged = { canDown, canUp ->
+                if (isTopBarDialogOpen) {
+                    viewModel.onScrollStatusChanged(currentNode, canDown = canDown, canUp = canUp)
+                }
+            },
             onLanguageSelected = { viewModel.onEvent(ConciergeUiEvent.OnLanguageSelected(it)) },
             onCancelOrder = { viewModel.onEvent(ConciergeUiEvent.OnCancelOrder(it)) },
             onDismiss = { viewModel.onEvent(ConciergeUiEvent.OnTopBarDialogChanged(TopBarDialogType.NONE)) }
