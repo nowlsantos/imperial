@@ -26,8 +26,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.nowlsantos.common.DocumentNode
 import com.nowlsantos.imperial.platform.formatDecimal2
+import com.nowlsantos.imperial.resources.Res
+import com.nowlsantos.imperial.resources.currency_extra_price_format
+import com.nowlsantos.imperial.resources.selection_checkbox_content_remaining_format
+import com.nowlsantos.imperial.resources.selection_checkbox_max_remaining_format
+import com.nowlsantos.imperial.resources.selection_checkbox_multiple_allowed
 import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.sfTypography
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * 2. CHECKBOX CONTROL: Multi-choice selection with optional maxSelections limit
@@ -55,13 +61,13 @@ fun CheckboxSelectionGroupCard(
 
     val subtitleText = when {
         group.content.isNotBlank() && maxSelections != null ->
-            "${group.content} ($remaining left)"
+            stringResource(Res.string.selection_checkbox_content_remaining_format, group.content, remaining ?: 0)
         maxSelections != null ->
-            "Select up to $maxSelections ($remaining remaining)"
+            stringResource(Res.string.selection_checkbox_max_remaining_format, maxSelections, remaining ?: 0)
         group.content.isNotBlank() ->
             group.content
         else ->
-            "Multiple selections allowed"
+            stringResource(Res.string.selection_checkbox_multiple_allowed)
     }
 
     SelectionGroupCard(
@@ -150,7 +156,7 @@ fun CheckboxSelectionGroupCard(
                 if (optionPrice != null && optionPrice > 0) {
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
-                        text = "+€${formatDecimal2(optionPrice)}",
+                        text = stringResource(Res.string.currency_extra_price_format, formatDecimal2(optionPrice)),
                         style = sfTypography.bodyMedium,
                         color = colors.accentGoldBright,
                         fontWeight = FontWeight.SemiBold,

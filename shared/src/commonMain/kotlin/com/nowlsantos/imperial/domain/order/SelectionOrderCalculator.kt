@@ -3,6 +3,21 @@ package com.nowlsantos.imperial.domain.order
 import com.nowlsantos.common.DocumentNode
 import com.nowlsantos.imperial.utils.resolveBestOption
 
+enum class GroupTitleKind {
+    RAW,
+    COUNTER_DEFAULT,
+    CHECKBOX_DEFAULT,
+    RADIO_DEFAULT,
+    CUSTOMIZE_SELECTION
+}
+
+data class OrderLineItem(
+    val name: String,
+    val baseName: String,
+    val quantity: Int,
+    val totalPrice: Double
+)
+
 data class SelectionGroupState(
     val index: Int,
     val group: DocumentNode,
@@ -13,7 +28,9 @@ data class SelectionGroupState(
     val selectedSummary: String?,
     val selectedCount: Int,
     val isSatisfied: Boolean,
-    val isRequired: Boolean
+    val isRequired: Boolean,
+    val titleKind: GroupTitleKind = GroupTitleKind.RAW,
+    val summaryItems: List<OrderLineItem> = emptyList()
 )
 
 data class CalculatedOrderSummary(
@@ -22,7 +39,8 @@ data class CalculatedOrderSummary(
     val total: Double,
     val groupStates: List<SelectionGroupState>,
     val isOrderReady: Boolean,
-    val missingRequiredCount: Int
+    val missingRequiredCount: Int,
+    val lineItems: List<OrderLineItem> = emptyList()
 )
 
 object SelectionOrderCalculator {
@@ -30,6 +48,20 @@ object SelectionOrderCalculator {
     fun groupStorageKey(group: DocumentNode, index: Int): String {
         val trimmed = group.name.trim()
         return trimmed.ifBlank { "__group_$index" }
+    }
+
+    fun resolveGroupTitleKind(parentNodeName: String, group: DocumentNode): GroupTitleKind {
+        val trimmed = group.name.trim()
+        val controlType = group.control?.lowercase()?.trim() ?: "radio"
+        return when {
+            trimmed.isBlank() -> when (controlType) {
+                "counter" -> GroupTitleKind.COUNTER_DEFAULT
+                "checkbox" -> GroupTitleKind.CHECKBOX_DEFAULT
+                else -> GroupTitleKind.RADIO_DEFAULT
+            }
+            trimmed.equals(parentNodeName.trim(), ignoreCase = true) -> GroupTitleKind.CUSTOMIZE_SELECTION
+            else -> GroupTitleKind.RAW
+        }
     }
 
     fun displayGroupTitle(parentNodeName: String, group: DocumentNode, controlType: String): String {
@@ -112,7 +144,8 @@ object SelectionOrderCalculator {
                 total = 0.0,
                 groupStates = emptyList(),
                 isOrderReady = false,
-                missingRequiredCount = 0
+                missingRequiredCount = 0,
+                lineItems = emptyList()
             )
         }
 
@@ -123,15 +156,17 @@ object SelectionOrderCalculator {
 
         var total = baseSetPrice
         val items = mutableListOf<Pair<String, Double>>()
+        val lineItems = mutableListOf<OrderLineItem>()
         val rawStates = mutableListOf<SelectionGroupState>()
 
         groups.forEachIndexed { index, group ->
             val controlType = group.control?.lowercase()?.trim() ?: "radio"
             val storageKey = groupStorageKey(group, index)
+            val titleKind = resolveGroupTitleKind(node.name, group)
             val displayTitle = displayGroupTitle(node.name, group, controlType)
             val selectionValue = resolveSelectionEntry(group, index, selections)?.value?.trim()
 
-            val groupItems = mutableListOf<Pair<String, Double>>()
+            val groupLineItems = mutableListOf<OrderLineItem>()
             val summaryLabels = mutableListOf<String>()
             var selectedCount = 0
 
@@ -146,8 +181,8 @@ object SelectionOrderCalculator {
                             val option = group.children.find { it.name.equals(resolvedOptName, ignoreCase = true) }
                             val displayName = option?.name ?: resolvedOptName
                             val price = option?.price ?: 0.0
-                            if (groupItems.none { it.first.equals(displayName, ignoreCase = true) }) {
-                                groupItems.add(displayName to price)
+                            if (groupLineItems.none { it.name.equals(displayName, ignoreCase = true) }) {
+                                groupLineItems.add(OrderLineItem(displayName, displayName, 1, price))
                                 summaryLabels.add(displayName)
                                 selectedCount += 1
                             }
@@ -173,8 +208,8 @@ object SelectionOrderCalculator {
                                     val totalPrice = unitPrice * qty
                                     val resolvedName = option?.name ?: resolvedOptName
                                     val displayName = if (qty > 1) "$resolvedName (x$qty)" else resolvedName
-                                    if (groupItems.none { it.first.equals(displayName, ignoreCase = true) }) {
-                                        groupItems.add(displayName to totalPrice)
+                                    if (groupLineItems.none { it.name.equals(displayName, ignoreCase = true) }) {
+                                        groupLineItems.add(OrderLineItem(displayName, resolvedName, qty, totalPrice))
                                         summaryLabels.add(displayName)
                                         selectedCount += qty
                                     }
@@ -187,17 +222,18 @@ object SelectionOrderCalculator {
                         val option = group.children.find { it.name.equals(resolvedOptName, ignoreCase = true) }
                         val displayName = option?.name ?: resolvedOptName
                         val price = option?.price ?: 0.0
-                        groupItems.add(displayName to price)
+                        groupLineItems.add(OrderLineItem(displayName, displayName, 1, price))
                         summaryLabels.add(displayName)
                         selectedCount = 1
                     }
                 }
             }
 
-            groupItems.forEach { item ->
-                if (items.none { it.first.equals(item.first, ignoreCase = true) }) {
-                    items.add(item)
-                    total += item.second
+            groupLineItems.forEach { lineItem ->
+                if (items.none { it.first.equals(lineItem.name, ignoreCase = true) }) {
+                    items.add(lineItem.name to lineItem.totalPrice)
+                    lineItems.add(lineItem)
+                    total += lineItem.totalPrice
                 }
             }
 
@@ -225,7 +261,9 @@ object SelectionOrderCalculator {
                     selectedSummary = selectedSummary,
                     selectedCount = selectedCount,
                     isSatisfied = isSatisfied,
-                    isRequired = isRequired
+                    isRequired = isRequired,
+                    titleKind = titleKind,
+                    summaryItems = groupLineItems
                 )
             )
         }
@@ -249,7 +287,8 @@ object SelectionOrderCalculator {
             total = total,
             groupStates = rawStates,
             isOrderReady = isOrderReady,
-            missingRequiredCount = missingRequiredCount
+            missingRequiredCount = missingRequiredCount,
+            lineItems = lineItems
         )
     }
 

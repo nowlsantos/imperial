@@ -64,6 +64,12 @@ import com.nowlsantos.common.DocumentNode
 import com.nowlsantos.imperial.presentation.ScrollEvent
 import com.nowlsantos.imperial.resources.Res
 import com.nowlsantos.imperial.resources.close_label
+import com.nowlsantos.imperial.resources.lang_code_ar
+import com.nowlsantos.imperial.resources.lang_code_en
+import com.nowlsantos.imperial.resources.lang_code_es
+import com.nowlsantos.imperial.resources.lang_code_fr
+import com.nowlsantos.imperial.resources.lang_code_ja
+import com.nowlsantos.imperial.resources.lang_code_zh
 import com.nowlsantos.imperial.resources.menu_back_to_main
 import com.nowlsantos.imperial.resources.menu_dining
 import com.nowlsantos.imperial.resources.menu_guest_services
@@ -83,6 +89,7 @@ import com.nowlsantos.imperial.resources.menu_shopping
 import com.nowlsantos.imperial.resources.menu_spa_wellness
 import com.nowlsantos.imperial.resources.menu_title
 import com.nowlsantos.imperial.resources.menu_tv_remote
+import com.nowlsantos.imperial.resources.synthetic_node_request_format
 import com.nowlsantos.imperial.ui.component.findNodeOrSynthetic
 import com.nowlsantos.imperial.ui.theme.ConciergeMotion
 import com.nowlsantos.imperial.ui.theme.ImperialTheme
@@ -105,16 +112,29 @@ fun HamburgerMenuSheet(
     onThemeToggle: () -> Unit = {}
 ) {
     val colors = ImperialTheme.colors
-    val languageCode = remember(activeLanguage) {
+    val languageCode = stringResource(
         when {
-            activeLanguage.contains("Chinese", ignoreCase = true) -> "ZH"
-            activeLanguage.contains("Arabic", ignoreCase = true) -> "AR"
-            activeLanguage.contains("French", ignoreCase = true) -> "FR"
-            activeLanguage.contains("Spanish", ignoreCase = true) -> "ES"
-            activeLanguage.contains("Japanese", ignoreCase = true) -> "JA"
-            else -> "EN"
+            activeLanguage.contains("Chinese", ignoreCase = true) -> Res.string.lang_code_zh
+            activeLanguage.contains("Arabic", ignoreCase = true) -> Res.string.lang_code_ar
+            activeLanguage.contains("French", ignoreCase = true) -> Res.string.lang_code_fr
+            activeLanguage.contains("Spanish", ignoreCase = true) -> Res.string.lang_code_es
+            activeLanguage.contains("Japanese", ignoreCase = true) -> Res.string.lang_code_ja
+            else -> Res.string.lang_code_en
         }
-    }
+    )
+    val roomControlLabel = stringResource(Res.string.menu_room_control)
+    val tvRemoteLabel = stringResource(Res.string.menu_tv_remote)
+    val guestServicesLabel = stringResource(Res.string.menu_guest_services)
+    val diningLabel = stringResource(Res.string.menu_dining)
+    val spaWellnessLabel = stringResource(Res.string.menu_spa_wellness)
+    val shoppingLabel = stringResource(Res.string.menu_shopping)
+
+    val roomControlSyntheticContent = stringResource(Res.string.synthetic_node_request_format, roomControlLabel)
+    val tvRemoteSyntheticContent = stringResource(Res.string.synthetic_node_request_format, tvRemoteLabel)
+    val guestServicesSyntheticContent = stringResource(Res.string.synthetic_node_request_format, guestServicesLabel)
+    val diningSyntheticContent = stringResource(Res.string.synthetic_node_request_format, diningLabel)
+    val spaWellnessSyntheticContent = stringResource(Res.string.synthetic_node_request_format, spaWellnessLabel)
+    val shoppingSyntheticContent = stringResource(Res.string.synthetic_node_request_format, shoppingLabel)
 
     AnimatedVisibility(
         visible = visible,
@@ -282,38 +302,87 @@ fun HamburgerMenuSheet(
                                 MenuSectionDivider()
                                 MenuRowItem(
                                     icon = Icons.Outlined.Tune,
-                                    label = stringResource(Res.string.menu_room_control),
-                                    onClick = { onNodeClick(findNodeOrSynthetic(nodes, "Room Controls")) }
+                                    label = roomControlLabel,
+                                    onClick = {
+                                        onNodeClick(
+                                            findNodeOrSynthetic(
+                                                nodes = nodes,
+                                                targetName = "Room Controls",
+                                                syntheticContent = roomControlSyntheticContent
+                                            )
+                                        )
+                                    }
                                 )
                                 MenuSectionDivider()
                                 MenuRowItem(
                                     icon = Icons.Outlined.Tv,
-                                    label = stringResource(Res.string.menu_tv_remote),
-                                    onClick = { onNodeClick(findNodeOrSynthetic(nodes, "TV", displayName = "TV")) }
+                                    label = tvRemoteLabel,
+                                    onClick = {
+                                        onNodeClick(
+                                            findNodeOrSynthetic(
+                                                nodes = nodes,
+                                                targetName = "TV",
+                                                displayName = "TV",
+                                                syntheticContent = tvRemoteSyntheticContent
+                                            )
+                                        )
+                                    }
                                 )
                                 MenuSectionDivider()
                                 MenuRowItem(
                                     icon = Icons.Outlined.NotificationsNone,
-                                    label = stringResource(Res.string.menu_guest_services),
-                                    onClick = { onNodeClick(findNodeOrSynthetic(nodes, "Guest Services")) }
+                                    label = guestServicesLabel,
+                                    onClick = {
+                                        onNodeClick(
+                                            findNodeOrSynthetic(
+                                                nodes = nodes,
+                                                targetName = "Guest Services",
+                                                syntheticContent = guestServicesSyntheticContent
+                                            )
+                                        )
+                                    }
                                 )
                                 MenuSectionDivider()
                                 MenuRowItem(
                                     icon = Icons.Outlined.RoomService,
-                                    label = stringResource(Res.string.menu_dining),
-                                    onClick = { onNodeClick(findNodeOrSynthetic(nodes, "Dining")) }
+                                    label = diningLabel,
+                                    onClick = {
+                                        onNodeClick(
+                                            findNodeOrSynthetic(
+                                                nodes = nodes,
+                                                targetName = "Dining",
+                                                syntheticContent = diningSyntheticContent
+                                            )
+                                        )
+                                    }
                                 )
                                 MenuSectionDivider()
                                 MenuRowItem(
                                     icon = Icons.Outlined.Spa,
-                                    label = stringResource(Res.string.menu_spa_wellness),
-                                    onClick = { onNodeClick(findNodeOrSynthetic(nodes, "Spa and Wellness")) }
+                                    label = spaWellnessLabel,
+                                    onClick = {
+                                        onNodeClick(
+                                            findNodeOrSynthetic(
+                                                nodes = nodes,
+                                                targetName = "Spa and Wellness",
+                                                syntheticContent = spaWellnessSyntheticContent
+                                            )
+                                        )
+                                    }
                                 )
                                 MenuSectionDivider()
                                 MenuRowItem(
                                     icon = Icons.Outlined.ShoppingBag,
-                                    label = stringResource(Res.string.menu_shopping),
-                                    onClick = { onNodeClick(findNodeOrSynthetic(nodes, "Shopping")) }
+                                    label = shoppingLabel,
+                                    onClick = {
+                                        onNodeClick(
+                                            findNodeOrSynthetic(
+                                                nodes = nodes,
+                                                targetName = "Shopping",
+                                                syntheticContent = shoppingSyntheticContent
+                                            )
+                                        )
+                                    }
                                 )
                                 MenuSectionDivider()
                                 MenuRowItem(

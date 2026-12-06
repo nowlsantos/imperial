@@ -49,7 +49,6 @@ import com.nowlsantos.imperial.platform.platformRoundedShadow
 import com.nowlsantos.imperial.presentation.ScrollEvent
 import com.nowlsantos.imperial.resources.Res
 import com.nowlsantos.imperial.resources.hub_aris_listening
-import com.nowlsantos.imperial.resources.hub_aris_speak
 import com.nowlsantos.imperial.resources.hub_aris_speaking
 import com.nowlsantos.imperial.resources.hub_aris_thinking
 import com.nowlsantos.imperial.resources.hub_dining
@@ -61,6 +60,7 @@ import com.nowlsantos.imperial.resources.hub_spa_wellness
 import com.nowlsantos.imperial.resources.hub_tv_remote
 import com.nowlsantos.imperial.resources.microphone
 import com.nowlsantos.imperial.resources.penchat
+import com.nowlsantos.imperial.resources.synthetic_node_request_format
 import com.nowlsantos.imperial.ui.component.widget.AudioWaveformBars
 import com.nowlsantos.imperial.ui.component.widget.VoiceIndicatorState
 import com.nowlsantos.imperial.ui.component.widget.debouncedClick
@@ -90,12 +90,37 @@ fun ImperialDashboardHub(
     onPenchatClick: () -> Unit = {},
     onMicClick: () -> Unit = {}
 ) {
-    val roomControlNode = findNodeOrSynthetic(nodes, "Room Controls")
-    val tvRemoteNode = findNodeOrSynthetic(nodes, "TV", displayName = "TV")
-    val guestServicesNode = findNodeOrSynthetic(nodes, "Guest Services")
-    val diningNode = findNodeOrSynthetic(nodes, "Dining")
-    val spaWellnessNode = findNodeOrSynthetic(nodes, "Spa and Wellness")
-    val shoppingNode = findNodeOrSynthetic(nodes, "Shopping")
+    val roomControlNode = findNodeOrSynthetic(
+        nodes = nodes,
+        targetName = "Room Controls",
+        syntheticContent = stringResource(Res.string.synthetic_node_request_format, stringResource(Res.string.hub_room_control))
+    )
+    val tvRemoteNode = findNodeOrSynthetic(
+        nodes = nodes,
+        targetName = "TV",
+        displayName = "TV",
+        syntheticContent = stringResource(Res.string.synthetic_node_request_format, stringResource(Res.string.hub_tv_remote))
+    )
+    val guestServicesNode = findNodeOrSynthetic(
+        nodes = nodes,
+        targetName = "Guest Services",
+        syntheticContent = stringResource(Res.string.synthetic_node_request_format, stringResource(Res.string.hub_guest_services))
+    )
+    val diningNode = findNodeOrSynthetic(
+        nodes = nodes,
+        targetName = "Dining",
+        syntheticContent = stringResource(Res.string.synthetic_node_request_format, stringResource(Res.string.hub_dining))
+    )
+    val spaWellnessNode = findNodeOrSynthetic(
+        nodes = nodes,
+        targetName = "Spa and Wellness",
+        syntheticContent = stringResource(Res.string.synthetic_node_request_format, stringResource(Res.string.hub_spa_wellness))
+    )
+    val shoppingNode = findNodeOrSynthetic(
+        nodes = nodes,
+        targetName = "Shopping",
+        syntheticContent = stringResource(Res.string.synthetic_node_request_format, stringResource(Res.string.hub_shopping))
+    )
 
     val colors = ImperialTheme.colors
     val scrollState = rememberScrollState()
@@ -349,7 +374,7 @@ private fun ArisHubMicCard(
         isSpeaking -> stringResource(Res.string.hub_aris_speaking)
         isStreaming -> stringResource(Res.string.hub_aris_thinking)
         isListening -> stringResource(Res.string.hub_aris_listening)
-        else -> stringResource(Res.string.hub_aris_speak)
+        else -> stringResource(Res.string.hub_aris_speaking)
     }
 
     val isActive = indicatorState != VoiceIndicatorState.STANDBY
@@ -451,7 +476,8 @@ private fun ArisHubMicCard(
 internal fun findNodeOrSynthetic(
     nodes: List<DocumentNode>,
     targetName: String,
-    displayName: String? = null
+    displayName: String? = null,
+    syntheticContent: String = ""
 ): DocumentNode {
     val cleanTarget = targetName.lowercase().trim()
     val exactMatch = nodes.firstOrNull { it.name.lowercase().trim() == cleanTarget }
@@ -468,7 +494,7 @@ internal fun findNodeOrSynthetic(
         name = displayName ?: targetName,
         level = 2,
         uiTemplate = "DETAIL_VIEW",
-        content = "Request $targetName for your residence.",
+        content = syntheticContent,
         iconName = targetName.lowercase()
     )
 }

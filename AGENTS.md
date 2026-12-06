@@ -24,7 +24,7 @@ The agent MUST NEVER change, modify, alter, overwrite, or refactor any UI enhanc
 - **Dependency Injection:** Koin (`4.2.2`) across shared (`koin-core`, `koin-compose`, `koin-compose-viewmodel`) and platform (`koin-android`, `platformModule()`) modules.
 - **Architecture Pattern:** MVVM (Model-View-ViewModel) with Coordinator/Domain Engines enforcing strict Unidirectional Data Flow (UDF).
 - **Asynchronous Concurrency:** Kotlin Coroutines (`1.11.0`) and `StateFlow` / `SharedFlow`. **Strict prohibition:** Never use RxJava or LiveData.
-- **AI Engine & Tool Calling:** Gemini Live (`GeminiLiveManager`, `GeminiLiveProtocol`, `GeminiToolDeclarations`, `GeminiToolDispatcher`) and `KtorGeminiTextClient` fallback with structured `@Serializable` tool declarations.
+- **AI Engine & Tool Calling:** Gemini Live (`GeminiLiveManager`, `GeminiLiveProtocol`, `GeminiToolDeclarations`, `GeminiToolDispatcher`) with structured `@Serializable` tool declarations.
 - **Speech & Audio:** Bidirectional PCM audio streaming via `expect`/`actual` `AudioCaptureEngine` (16 kHz PCM16 Mono) and `AudioPlaybackEngine` (24 kHz PCM16 Mono) backed by Android `AudioRecord`/`AudioTrack` and iOS `AVAudioEngine`/`AVAudioPlayerNode`.
 
 ---
@@ -46,7 +46,6 @@ imperial/
 │       │       ├── common/Models.kt    # Shared @Serializable domain models & UI templates
 │       │       └── imperial/
 │       │           ├── ConciergeApp.kt # Shared root Composable entry point
-│       │           ├── data/remote/    # GeminiTextClient
 │       │           ├── di/             # AppModule.kt (initKoin) & expect platformModule()
 │       │           ├── domain/         # ActionIntentProcessor, NodeNavigationEngine, BrainConnectionWatchdog, ToolCallDispatcher
 │       │           ├── hardware/       # expect AudioCaptureEngine & AudioPlaybackEngine
@@ -66,7 +65,6 @@ imperial/
 ├── androidApp/ (Android Application Wrapper)
 │   └── src/main/
 │       ├── AndroidManifest.xml
-│       ├── assets/master_tree.json     # Android-mirrored concierge service tree
 │       ├── res/                        # Android launcher icons, splash & Theme.Imperial
 │       └── kotlin/com/nowlsantos/imperial/
 │           ├── ImperialApplication.kt
@@ -128,9 +126,8 @@ imperial/
 11. **Mandatory Confirmation Before Feature Removal:** NEVER remove, deprecate, disable, or modify an existing feature, UI component, or workflow without asking the user for explicit confirmation first and stating the technical reason why.
 
 ### 5.5. Master Tree Maintenance Mandate
-1. **Tree Integrity Check:** Every time the agent receives a prompt request, the agent MUST inspect both `composeApp/src/commonMain/composeResources/files/master_tree.json` and `androidApp/src/main/assets/master_tree.json`.
+1. **Tree Integrity Check:** Every time the agent receives a prompt request, the agent MUST inspect `shared/src/commonMain/composeResources/files/master_tree.json`.
 2. **Mandatory Content & Keywords:** If any node in the tree is missing `content` or `keywords` fields, or contains empty/blank strings (`""`), the agent MUST automatically populate them with rich, descriptive, and accurate copy.
-3. **Dual Tree Synchronization:** The agent MUST ensure that `composeApp/src/commonMain/composeResources/files/master_tree.json` and `androidApp/src/main/assets/master_tree.json` remain 100% synchronized at all times.
 
 ---
 

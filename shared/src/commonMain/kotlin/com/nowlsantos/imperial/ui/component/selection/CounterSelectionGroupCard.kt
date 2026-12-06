@@ -25,8 +25,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.nowlsantos.common.DocumentNode
 import com.nowlsantos.imperial.platform.formatDecimal2
+import com.nowlsantos.imperial.resources.Res
+import com.nowlsantos.imperial.resources.selection_additional_items
+import com.nowlsantos.imperial.resources.selection_choose_quantities
+import com.nowlsantos.imperial.resources.selection_decrement_symbol
+import com.nowlsantos.imperial.resources.selection_extra_portion_format
+import com.nowlsantos.imperial.resources.selection_increment_symbol
 import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.sfTypography
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * 3. COUNTER CONTROL: Quantity increment/decrement buttons per item
@@ -36,7 +43,7 @@ fun CounterSelectionGroupCard(
     group: DocumentNode,
     selectionValue: String?,
     onSelectionChange: (String) -> Unit,
-    displayTitle: String = group.name.ifBlank { "Additional Items" },
+    displayTitle: String = group.name,
     isRequired: Boolean = false,
     selectedSummary: String? = null,
     isCollapsible: Boolean = false,
@@ -73,10 +80,11 @@ fun CounterSelectionGroupCard(
 
     val maxLimit = group.maxSelections ?: 10
     val isSatisfied = countMap.values.sum() > 0
-    val subtitle = group.content.takeIf { it.isNotBlank() } ?: "Choose item quantities"
+    val resolvedTitle = displayTitle.ifBlank { stringResource(Res.string.selection_additional_items) }
+    val subtitle = group.content.takeIf { it.isNotBlank() } ?: stringResource(Res.string.selection_choose_quantities)
 
     SelectionGroupCard(
-        title = displayTitle,
+        title = resolvedTitle,
         subtitle = subtitle,
         isSatisfied = isSatisfied,
         isRequired = isRequired,
@@ -116,7 +124,7 @@ fun CounterSelectionGroupCard(
                     val optionPrice = option.price
                     if (optionPrice != null && optionPrice > 0) {
                         Text(
-                            text = "+€${formatDecimal2(optionPrice)} / portion",
+                            text = stringResource(Res.string.selection_extra_portion_format, formatDecimal2(optionPrice)),
                             style = sfTypography.labelMedium,
                             color = colors.accentGoldBright,
                             fontWeight = FontWeight.SemiBold,
@@ -155,7 +163,7 @@ fun CounterSelectionGroupCard(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "−",
+                            text = stringResource(Res.string.selection_decrement_symbol),
                             style = sfTypography.titleMedium,
                             color = if (currentQty > 0) colors.textPrimary else colors.textMuted,
                             fontWeight = FontWeight.Bold
@@ -163,7 +171,7 @@ fun CounterSelectionGroupCard(
                     }
 
                     Text(
-                        text = "$currentQty",
+                        text = currentQty.toString(),
                         style = sfTypography.titleMedium,
                         color = if (currentQty > 0) colors.accentGoldBright else colors.textSecondary,
                         fontWeight = FontWeight.Bold,
@@ -194,7 +202,7 @@ fun CounterSelectionGroupCard(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "+",
+                            text = stringResource(Res.string.selection_increment_symbol),
                             style = sfTypography.titleMedium,
                             color = if (canIncrement) colors.accentGoldBright else colors.textMuted,
                             fontWeight = FontWeight.Bold

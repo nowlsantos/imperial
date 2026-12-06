@@ -8,7 +8,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.nowlsantos.imperial.platform.exitPlatformApp
+import com.nowlsantos.imperial.resources.Res
+import com.nowlsantos.imperial.resources.exit_dialog_cancel
+import com.nowlsantos.imperial.resources.exit_dialog_confirm
+import com.nowlsantos.imperial.resources.exit_dialog_message
+import com.nowlsantos.imperial.resources.exit_dialog_title
 import com.nowlsantos.imperial.ui.theme.ImperialTheme
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun ShowExitDialog(
@@ -21,7 +27,7 @@ fun ShowExitDialog(
         textContentColor = colors.textPrimary,
         title = {
             Text(
-                text = "Exit Imperial?",
+                text = stringResource(Res.string.exit_dialog_title),
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
                 color = colors.accentGoldBright
@@ -29,7 +35,7 @@ fun ShowExitDialog(
         },
         text = {
             Text(
-                text = "Are you sure you want to close the app?",
+                text = stringResource(Res.string.exit_dialog_message),
                 fontSize = 18.sp,
                 color = colors.textPrimary
             )
@@ -44,7 +50,7 @@ fun ShowExitDialog(
                     contentColor = colors.onAccentGold
                 )
             ) {
-                Text("Exit")
+                Text(stringResource(Res.string.exit_dialog_confirm))
             }
         },
         dismissButton = {
@@ -55,7 +61,7 @@ fun ShowExitDialog(
                     contentColor = colors.onAccentGold
                 )
             ) {
-                Text("Cancel")
+                Text(stringResource(Res.string.exit_dialog_cancel))
             }
         }
     )

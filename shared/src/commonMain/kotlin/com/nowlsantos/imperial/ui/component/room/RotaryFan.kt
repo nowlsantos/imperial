@@ -39,9 +39,18 @@ import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.nowlsantos.imperial.resources.Res
+import com.nowlsantos.imperial.resources.fan_center_label
+import com.nowlsantos.imperial.resources.fan_level_high
+import com.nowlsantos.imperial.resources.fan_level_low
+import com.nowlsantos.imperial.resources.fan_level_max
+import com.nowlsantos.imperial.resources.fan_level_mid
+import com.nowlsantos.imperial.resources.fan_level_off
+import com.nowlsantos.imperial.resources.fan_speed_title
 import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.RedPen
 import com.nowlsantos.imperial.ui.theme.sfTypography
+import org.jetbrains.compose.resources.stringResource
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -70,7 +79,13 @@ fun RotaryFan(
     modifier: Modifier = Modifier,
     isHighlighted: Boolean = false
 ) {
-    val levels = listOf("OFF", "LOW", "MID", "HIGH", "MAX")
+    val levels = listOf(
+        stringResource(Res.string.fan_level_off),
+        stringResource(Res.string.fan_level_low),
+        stringResource(Res.string.fan_level_mid),
+        stringResource(Res.string.fan_level_high),
+        stringResource(Res.string.fan_level_max)
+    )
     // Angles for steps across upper arc: 180° (OFF), 135° (LOW), 90° (MID), 45° (HIGH), 0° (MAX)
     val stepAngles = listOf(180f, 135f, 90f, 45f, 0f)
 
@@ -90,7 +105,7 @@ fun RotaryFan(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = "Fan Speed",
+                text = stringResource(Res.string.fan_speed_title),
                 style = sfTypography.titleMedium,
                 color = colors.textPrimary,
                 fontWeight = FontWeight.Normal,
@@ -248,7 +263,7 @@ fun RotaryFan(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Text(
-                                text = "FAN",
+                                text = stringResource(Res.string.fan_center_label),
                                 style = sfTypography.titleSmall,
                                 color = colors.textPrimary,
                                 fontWeight = FontWeight.Bold

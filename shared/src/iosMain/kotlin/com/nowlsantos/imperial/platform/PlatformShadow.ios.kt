@@ -42,34 +42,3 @@ actual fun Modifier.platformRoundedShadow(
         )
     }
 }
-
-@Composable
-actual fun Modifier.platformCircleShadow(
-    color: Color,
-    alpha: Float,
-    shadowBlurRadius: Dp,
-    offsetY: Dp,
-    offsetX: Dp
-): Modifier = this.drawBehind {
-    val shadowArgb = color.copy(alpha = alpha).toArgb()
-    val blurPx = shadowBlurRadius.toPx()
-    val dx = offsetX.toPx()
-    val dy = offsetY.toPx()
-
-    drawIntoCanvas { canvas ->
-        val paint = Paint().apply {
-            this.color = shadowArgb
-            isAntiAlias = true
-            if (blurPx > 0f) {
-                maskFilter = MaskFilter.makeBlur(FilterBlurMode.NORMAL, blurPx / 2f)
-            }
-        }
-        val radius = minOf(size.width, size.height) / 2f
-        canvas.nativeCanvas.drawCircle(
-            size.width / 2f + dx,
-            size.height / 2f + dy,
-            radius,
-            paint
-        )
-    }
-}

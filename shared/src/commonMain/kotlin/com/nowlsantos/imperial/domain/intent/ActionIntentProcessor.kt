@@ -6,8 +6,11 @@ import com.nowlsantos.imperial.presentation.*
 import com.nowlsantos.imperial.presentation.MediaCategory
 import com.nowlsantos.imperial.platform.currentTimeMillis
 import com.nowlsantos.imperial.ui.component.modal.TopBarDialogType
+import com.nowlsantos.imperial.ui.component.room.RoomControlSyncEngine
+import com.nowlsantos.imperial.ui.component.room.SingleRoomControlState
 import com.nowlsantos.imperial.utils.Logger
 import com.nowlsantos.common.*
+import kotlin.math.roundToInt
 
 data class ProcessedIntentResult(
     val newState: ConciergeUiState,
@@ -126,31 +129,54 @@ class ActionIntentProcessor(
                 val isRoomControlPhrase = roomControlKeywords.any { it in targetWords } || isExplicitServiceToggle
                 if (isRoomControlPhrase) {
                     Logger.d("ROOM CONTROL INTERCEPTION: Intercepted room control phrase '$target' in NAVIGATE. Rerouting to ROOM_CONTROL.", "ACTION_INTENT")
-                    val value = when {
-                        targetClean.contains("off") || targetClean.contains("disable") || targetClean.contains("deactivate") -> "OFF"
-                        targetClean.contains("close") -> "CLOSED"
-                        targetClean.contains("open") -> "OPEN"
-                        else -> "ON"
-                    }
                     val category = when {
                         targetClean.contains("night") -> "Night Light"
                         targetClean.contains("master") || targetClean.contains("room light") || targetClean.contains("brightness") -> "Room Light"
                         targetClean.contains("climate") || targetClean.contains("temp") || targetClean.contains("thermostat") || "ac" in targetWords || targetClean.contains("aircon") -> "Climate"
-                        targetClean.contains("curtain") || targetClean.contains("blind") -> "Curtain"
+                        targetClean.contains("curtain") || targetClean.contains("blind") -> "Curtains"
                         targetClean.contains("fan") -> "Fan Speed"
                         targetClean.contains("privacy") || targetClean.contains("disturb") || targetClean.contains("dnd") -> "Privacy Please"
                         targetClean.contains("make up") || targetClean.contains("makeup") -> "Make Up Room"
                         targetClean.contains("valet") -> "Valet"
                         else -> "Room Light"
                     }
-                    val updatedRoomStates = currentState.roomStates +
-                        ("${category.uppercase()}-ROOM" to value) +
-                        if (category == "Privacy Please") mapOf(SystemStateKey.DND.key to value) else emptyMap()
+                    val hasDetailedCurtainInstruction = category == "Curtains" && (
+                        Regex("\\d").containsMatchIn(targetClean) ||
+                            targetClean.contains("left") ||
+                            targetClean.contains("right")
+                        )
+                    val rawValue = if (hasDetailedCurtainInstruction) {
+                        target
+                    } else {
+                        when {
+                            targetClean.contains("off") || targetClean.contains("disable") || targetClean.contains("deactivate") -> "OFF"
+                            targetClean.contains("close") -> "CLOSED"
+                            targetClean.contains("open") -> "OPEN"
+                            else -> "ON"
+                        }
+                    }
+                    val updatedRoomStates = if (category == "Curtains") {
+                        val canonicalValue = resolveCanonicalCurtainValue(
+                            currentRoomStates = currentState.roomStates,
+                            updateKey = "CURTAINS-ROOM",
+                            rawValue = rawValue
+                        )
+                        stripCurtainKeys(currentState.roomStates) + ("CURTAINS-ROOM" to canonicalValue)
+                    } else {
+                        currentState.roomStates +
+                            ("${category.uppercase()}-ROOM" to rawValue) +
+                            if (category == "Privacy Please") mapOf(SystemStateKey.DND.key to rawValue) else emptyMap()
+                    }
                     val updatedState = currentState.copy(
                         roomStates = updatedRoomStates,
                         isStreaming = false
                     )
-                    return ProcessedIntentResult(updatedState, ArisFeedback.roomUpdate(category, "ROOM", value))
+                    val feedbackValue = if (category == "Curtains") {
+                        updatedRoomStates["CURTAINS-ROOM"] ?: rawValue
+                    } else {
+                        rawValue
+                    }
+                    return ProcessedIntentResult(updatedState, ArisFeedback.roomUpdate(category, "ROOM", feedbackValue))
                 }
 
                 val topBarDialog = when {
@@ -304,12 +330,14 @@ class ActionIntentProcessor(
                 val targetUpper = target.uppercase().trim()
                 val value = intent.value ?: "SHOW"
 
+                val isCurtainCategory = catUpper.contains("CURTAIN") || catUpper.contains("DRAPE") || catUpper.contains("BLIND")
                 val path = navigationEngine.findPathToNode(SectionNodes.ROOM_CONTROLS.value, rootNode)
                 val destinationNode = path?.last() ?: currentState.currentNode
                 val baseRoomStates = currentState.roomStates.filterKeys { k ->
                     val u = k.uppercase()
                     when {
                         u.startsWith("ROOM CONTROLS-") -> false
+                        isCurtainCategory -> !isCurtainKey(u)
                         catUpper.contains("CLIMATE") || catUpper.contains("TEMP") || catUpper.contains("THERMOSTAT") || catUpper == "AC" ->
                             !u.startsWith("CLIMATE POWER-") && !u.startsWith("CLIMATE TEMP-") && !u.startsWith("CLIMATE UNIT-")
                         (catUpper.contains("LIGHT") || catUpper.contains("MASTER") || catUpper.contains("DIMMER")) && !catUpper.contains("NIGHT") ->
@@ -317,12 +345,22 @@ class ActionIntentProcessor(
                         else -> true
                     }
                 }
+                val resolvedValue = if (isCurtainCategory) {
+                    resolveCanonicalCurtainValue(
+                        currentRoomStates = currentState.roomStates,
+                        updateKey = "$catUpper-$targetUpper",
+                        rawValue = value
+                    )
+                } else {
+                    value
+                }
+                val storedControlKey = if (isCurtainCategory) "CURTAINS-ROOM" else "$catUpper-$targetUpper"
                 val activeZoneKey = "ROOM CONTROLS-$targetUpper"
                 var updatedRoomStates = baseRoomStates +
                     (activeZoneKey to "SHOW-${currentTimeMillis()}") +
-                    ("$catUpper-$targetUpper" to value)
+                    (storedControlKey to resolvedValue)
                 if (catUpper.contains("PRIVACY") || catUpper == "DND") {
-                    updatedRoomStates = updatedRoomStates + (SystemStateKey.DND.key to value)
+                    updatedRoomStates = updatedRoomStates + (SystemStateKey.DND.key to resolvedValue)
                 }
 
                 val isNavigatingAway = destinationNode?.name != currentState.currentNode?.name
@@ -339,7 +377,7 @@ class ActionIntentProcessor(
                     focusedSelectionGroup = if (isNavigatingAway) null else currentState.focusedSelectionGroup,
                     isStreaming = false
                 )
-                ProcessedIntentResult(updatedState, ArisFeedback.roomUpdate(category, target, value))
+                ProcessedIntentResult(updatedState, ArisFeedback.roomUpdate(category, target, resolvedValue))
             }
 
             ActionType.MEDIA_CONTROL -> {
@@ -437,5 +475,25 @@ class ActionIntentProcessor(
                 }
             }
         }
+    }
+
+    private fun isCurtainKey(upperKey: String): Boolean {
+        val cat = upperKey.substringBefore("-").trim()
+        return cat.contains("CURTAIN") || cat.contains("DRAPE") || cat.contains("BLIND")
+    }
+
+    private fun stripCurtainKeys(roomStates: Map<String, String>): Map<String, String> =
+        roomStates.filterKeys { !isCurtainKey(it.uppercase()) }
+
+    private fun resolveCanonicalCurtainValue(
+        currentRoomStates: Map<String, String>,
+        updateKey: String,
+        rawValue: String
+    ): String {
+        val previous = RoomControlSyncEngine.syncRoomStates(currentRoomStates, SingleRoomControlState())
+        val updated = RoomControlSyncEngine.syncRoomStates(mapOf(updateKey to rawValue), previous)
+        val leftPct = (updated.curtainRange.start * 100f).roundToInt().coerceIn(0, 47)
+        val rightPct = (updated.curtainRange.endInclusive * 100f).roundToInt().coerceIn(53, 100)
+        return "Left $leftPct% - Right $rightPct%"
     }
 }

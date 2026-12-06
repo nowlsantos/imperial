@@ -17,9 +17,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nowlsantos.imperial.presentation.ScrollEvent
+import com.nowlsantos.imperial.resources.Res
+import com.nowlsantos.imperial.resources.lang_arabic
+import com.nowlsantos.imperial.resources.lang_chinese
+import com.nowlsantos.imperial.resources.lang_english
+import com.nowlsantos.imperial.resources.lang_french
+import com.nowlsantos.imperial.resources.lang_japanese
+import com.nowlsantos.imperial.resources.lang_spanish
+import com.nowlsantos.imperial.resources.languages_title
 import com.nowlsantos.imperial.ui.theme.ConciergeMotion
 import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.sfTypography
+import org.jetbrains.compose.resources.stringResource
 
 data class LanguageItem(
     val name: String,
@@ -34,14 +43,20 @@ fun LanguagesModal(
     onLanguageSelected: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val supportedLanguages = remember {
+    val englishName = stringResource(Res.string.lang_english)
+    val chineseName = stringResource(Res.string.lang_chinese)
+    val arabicName = stringResource(Res.string.lang_arabic)
+    val frenchName = stringResource(Res.string.lang_french)
+    val spanishName = stringResource(Res.string.lang_spanish)
+    val japaneseName = stringResource(Res.string.lang_japanese)
+    val supportedLanguages = remember(englishName, chineseName, arabicName, frenchName, spanishName, japaneseName) {
         listOf(
-            LanguageItem("English (Default)", "🇬🇧"),
-            LanguageItem("Simplified Chinese (简体中文)", "🇨🇳"),
-            LanguageItem("Arabic (العربية)", "🇸🇦"),
-            LanguageItem("French (Français)", "🇫🇷"),
-            LanguageItem("Spanish (Español)", "🇪🇸"),
-            LanguageItem("Japanese (日本語)", "🇯🇵")
+            LanguageItem(englishName, "🇬🇧"),
+            LanguageItem(chineseName, "🇨🇳"),
+            LanguageItem(arabicName, "🇸🇦"),
+            LanguageItem(frenchName, "🇫🇷"),
+            LanguageItem(spanishName, "🇪🇸"),
+            LanguageItem(japaneseName, "🇯🇵")
         )
     }
 
@@ -82,7 +97,7 @@ fun LanguagesModal(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            text = "Languages",
+            text = stringResource(Res.string.languages_title),
             style = sfTypography.headlineMedium,
             color = colors.accentGoldBright,
             fontWeight = FontWeight.SemiBold,

@@ -53,10 +53,27 @@ import com.nowlsantos.common.DocumentNode
 import com.nowlsantos.imperial.domain.order.SelectionOrderCalculator
 import com.nowlsantos.imperial.platform.formatDecimal2
 import com.nowlsantos.imperial.presentation.ScrollEvent
+import com.nowlsantos.imperial.resources.Res
+import com.nowlsantos.imperial.resources.currency_extra_price_format
+import com.nowlsantos.imperial.resources.currency_price_format
+import com.nowlsantos.imperial.resources.order_confirm_place
+import com.nowlsantos.imperial.resources.order_confirmed_label
+import com.nowlsantos.imperial.resources.order_dispatched_subtitle
+import com.nowlsantos.imperial.resources.order_dispatched_title
+import com.nowlsantos.imperial.resources.order_included_label
+import com.nowlsantos.imperial.resources.order_item_bullet_format
+import com.nowlsantos.imperial.resources.order_item_quantity_format
+import com.nowlsantos.imperial.resources.order_package_format
+import com.nowlsantos.imperial.resources.order_return_home
+import com.nowlsantos.imperial.resources.order_summary_title
+import com.nowlsantos.imperial.resources.order_total_label
+import com.nowlsantos.imperial.resources.order_total_short
+import com.nowlsantos.imperial.resources.order_view_my_orders
 import com.nowlsantos.imperial.ui.theme.ConciergeMotion
 import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.sfTypography
 import com.nowlsantos.imperial.utils.Logger
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * ORDER SUMMARY VIEW
@@ -81,7 +98,7 @@ fun OrderSummaryView(
         SelectionOrderCalculator.calculateOrderSummary(node, selections)
     }
     val baseSetPrice = calculated.baseSetPrice
-    val selectedItems = calculated.items
+    val selectedItems = calculated.lineItems
     val total = calculated.total
 
     BoxWithConstraints(
@@ -141,7 +158,7 @@ fun OrderSummaryView(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Check,
-                                contentDescription = "Confirmed",
+                                contentDescription = stringResource(Res.string.order_confirmed_label),
                                 tint = colors.onAccentGold,
                                 modifier = Modifier.size(34.dp)
                             )
@@ -150,7 +167,7 @@ fun OrderSummaryView(
                         Spacer(modifier = Modifier.height(20.dp))
 
                         Text(
-                            text = "ORDER DISPATCHED TO KITCHEN",
+                            text = stringResource(Res.string.order_dispatched_title),
                             style = sfTypography.titleLarge,
                             color = colors.accentGoldBright,
                             letterSpacing = 1.5.sp,
@@ -161,7 +178,7 @@ fun OrderSummaryView(
                         Spacer(modifier = Modifier.height(10.dp))
 
                         Text(
-                            text = "Your order has been transmitted directly to our executive chef. Estimated delivery time to your residence is 20 minutes.",
+                            text = stringResource(Res.string.order_dispatched_subtitle),
                             style = sfTypography.bodyMedium,
                             color = colors.textPrimary.copy(alpha = 0.85f),
                             textAlign = TextAlign.Center
@@ -179,12 +196,12 @@ fun OrderSummaryView(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "ORDER TOTAL",
+                                text = stringResource(Res.string.order_total_label),
                                 style = sfTypography.titleSmall,
                                 color = colors.textSecondary
                             )
                             Text(
-                                text = "€${formatDecimal2(total)}",
+                                text = stringResource(Res.string.currency_price_format, formatDecimal2(total)),
                                 style = sfTypography.titleLarge,
                                 color = colors.accentGoldBright,
                                 fontWeight = FontWeight.Bold
@@ -202,7 +219,7 @@ fun OrderSummaryView(
                             border = BorderStroke(1.dp, colors.accentGold.copy(alpha = 0.65f))
                         ) {
                             Text(
-                                text = "VIEW MY ORDERS",
+                                text = stringResource(Res.string.order_view_my_orders),
                                 style = sfTypography.titleSmall,
                                 color = colors.accentGoldBright,
                                 fontWeight = FontWeight.SemiBold
@@ -220,7 +237,7 @@ fun OrderSummaryView(
                             colors = ButtonDefaults.buttonColors(containerColor = colors.accentGoldBright)
                         ) {
                             Text(
-                                text = "RETURN TO HOME",
+                                text = stringResource(Res.string.order_return_home),
                                 style = sfTypography.titleSmall,
                                 color = colors.onAccentGold,
                                 fontWeight = FontWeight.Bold
@@ -269,7 +286,7 @@ fun OrderSummaryView(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = "ORDER SUMMARY",
+                            text = stringResource(Res.string.order_summary_title),
                             style = sfTypography.titleLarge,
                             color = colors.accentGoldBright,
                             letterSpacing = 2.5.sp,
@@ -297,7 +314,7 @@ fun OrderSummaryView(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "$orderTitle Package",
+                                    text = stringResource(Res.string.order_package_format, orderTitle),
                                     style = sfTypography.bodyLarge,
                                     color = colors.textPrimary,
                                     fontWeight = FontWeight.SemiBold,
@@ -305,7 +322,7 @@ fun OrderSummaryView(
                                 )
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Text(
-                                    text = "€${formatDecimal2(baseSetPrice)}",
+                                    text = stringResource(Res.string.currency_price_format, formatDecimal2(baseSetPrice)),
                                     style = sfTypography.bodyLarge,
                                     color = colors.accentGoldBright,
                                     fontWeight = FontWeight.Bold
@@ -315,7 +332,17 @@ fun OrderSummaryView(
                         }
 
                         // Itemized Selections
-                        selectedItems.forEach { (name, extraPrice) ->
+                        selectedItems.forEach { lineItem ->
+                            val itemDisplay = if (lineItem.quantity > 1) {
+                                stringResource(
+                                    Res.string.order_item_quantity_format,
+                                    lineItem.baseName,
+                                    lineItem.quantity
+                                )
+                            } else {
+                                lineItem.baseName
+                            }
+                            val extraPrice = lineItem.totalPrice
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -324,14 +351,18 @@ fun OrderSummaryView(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "• $name",
+                                    text = stringResource(Res.string.order_item_bullet_format, itemDisplay),
                                     style = sfTypography.bodyMedium,
                                     color = colors.textPrimary.copy(alpha = 0.85f),
                                     modifier = Modifier.weight(1f)
                                 )
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Text(
-                                    text = if (extraPrice > 0) "+€${formatDecimal2(extraPrice)}" else "INCLUDED",
+                                    text = if (extraPrice > 0) {
+                                        stringResource(Res.string.currency_extra_price_format, formatDecimal2(extraPrice))
+                                    } else {
+                                        stringResource(Res.string.order_included_label)
+                                    },
                                     style = sfTypography.labelLarge,
                                     color = if (extraPrice > 0) colors.accentGoldBright else colors.textMuted,
                                     fontWeight = FontWeight.Medium,
@@ -349,13 +380,13 @@ fun OrderSummaryView(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "TOTAL",
+                                text = stringResource(Res.string.order_total_short),
                                 style = sfTypography.titleMedium,
                                 color = colors.accentGoldBright,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "€${formatDecimal2(total)}",
+                                text = stringResource(Res.string.currency_price_format, formatDecimal2(total)),
                                 style = sfTypography.headlineSmall,
                                 color = colors.textPrimary,
                                 fontWeight = FontWeight.Bold
@@ -373,7 +404,7 @@ fun OrderSummaryView(
                             colors = ButtonDefaults.buttonColors(containerColor = colors.accentGoldBright)
                         ) {
                             Text(
-                                text = "CONFIRM & PLACE ORDER",
+                                text = stringResource(Res.string.order_confirm_place),
                                 style = sfTypography.titleSmall,
                                 color = colors.onAccentGold,
                                 fontWeight = FontWeight.Bold

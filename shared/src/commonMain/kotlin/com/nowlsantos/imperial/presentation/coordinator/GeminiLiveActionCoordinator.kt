@@ -16,8 +16,8 @@ import com.nowlsantos.imperial.presentation.OrderState
 import com.nowlsantos.imperial.presentation.ScrollEvent
 import com.nowlsantos.imperial.presentation.SectionNodes
 import com.nowlsantos.imperial.presentation.SelectionGroupFocusEvent
+import com.nowlsantos.imperial.presentation.ServiceSubtitleType
 import com.nowlsantos.imperial.presentation.SystemStateKey
-import com.nowlsantos.imperial.repository.ConciergeRepository
 import com.nowlsantos.imperial.speech.GeminiLiveManager
 import com.nowlsantos.imperial.speech.GeminiLiveState
 import com.nowlsantos.imperial.ui.component.modal.TopBarDialogType
@@ -27,13 +27,13 @@ import com.nowlsantos.common.ActionIntent
 import com.nowlsantos.common.ActionType
 import com.nowlsantos.common.DocumentNode
 import com.nowlsantos.common.UiTemplate
+import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.seconds
 
 class GeminiLiveActionCoordinator(
     private val geminiLiveManager: GeminiLiveManager,
     private val intentProcessor: ActionIntentProcessor,
-    private val navigationEngine: NodeNavigationEngine,
-    @Suppress("unused") private val repository: ConciergeRepository? = null
+    private val navigationEngine: NodeNavigationEngine
 ) {
 
     private var lastNotifiedScreenName: String? = "Home"
@@ -81,7 +81,7 @@ class GeminiLiveActionCoordinator(
             val tempDisplay = if (roomSnapshot.isCelsius) "${roomSnapshot.targetTempC}$tempUnit" else "${((roomSnapshot.targetTempC * 9f / 5f) + 32f).toInt()}$tempUnit"
             val fanLevels = listOf("OFF", "LOW", "MID", "HIGH", "MAX")
             val fanDisplay = fanLevels.getOrElse(roomSnapshot.fanSpeedIndex) { "OFF" }
-            val curtainDisplay = "Left ${(roomSnapshot.curtainRange.start * 100).toInt()}% - Right ${(roomSnapshot.curtainRange.endInclusive * 100).toInt()}%"
+            val curtainDisplay = "Left ${(roomSnapshot.curtainRange.start * 100f).roundToInt()}% - Right ${(roomSnapshot.curtainRange.endInclusive * 100f).roundToInt()}%"
             " Room Controls state: [Room Light=${if (roomSnapshot.roomLightOn) "ON ${roomSnapshot.brightnessPercent}%" else "OFF"}, Night Light=${if (roomSnapshot.nightLightOn) "ON" else "OFF"}, Thermostat=${if (roomSnapshot.thermostatPowerOn) "ON" else "OFF"} $tempDisplay, Fan Speed=$fanDisplay, Curtains=$curtainDisplay, Valet=${if (roomSnapshot.valetOn) "ON" else "OFF"}, Privacy Please=${if (roomSnapshot.privacyPleaseOn) "ON" else "OFF"}, Make Up Room=${if (roomSnapshot.makeUpRoomOn) "ON" else "OFF"}]."
         } else ""
 
@@ -295,6 +295,7 @@ class GeminiLiveActionCoordinator(
         }
 
         geminiLiveManager.onRequestHousekeeping = { items, urgent ->
+            val isDefaultMakeup = items.isBlank()
             val requestedItems = items.ifBlank { ActionDefaultText.MAKEUP_ROOM.value }
             val lowerItems = requestedItems.lowercase()
             val marksMakeUpRoom = lowerItems.contains("make up") ||
@@ -308,12 +309,19 @@ class GeminiLiveActionCoordinator(
                 val updatedRoomStates = if (marksMakeUpRoom) {
                     state.roomStates + ("MAKE UP ROOM-ROOM" to DevicePowerState.ON.value)
                 } else state.roomStates
+                val params = buildMap {
+                    put(SystemStateKey.SUBTITLE.key, requestedItems)
+                    if (isDefaultMakeup) {
+                        put(SystemStateKey.SUBTITLE_TYPE.key, ServiceSubtitleType.HOUSEKEEPING_DEFAULT.value)
+                    }
+                    put(
+                        SystemStateKey.STATUS.key,
+                        if (urgent) ActionStatus.PRIORITY_DISPATCH.value else ActionStatus.CONFIRMED.value
+                    )
+                }
                 state.copy(
                     roomStates = updatedRoomStates,
-                    actionParams = mapOf(
-                        SystemStateKey.SUBTITLE.key to requestedItems,
-                        SystemStateKey.STATUS.key to if (urgent) ActionStatus.PRIORITY_DISPATCH.value else ActionStatus.CONFIRMED.value
-                    ),
+                    actionParams = params,
                     isSpeaking = isSpeakingNow,
                     isListening = isListeningNow,
                     isStreaming = false
@@ -340,16 +348,21 @@ class GeminiLiveActionCoordinator(
         }
 
         geminiLiveManager.onScheduleValet = { type ->
+            val isDefaultType = type.isBlank()
             val requestedType = type.ifBlank { ActionDefaultText.SHOE_SHINE.value }
             updateState { state ->
                 val isSpeakingNow = geminiLiveManager.state.value == GeminiLiveState.Speaking
                 val isListeningNow = geminiLiveManager.state.value == GeminiLiveState.Listening
                 state.copy(
                     roomStates = state.roomStates + ("VALET-ROOM" to DevicePowerState.ON.value),
-                    actionParams = mapOf(
-                        SystemStateKey.SUBTITLE.key to "${ActionDefaultText.VALET_BOX_PICKUP.value}: $requestedType",
-                        SystemStateKey.STATUS.key to ActionStatus.SCHEDULED.value
-                    ),
+                    actionParams = buildMap {
+                        put(SystemStateKey.SUBTITLE.key, "${ActionDefaultText.VALET_BOX_PICKUP.value}: $requestedType")
+                        put(SystemStateKey.SUBTITLE_TYPE.key, ServiceSubtitleType.VALET_BOX_PICKUP.value)
+                        if (!isDefaultType) {
+                            put(SystemStateKey.SUBTITLE_ARG_1.key, requestedType)
+                        }
+                        put(SystemStateKey.STATUS.key, ActionStatus.SCHEDULED.value)
+                    },
                     isSpeaking = isSpeakingNow,
                     isListening = isListeningNow,
                     isStreaming = false
@@ -380,6 +393,9 @@ class GeminiLiveActionCoordinator(
                     focusedSelectionGroup = if (isAlreadyOnScreen) state.focusedSelectionGroup else null,
                     actionParams = mapOf(
                         SystemStateKey.SUBTITLE.key to "$party Guests • $date",
+                        SystemStateKey.SUBTITLE_TYPE.key to ServiceSubtitleType.GUESTS_DATETIME.value,
+                        SystemStateKey.SUBTITLE_ARG_1.key to party.toString(),
+                        SystemStateKey.SUBTITLE_ARG_2.key to date,
                         SystemStateKey.STATUS.key to ActionStatus.RESERVED.value
                     ),
                     isSpeaking = isSpeakingNow,
@@ -415,6 +431,9 @@ class GeminiLiveActionCoordinator(
                     focusedSelectionGroup = if (isAlreadyOnScreen) state.focusedSelectionGroup else null,
                     actionParams = mapOf(
                         SystemStateKey.SUBTITLE.key to "$party Guests • $dateTime",
+                        SystemStateKey.SUBTITLE_TYPE.key to ServiceSubtitleType.GUESTS_DATETIME.value,
+                        SystemStateKey.SUBTITLE_ARG_1.key to party.toString(),
+                        SystemStateKey.SUBTITLE_ARG_2.key to dateTime,
                         SystemStateKey.STATUS.key to ActionStatus.SPA_RESERVED.value
                     ),
                     isSpeaking = isSpeakingNow,
@@ -446,7 +465,11 @@ class GeminiLiveActionCoordinator(
                     focusedSelectionGroup = if (isAlreadyOnScreen) currentState.focusedSelectionGroup else null,
                     actionParams = mapOf(
                         SystemStateKey.SUBTITLE.key to "To $dest at $time",
-                        SystemStateKey.STATUS.key to "$vehicle ${ActionStatus.CONFIRMED.value}"
+                        SystemStateKey.SUBTITLE_TYPE.key to ServiceSubtitleType.TRANSPORT.value,
+                        SystemStateKey.SUBTITLE_ARG_1.key to dest,
+                        SystemStateKey.SUBTITLE_ARG_2.key to time,
+                        SystemStateKey.STATUS.key to "$vehicle ${ActionStatus.CONFIRMED.value}",
+                        SystemStateKey.STATUS_VEHICLE.key to vehicle
                     ),
                     isSpeaking = isSpeakingNow,
                     isListening = isListeningNow,
@@ -477,6 +500,9 @@ class GeminiLiveActionCoordinator(
                     focusedSelectionGroup = if (isAlreadyOnScreen) currentState.focusedSelectionGroup else null,
                     actionParams = mapOf(
                         SystemStateKey.SUBTITLE.key to "$party Guests at $time",
+                        SystemStateKey.SUBTITLE_TYPE.key to ServiceSubtitleType.TABLE_RESERVATION.value,
+                        SystemStateKey.SUBTITLE_ARG_1.key to party.toString(),
+                        SystemStateKey.SUBTITLE_ARG_2.key to time,
                         SystemStateKey.STATUS.key to ActionStatus.CONFIRMED.value
                     ),
                     isSpeaking = isSpeakingNow,

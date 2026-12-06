@@ -1,18 +1,9 @@
 <resources>
-    <string name="app_name">Imperial</string>
-    <string name="link_established">Link Established</string>
     <string name="listening">Listening</string>
-    <string name="connecting_aris">Initializing Aris...</string>
-    <string name="ready">Ready</string>
-    <string name="retry_in_5s">Retry in 5s</string>
-    <string name="searching_brain">Searching for Brain...</string>
-    <string name="place_order">PLACE ORDER</string>
     <string name="review_order">REVIEW ORDER</string>
     <string name="play_now">PLAY NOW</string>
     <string name="apply_settings">APPLY SETTINGS</string>
     <string name="proceed">PROCEED</string>
-    <string name="thinking">Thinking...</string>
-    <string name="aris_speaking">Aris Speaking</string>
     <string name="complete_selection">PLEASE COMPLETE SELECTION</string>
     <string name="required_field">* REQUIRED</string>
     <string name="the_imperial">THE IMPERIAL</string>
@@ -43,7 +34,6 @@
     <string name="hub_spa_wellness">SPA &amp; WELLNESS</string>
     <string name="hub_shopping">SHOPPING</string>
     <string name="hub_penchat">PENCHAT</string>
-    <string name="hub_aris_speak">SPEAK TO ARIS</string>
     <string name="hub_aris_listening">LISTENING...</string>
     <string name="hub_aris_thinking">THINKING...</string>
     <string name="hub_aris_speaking">ARIS SPEAKING...</string>
@@ -53,4 +43,162 @@
     <string name="tv_control_title">TV control</string>
     <string name="tv_filter_label">Filter</string>
     <string name="tv_no_channels">No channels available in this category.</string>
+
+    <!-- Common & Currency -->
+    <string name="status_available">AVAILABLE</string>
+    <string name="currency_price_format">€%1$s</string>
+    <string name="currency_extra_price_format">+€%1$s</string>
+
+    <!-- Aris Voice Indicator -->
+    <string name="aris_status_speaking">Aris Speaking...</string>
+    <string name="aris_status_thinking">Aris Thinking...</string>
+    <string name="aris_status_listening">Listening...Speak Now</string>
+    <string name="aris_status_tap_to_speak">Tap to Speak to Aris</string>
+
+    <!-- Order Summary -->
+    <string name="order_confirmed_label">Confirmed</string>
+    <string name="order_dispatched_title">ORDER DISPATCHED TO KITCHEN</string>
+    <string name="order_dispatched_subtitle">Your order has been transmitted directly to our executive chef. Estimated delivery time to your residence is 20 minutes.</string>
+    <string name="order_total_label">ORDER TOTAL</string>
+    <string name="order_view_my_orders">VIEW MY ORDERS</string>
+    <string name="order_return_home">RETURN TO HOME</string>
+    <string name="order_summary_title">ORDER SUMMARY</string>
+    <string name="order_package_format">%1$s Package</string>
+    <string name="order_item_bullet_format">• %1$s</string>
+    <string name="order_included_label">INCLUDED</string>
+    <string name="order_total_short">TOTAL</string>
+    <string name="order_confirm_place">CONFIRM &amp; PLACE ORDER</string>
+
+    <!-- Selection Views -->
+    <string name="selection_set_package_format">Set Package • €%1$s</string>
+    <string name="selection_optional">OPTIONAL</string>
+    <string name="selection_extra_portion_format">+€%1$s / portion</string>
+    <string name="selection_decrement_symbol">−</string>
+    <string name="selection_increment_symbol">+</string>
+    <string name="selection_additional_items">Additional Items</string>
+    <string name="selection_choose_quantities">Choose item quantities</string>
+    <string name="selection_radio_options_count_format">%1$d options</string>
+    <string name="selection_radio_select_one">Select one</string>
+    <string name="selection_checkbox_content_remaining_format">%1$s (%2$d left)</string>
+    <string name="selection_checkbox_max_remaining_format">Select up to %1$d (%2$d remaining)</string>
+    <string name="selection_checkbox_multiple_allowed">Multiple selections allowed</string>
+    <string name="selection_one_item_selected">1 item selected</string>
+    <string name="selection_many_items_selected_format">%1$d items selected</string>
+    <string name="selection_ready_to_proceed">Ready to proceed</string>
+    <string name="selection_one_required_left">1 required choice left</string>
+    <string name="selection_many_required_left_format">%1$d required choices left</string>
+    <string name="selection_select_at_least_one">Select at least 1 item</string>
+    <string name="selection_included">Included</string>
+    <string name="selection_no_total_dash">—</string>
+
+    <!-- Modals (Languages, Messages, My Orders) -->
+    <string name="languages_title">Languages</string>
+    <string name="lang_english">English (Default)</string>
+    <string name="lang_chinese">Simplified Chinese (简体中文)</string>
+    <string name="lang_arabic">Arabic (العربية)</string>
+    <string name="lang_french">French (Français)</string>
+    <string name="lang_spanish">Spanish (Español)</string>
+    <string name="lang_japanese">Japanese (日本語)</string>
+    <string name="messages_title">Messages</string>
+    <string name="messages_empty">There are no messages in your inbox.</string>
+    <string name="my_orders_title">My Orders</string>
+    <string name="my_orders_cancel">Cancel Order</string>
+    <string name="my_orders_empty_title">There are no active orders at this time.</string>
+    <string name="my_orders_empty_subtitle">Place an order from In-Room Dining or with Aris to track it here.</string>
+
+    <!-- Room Controls -->
+    <string name="room_light_title">Room Light</string>
+    <string name="room_light_brightness_format">Brightness %1$d%</string>
+    <string name="room_night_light_title">Night Light</string>
+    <string name="room_valet_title">Valet</string>
+    <string name="room_privacy_title">Privacy Please</string>
+    <string name="room_makeup_title">Make Up Room</string>
+    <string name="room_toggle_on">ON</string>
+    <string name="room_toggle_off">OFF</string>
+    <string name="thermostat_increase_temp">Increase Temperature</string>
+    <string name="thermostat_decrease_temp">Decrease Temperature</string>
+    <string name="thermostat_temp_c_format">%1$d°C</string>
+    <string name="thermostat_temp_f_format">%1$d°F</string>
+    <string name="thermostat_unit_c">°C</string>
+    <string name="thermostat_unit_sep"> / </string>
+    <string name="thermostat_unit_f">F</string>
+    <string name="fan_speed_title">Fan Speed</string>
+    <string name="fan_center_label">FAN</string>
+    <string name="fan_level_off">OFF</string>
+    <string name="fan_level_low">LOW</string>
+    <string name="fan_level_mid">MID</string>
+    <string name="fan_level_high">HIGH</string>
+    <string name="fan_level_max">MAX</string>
+    <string name="curtains_title">Curtains</string>
+    <string name="curtains_left_format">Left: %1$d%</string>
+    <string name="curtains_right_format">Right: %1$d%</string>
+    <string name="scene_presets_title">PRESET SCENES</string>
+    <string name="scene_presets_subtitle">Quick Ambience</string>
+    <string name="scene_relax_title">Relax</string>
+    <string name="scene_relax_subtitle">Soft dim lights &amp; quiet climate</string>
+    <string name="scene_cinema_title">Cinema</string>
+    <string name="scene_cinema_subtitle">Darkened room &amp; theater focus</string>
+    <string name="scene_daylight_title">Daylight</string>
+    <string name="scene_daylight_subtitle">Full lights &amp; open drapes</string>
+    <string name="scene_lounge_title">Lounge</string>
+    <string name="scene_lounge_subtitle">Warm ambient glow &amp; fresh air</string>
+
+    <!-- Exit Dialog -->
+    <string name="exit_dialog_title">Exit Imperial?</string>
+    <string name="exit_dialog_message">Are you sure you want to close the app?</string>
+    <string name="exit_dialog_confirm">Exit</string>
+    <string name="exit_dialog_cancel">Cancel</string>
+
+    <!-- Media Hub Filter Labels -->
+    <string name="tv_filter_selected_format">%1$s: %2$s</string>
+    <string name="media_filter_all">All</string>
+    <string name="media_filter_local">Local</string>
+    <string name="media_filter_news">News</string>
+    <string name="media_filter_entertainment">Entertainment</string>
+    <string name="media_filter_family">Family</string>
+    <string name="media_filter_sports">Sports</string>
+    <string name="media_filter_top_40">Top 40</string>
+    <string name="media_filter_pop">Pop</string>
+    <string name="media_filter_dance_electronic">Dance &amp; Electronic</string>
+    <string name="media_filter_relaxing">Relaxing</string>
+    <string name="media_filter_action">Action</string>
+    <string name="media_filter_comedy">Comedy</string>
+    <string name="media_filter_drama">Drama</string>
+    <string name="media_filter_scifi">Sci-Fi</string>
+
+    <!-- Selection Titles, Summaries & Orders -->
+    <string name="selection_addons">Add-ons</string>
+    <string name="selection_default_title">Selection</string>
+    <string name="selection_customize_selection">Customize Your Selection</string>
+    <string name="selection_summary_more_format">%1$s +%2$d more</string>
+    <string name="order_item_quantity_format">%1$s (x%2$d)</string>
+    <string name="order_default_dining_name">In-Room Dining Order</string>
+    <string name="order_status_dispatched">Dispatched to Kitchen</string>
+    <string name="order_status_cancelled">Cancelled by Guest</string>
+
+    <!-- Menu Language Codes & Synthetic Nodes -->
+    <string name="lang_code_en">EN</string>
+    <string name="lang_code_zh">ZH</string>
+    <string name="lang_code_ar">AR</string>
+    <string name="lang_code_fr">FR</string>
+    <string name="lang_code_es">ES</string>
+    <string name="lang_code_ja">JA</string>
+    <string name="synthetic_node_request_format">Request %1$s for your residence.</string>
+
+    <!-- Service Action Statuses & Subtitles -->
+    <string name="status_confirmed">CONFIRMED</string>
+    <string name="status_scheduled">SCHEDULED</string>
+    <string name="status_reserved">RESERVED</string>
+    <string name="status_spa_reserved">SPA RESERVED</string>
+    <string name="status_priority_dispatch">PRIORITY DISPATCH</string>
+    <string name="valet_box_pickup_format">Valet Box Pickup: %1$s</string>
+    <string name="valet_default_shoe_shine">Shoe Shine</string>
+    <string name="guests_datetime_format">%1$s Guests • %2$s</string>
+    <string name="transport_subtitle_format">To %1$s at %2$s</string>
+    <string name="table_reservation_subtitle_format">%1$s Guests at %2$s</string>
+    <string name="vehicle_status_format">%1$s CONFIRMED</string>
+
+    <!-- Rich Text Formatting -->
+    <string name="smart_text_bullet">•</string>
+    <string name="smart_text_numbered_format">%1$s.</string>
 </resources>

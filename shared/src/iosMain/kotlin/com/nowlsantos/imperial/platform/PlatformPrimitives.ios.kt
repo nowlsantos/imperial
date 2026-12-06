@@ -5,22 +5,13 @@ import io.ktor.client.engine.darwin.Darwin
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
-import platform.Foundation.NSCalendar
-import platform.Foundation.NSCalendarUnitHour
-import platform.Foundation.NSCalendarUnitMinute
-import platform.Foundation.NSCalendarUnitSecond
 import platform.Foundation.NSDate
-import platform.Foundation.NSDateFormatter
-import platform.Foundation.NSLocale
 import platform.Foundation.NSRecursiveLock
 import platform.Foundation.NSString
-import platform.Foundation.NSTimeZone
 import platform.Foundation.NSUserDefaults
 import platform.Foundation.create
-import platform.Foundation.currentLocale
 import platform.Foundation.decomposedStringWithCanonicalMapping
 import platform.Foundation.timeIntervalSince1970
-import platform.Foundation.timeZoneWithName
 
 actual fun currentTimeMillis(): Long =
     (NSDate().timeIntervalSince1970 * 1000.0).toLong()
@@ -52,37 +43,6 @@ actual fun createPlatformHttpClientEngine(): HttpClientEngine = Darwin.create()
 actual fun platformLog(level: String, tag: String, message: String, throwable: Throwable?) {
     val suffix = throwable?.let { " | ${it.message}\n${it.stackTraceToString()}" }.orEmpty()
     println("[$level/$tag] $message$suffix")
-}
-
-actual fun getCurrentLocalTimeFormatted(): String {
-    val formatter = NSDateFormatter().apply {
-        dateFormat = "h:mm a"
-        locale = NSLocale.currentLocale
-    }
-    return formatter.stringFromDate(NSDate())
-}
-
-actual fun getCurrentLocalDateFormatted(): String {
-    val formatter = NSDateFormatter().apply {
-        dateFormat = "EEEE, MMMM dd, yyyy"
-        locale = NSLocale.currentLocale
-    }
-    return formatter.stringFromDate(NSDate())
-}
-
-actual fun getLondonWallClockTime(): WallClockTime {
-    val calendar = NSCalendar.currentCalendar.apply {
-        NSTimeZone.timeZoneWithName("Europe/London")?.let { timeZone = it }
-    }
-    val components = calendar.components(
-        NSCalendarUnitHour or NSCalendarUnitMinute or NSCalendarUnitSecond,
-        fromDate = NSDate()
-    )
-    return WallClockTime(
-        hour = components.hour.toInt(),
-        minute = components.minute.toInt(),
-        second = components.second.toInt()
-    )
 }
 
 actual fun showPlatformToast(message: String) {

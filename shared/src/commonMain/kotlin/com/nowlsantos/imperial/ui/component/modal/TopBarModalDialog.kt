@@ -20,6 +20,7 @@ import com.nowlsantos.imperial.presentation.PlacedOrder
 import com.nowlsantos.imperial.presentation.ScrollEvent
 import com.nowlsantos.imperial.resources.Res
 import com.nowlsantos.imperial.resources.close_label
+import com.nowlsantos.imperial.resources.lang_english
 import com.nowlsantos.imperial.ui.theme.BlackPen
 import com.nowlsantos.imperial.ui.theme.ConciergeMotion
 import com.nowlsantos.imperial.ui.theme.ImperialTheme
@@ -49,7 +50,7 @@ fun TopBarModalDialog(
     onCancelOrder: (String) -> Unit = {},
     onDismiss: () -> Unit
 ) {
-    val activeLanguage = selections["Language"] ?: "English (Default)"
+    val activeLanguage = selections["Language"] ?: stringResource(Res.string.lang_english)
     var renderedDialogType by remember { mutableStateOf(dialogType) }
     if (dialogType != TopBarDialogType.NONE) {
         renderedDialogType = dialogType

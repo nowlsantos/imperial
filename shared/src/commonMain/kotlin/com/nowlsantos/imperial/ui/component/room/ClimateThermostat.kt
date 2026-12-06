@@ -59,10 +59,21 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.rememberUpdatedState
+import com.nowlsantos.imperial.resources.Res
+import com.nowlsantos.imperial.resources.room_toggle_off
+import com.nowlsantos.imperial.resources.room_toggle_on
+import com.nowlsantos.imperial.resources.thermostat_decrease_temp
+import com.nowlsantos.imperial.resources.thermostat_increase_temp
+import com.nowlsantos.imperial.resources.thermostat_temp_c_format
+import com.nowlsantos.imperial.resources.thermostat_temp_f_format
+import com.nowlsantos.imperial.resources.thermostat_unit_c
+import com.nowlsantos.imperial.resources.thermostat_unit_f
+import com.nowlsantos.imperial.resources.thermostat_unit_sep
 import com.nowlsantos.imperial.ui.component.widget.debouncedClick
 import com.nowlsantos.imperial.ui.theme.ConciergeMotion
 import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.sfTypography
+import org.jetbrains.compose.resources.stringResource
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -274,7 +285,7 @@ fun ClimateThermostat(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Add,
-                        contentDescription = "Increase Temperature",
+                        contentDescription = stringResource(Res.string.thermostat_increase_temp),
                         tint = if (activeTempC < 30) {
                             if (state.isPowerOn) colors.accentGoldBright else colors.textPrimary.copy(alpha = 0.85f)
                         } else {
@@ -285,9 +296,9 @@ fun ClimateThermostat(
                 }
 
                 val displayTemp = if (state.isCelsius) {
-                    "${activeTempC}°C"
+                    stringResource(Res.string.thermostat_temp_c_format, activeTempC)
                 } else {
-                    "${state.targetTempF}°F"
+                    stringResource(Res.string.thermostat_temp_f_format, state.targetTempF)
                 }
 
                 AnimatedContent(
@@ -327,7 +338,7 @@ fun ClimateThermostat(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Remove,
-                        contentDescription = "Decrease Temperature",
+                        contentDescription = stringResource(Res.string.thermostat_decrease_temp),
                         tint = if (activeTempC > 16) {
                             if (state.isPowerOn) colors.accentGoldBright else colors.textPrimary.copy(alpha = 0.85f)
                         } else {
@@ -348,6 +359,10 @@ fun ClimateThermostat(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                val unitC = stringResource(Res.string.thermostat_unit_c)
+                val unitSep = stringResource(Res.string.thermostat_unit_sep)
+                val unitF = stringResource(Res.string.thermostat_unit_f)
+
                 Surface(
                     shape = RoundedCornerShape(10.dp),
                     color = colors.controlSurfaceInactive,
@@ -368,10 +383,10 @@ fun ClimateThermostat(
                                         fontWeight = if (state.isCelsius) FontWeight.SemiBold else FontWeight.Normal
                                     )
                                 ) {
-                                    append("°C")
+                                    append(unitC)
                                 }
                                 withStyle(SpanStyle(color = colors.textMuted)) {
-                                    append(" / ")
+                                    append(unitSep)
                                 }
                                 withStyle(
                                     SpanStyle(
@@ -379,7 +394,7 @@ fun ClimateThermostat(
                                         fontWeight = if (!state.isCelsius) FontWeight.SemiBold else FontWeight.Normal
                                     )
                                 ) {
-                                    append("F")
+                                    append(unitF)
                                 }
                             },
                             style = sfTypography.labelLarge,
@@ -417,7 +432,7 @@ fun ClimateThermostat(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(
-                            text = if (state.isPowerOn) "ON" else "OFF",
+                            text = stringResource(if (state.isPowerOn) Res.string.room_toggle_on else Res.string.room_toggle_off),
                             style = sfTypography.labelLarge,
                             fontSize = 14.sp,
                             color = powerTextColor,

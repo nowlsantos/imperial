@@ -43,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.nowlsantos.common.DocumentNode
 import com.nowlsantos.imperial.domain.order.CalculatedOrderSummary
+import com.nowlsantos.imperial.domain.order.GroupTitleKind
 import com.nowlsantos.imperial.domain.order.SelectionOrderCalculator
 import com.nowlsantos.imperial.platform.formatDecimal2
 import com.nowlsantos.imperial.presentation.ScrollEvent
@@ -50,9 +51,25 @@ import com.nowlsantos.imperial.presentation.SelectionGroupFocusEvent
 import com.nowlsantos.imperial.resources.Res
 import com.nowlsantos.imperial.resources.apply_settings
 import com.nowlsantos.imperial.resources.complete_selection
+import com.nowlsantos.imperial.resources.currency_price_format
+import com.nowlsantos.imperial.resources.order_item_quantity_format
 import com.nowlsantos.imperial.resources.play_now
 import com.nowlsantos.imperial.resources.proceed
 import com.nowlsantos.imperial.resources.review_order
+import com.nowlsantos.imperial.resources.selection_additional_items
+import com.nowlsantos.imperial.resources.selection_addons
+import com.nowlsantos.imperial.resources.selection_customize_selection
+import com.nowlsantos.imperial.resources.selection_default_title
+import com.nowlsantos.imperial.resources.selection_included
+import com.nowlsantos.imperial.resources.selection_many_items_selected_format
+import com.nowlsantos.imperial.resources.selection_many_required_left_format
+import com.nowlsantos.imperial.resources.selection_no_total_dash
+import com.nowlsantos.imperial.resources.selection_one_item_selected
+import com.nowlsantos.imperial.resources.selection_one_required_left
+import com.nowlsantos.imperial.resources.selection_ready_to_proceed
+import com.nowlsantos.imperial.resources.selection_select_at_least_one
+import com.nowlsantos.imperial.resources.selection_set_package_format
+import com.nowlsantos.imperial.resources.selection_summary_more_format
 import com.nowlsantos.imperial.resources.services_icon
 import com.nowlsantos.imperial.ui.component.widget.SmartText
 import com.nowlsantos.imperial.ui.theme.ConciergeMotion
@@ -311,7 +328,10 @@ private fun SelectionGroupsLazyList(
                         border = BorderStroke(1.dp, colors.accentGoldBright.copy(alpha = 0.35f))
                     ) {
                         Text(
-                            text = "Set Package • €${formatDecimal2(calculated.baseSetPrice)}",
+                            text = stringResource(
+                                Res.string.selection_set_package_format,
+                                formatDecimal2(calculated.baseSetPrice)
+                            ),
                             style = sfTypography.labelLarge,
                             color = colors.textPrimary,
                             fontWeight = FontWeight.Normal,
@@ -332,15 +352,38 @@ private fun SelectionGroupsLazyList(
                 true
             }
             val onToggleExpand = { onToggleGroupExpand(state.index) }
+            val resolvedTitle = when (state.titleKind) {
+                GroupTitleKind.COUNTER_DEFAULT -> stringResource(Res.string.selection_additional_items)
+                GroupTitleKind.CHECKBOX_DEFAULT -> stringResource(Res.string.selection_addons)
+                GroupTitleKind.RADIO_DEFAULT -> stringResource(Res.string.selection_default_title)
+                GroupTitleKind.CUSTOMIZE_SELECTION -> stringResource(Res.string.selection_customize_selection)
+                GroupTitleKind.RAW -> state.displayTitle
+            }
+            val formattedSummaryLabels = state.summaryItems.map { item ->
+                if (item.quantity > 1) {
+                    stringResource(Res.string.order_item_quantity_format, item.baseName, item.quantity)
+                } else {
+                    item.baseName
+                }
+            }
+            val resolvedSummary = when {
+                formattedSummaryLabels.isEmpty() -> state.selectedSummary
+                formattedSummaryLabels.size <= 2 -> formattedSummaryLabels.joinToString(", ")
+                else -> stringResource(
+                    Res.string.selection_summary_more_format,
+                    formattedSummaryLabels.first(),
+                    formattedSummaryLabels.size - 1
+                )
+            }
 
             when (state.controlType) {
                 "checkbox" -> CheckboxSelectionGroupCard(
                     group = state.group,
                     selectionValue = state.rawSelectionValue,
                     onSelectionChange = { onSelectionChange(state.storageKey, it) },
-                    displayTitle = state.displayTitle,
+                    displayTitle = resolvedTitle,
                     isRequired = state.isRequired,
-                    selectedSummary = state.selectedSummary,
+                    selectedSummary = resolvedSummary,
                     isCollapsible = isCollapsible,
                     isExpanded = isExpanded,
                     onToggleExpand = onToggleExpand
@@ -350,9 +393,9 @@ private fun SelectionGroupsLazyList(
                     group = state.group,
                     selectionValue = state.rawSelectionValue,
                     onSelectionChange = { onSelectionChange(state.storageKey, it) },
-                    displayTitle = state.displayTitle,
+                    displayTitle = resolvedTitle,
                     isRequired = state.isRequired,
-                    selectedSummary = state.selectedSummary,
+                    selectedSummary = resolvedSummary,
                     isCollapsible = isCollapsible,
                     isExpanded = isExpanded,
                     onToggleExpand = onToggleExpand
@@ -362,9 +405,9 @@ private fun SelectionGroupsLazyList(
                     group = state.group,
                     selectedOption = state.rawSelectionValue,
                     onOptionClick = { onSelectionChange(state.storageKey, it) },
-                    displayTitle = state.displayTitle,
+                    displayTitle = resolvedTitle,
                     isRequired = state.isRequired,
-                    selectedSummary = state.selectedSummary,
+                    selectedSummary = resolvedSummary,
                     isCollapsible = isCollapsible,
                     isExpanded = isExpanded,
                     onToggleExpand = onToggleExpand
@@ -382,20 +425,26 @@ private fun SelectionBottomActionDock(
 ) {
     val selectedItemCount = calculated.items.size
     val statusText = when {
-        calculated.isOrderReady && selectedItemCount > 0 ->
-            "$selectedItemCount ${if (selectedItemCount == 1) "item" else "items"} selected"
-        calculated.isOrderReady -> "Ready to proceed"
+        calculated.isOrderReady && selectedItemCount == 1 ->
+            stringResource(Res.string.selection_one_item_selected)
+        calculated.isOrderReady && selectedItemCount > 1 ->
+            stringResource(Res.string.selection_many_items_selected_format, selectedItemCount)
+        calculated.isOrderReady ->
+            stringResource(Res.string.selection_ready_to_proceed)
+        calculated.groupStates.any { it.isRequired } && calculated.missingRequiredCount == 1 ->
+            stringResource(Res.string.selection_one_required_left)
         calculated.groupStates.any { it.isRequired } ->
-            "${calculated.missingRequiredCount} required ${if (calculated.missingRequiredCount == 1) "choice" else "choices"} left"
-        else -> "Select at least 1 item"
+            stringResource(Res.string.selection_many_required_left_format, calculated.missingRequiredCount)
+        else ->
+            stringResource(Res.string.selection_select_at_least_one)
     }
 
     val totalDisplay = if (calculated.total > 0.0) {
-        "€${formatDecimal2(calculated.total)}"
+        stringResource(Res.string.currency_price_format, formatDecimal2(calculated.total))
     } else if (selectedItemCount > 0) {
-        "Included"
+        stringResource(Res.string.selection_included)
     } else {
-        "—"
+        stringResource(Res.string.selection_no_total_dash)
     }
 
     val colors = ImperialTheme.colors

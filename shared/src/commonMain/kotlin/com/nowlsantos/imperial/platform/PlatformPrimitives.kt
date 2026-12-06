@@ -6,12 +6,6 @@ import kotlin.math.abs
 import kotlin.math.roundToLong
 import kotlin.uuid.Uuid
 
-data class WallClockTime(
-    val hour: Int,
-    val minute: Int,
-    val second: Int
-)
-
 expect fun currentTimeMillis(): Long
 
 expect fun nanoTime(): Long
@@ -27,12 +21,6 @@ expect fun <T> platformSynchronized(lock: PlatformLock, block: () -> T): T
 expect fun createPlatformHttpClientEngine(): HttpClientEngine
 
 expect fun platformLog(level: String, tag: String, message: String, throwable: Throwable? = null)
-
-expect fun getCurrentLocalTimeFormatted(): String
-
-expect fun getCurrentLocalDateFormatted(): String
-
-expect fun getLondonWallClockTime(): WallClockTime
 
 expect fun showPlatformToast(message: String)
 

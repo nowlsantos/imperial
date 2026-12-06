@@ -3,11 +3,11 @@ package com.nowlsantos.imperial.ui.component
 import androidx.compose.ui.graphics.ColorFilter
 import com.nowlsantos.imperial.resources.Res
 import com.nowlsantos.imperial.resources.controls_icon
+import com.nowlsantos.imperial.resources.dining_ordering_icon
 import com.nowlsantos.imperial.resources.gs_airport_flight_icon
 import com.nowlsantos.imperial.resources.media_icon
 import com.nowlsantos.imperial.resources.penchat
 import com.nowlsantos.imperial.resources.services_icon
-import com.nowlsantos.imperial.resources.tv_icon
 import com.nowlsantos.imperial.ui.theme.DarkImperialColors
 import com.nowlsantos.imperial.ui.theme.LightImperialColors
 import com.nowlsantos.imperial.utils.iconColorFilter
@@ -32,10 +32,10 @@ class IconUtilsTest {
 
     @Test
     fun iconColorFilter_adapts_monochrome_icons_for_light_and_dark_themes() {
-        assertNull(iconColorFilter(Res.drawable.tv_icon, DarkImperialColors))
+        assertNull(iconColorFilter(Res.drawable.dining_ordering_icon, DarkImperialColors))
         assertEquals(
             ColorFilter.tint(LightImperialColors.textPrimary),
-            iconColorFilter(Res.drawable.tv_icon, LightImperialColors)
+            iconColorFilter(Res.drawable.dining_ordering_icon, LightImperialColors)
         )
 
         assertNull(iconColorFilter(Res.drawable.controls_icon, DarkImperialColors))

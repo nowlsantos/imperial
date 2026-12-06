@@ -73,7 +73,7 @@ object GeminiToolDeclarations {
         ),
         GeminiFunctionDeclaration(
             name = "update_room_control",
-            description = "Control single-page suite room systems: Room Light (ON/OFF or 0%-100% brightness), Night Light (ON/OFF), Climate / Thermostat (ON/OFF, 16°C-30°C, Celsius/Fahrenheit), Fan Speed (OFF, LOW, MID, HIGH, MAX), Curtains (OPEN, CLOSED), Valet (ON/OFF), Privacy Please (ON/OFF), Make Up Room (ON/OFF), or Preset Mood / Scene (Relax, Cinema, Daylight, Lounge).",
+            description = "Control single-page suite room systems: Room Light (ON/OFF or 0%-100% brightness), Night Light (ON/OFF), Climate / Thermostat (ON/OFF, 16°C-30°C, Celsius/Fahrenheit), Fan Speed (OFF, LOW, MID, HIGH, MAX), Curtains (OPEN, CLOSED, 'Left X% - Right Y%', 'Left X%', or 'Right Y%' where Left track is 0%-47% [0% open, 47% closed] and Right track is 53%-100% [100% open, 53% closed]), Valet (ON/OFF), Privacy Please (ON/OFF), Make Up Room (ON/OFF), or Preset Mood / Scene (Relax, Cinema, Daylight, Lounge).",
             parameters = mapOf(
                 "category" to GeminiParameterSchema(
                     type = GeminiSchemaType.STRING,
@@ -81,12 +81,12 @@ object GeminiToolDeclarations {
                 ),
                 "target" to GeminiParameterSchema(
                     type = GeminiSchemaType.STRING,
-                    description = "Optional target room label (defaults to ROOM)",
+                    description = "Optional target room label or curtain side (defaults to ROOM; use 'Left' or 'Right' for single-side curtain adjustments)",
                     required = false
                 ),
                 "value" to GeminiParameterSchema(
                     type = GeminiSchemaType.STRING,
-                    description = "Setting: ON, OFF, 0% to 100%, dim, illuminate, 18°C, 72°F, Celsius, Fahrenheit, warmer, cooler, LOW, MID, HIGH, MAX, OPEN, CLOSED, Relax, Cinema, Daylight, Lounge"
+                    description = "Setting: ON, OFF, 0% to 100%, dim, illuminate, 18°C, 72°F, Celsius, Fahrenheit, warmer, cooler, LOW, MID, HIGH, MAX, OPEN, CLOSED, Left 40%, Right 80%, Left 15% - Right 85%, Relax, Cinema, Daylight, Lounge"
                 )
             )
         ),

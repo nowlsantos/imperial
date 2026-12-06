@@ -21,10 +21,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.nowlsantos.imperial.resources.Res
+import com.nowlsantos.imperial.resources.room_toggle_off
+import com.nowlsantos.imperial.resources.room_toggle_on
 import com.nowlsantos.imperial.ui.component.widget.debouncedClick
 import com.nowlsantos.imperial.ui.theme.ConciergeMotion
 import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.sfTypography
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Shared dark-luxury card container for portrait Room Control rows & modules.
@@ -100,7 +104,7 @@ fun RoomTogglePillButton(
             modifier = Modifier.padding(horizontal = 16.dp)
         ) {
             Text(
-                text = if (isOn) "ON" else "OFF",
+                text = stringResource(if (isOn) Res.string.room_toggle_on else Res.string.room_toggle_off),
                 style = sfTypography.labelLarge,
                 color = labelColor,
                 fontWeight = if (isOn) FontWeight.SemiBold else FontWeight.Medium,

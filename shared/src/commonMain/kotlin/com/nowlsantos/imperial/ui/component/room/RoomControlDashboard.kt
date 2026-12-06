@@ -23,9 +23,16 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import com.nowlsantos.common.DocumentNode
 import com.nowlsantos.imperial.presentation.ScrollEvent
+import com.nowlsantos.imperial.resources.Res
+import com.nowlsantos.imperial.resources.room_makeup_title
+import com.nowlsantos.imperial.resources.room_night_light_title
+import com.nowlsantos.imperial.resources.room_privacy_title
+import com.nowlsantos.imperial.resources.room_valet_title
 import com.nowlsantos.imperial.ui.theme.ConciergeMotion
 import com.nowlsantos.imperial.utils.Logger
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.stringResource
+import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
@@ -153,7 +160,7 @@ fun RoomControlDashboardView(
 
         // 2. NIGHT LIGHT
         RoomToggleRowCard(
-            title = "Night Light",
+            title = stringResource(Res.string.room_night_light_title),
             isOn = controlState.nightLightOn,
             isHighlighted = pulseNight,
             onToggle = {
@@ -217,15 +224,15 @@ fun RoomControlDashboardView(
             onCurtainRangeChange = { newRange ->
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 controlState = controlState.copy(curtainRange = newRange)
-                val leftPct = (newRange.start * 100).toInt()
-                val rightPct = (newRange.endInclusive * 100).toInt()
+                val leftPct = (newRange.start * 100f).roundToInt()
+                val rightPct = (newRange.endInclusive * 100f).roundToInt()
                 onRoomControlChange("Curtains", "ROOM", "Left $leftPct% - Right $rightPct%")
             }
         )
 
         // 6. VALET
         RoomToggleRowCard(
-            title = "Valet",
+            title = stringResource(Res.string.room_valet_title),
             isOn = controlState.valetOn,
             isHighlighted = pulseValet,
             onToggle = {
@@ -238,7 +245,7 @@ fun RoomControlDashboardView(
 
         // 7. PRIVACY PLEASE
         RoomToggleRowCard(
-            title = "Privacy Please",
+            title = stringResource(Res.string.room_privacy_title),
             isOn = controlState.privacyPleaseOn,
             isHighlighted = pulsePrivacy,
             onToggle = {
@@ -251,7 +258,7 @@ fun RoomControlDashboardView(
 
         // 8. MAKE UP ROOM
         RoomToggleRowCard(
-            title = "Make Up Room",
+            title = stringResource(Res.string.room_makeup_title),
             isOn = controlState.makeUpRoomOn,
             isHighlighted = pulseMakeUp,
             onToggle = {

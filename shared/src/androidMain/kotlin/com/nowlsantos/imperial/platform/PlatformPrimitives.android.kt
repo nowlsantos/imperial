@@ -12,11 +12,6 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import java.lang.ref.WeakReference
 import java.text.Normalizer
-import java.text.SimpleDateFormat
-import java.time.ZoneId
-import java.time.ZonedDateTime
-import java.util.Calendar
-import java.util.Locale
 
 object AndroidPlatformContext {
     @Volatile
@@ -61,25 +56,6 @@ actual fun platformLog(level: String, tag: String, message: String, throwable: T
         val suffix = throwable?.let { " | ${it.message}" }.orEmpty()
         println("[$level/$tag] $message$suffix")
     }
-}
-
-actual fun getCurrentLocalTimeFormatted(): String {
-    val formatter = SimpleDateFormat("h:mm a", Locale.getDefault())
-    return formatter.format(Calendar.getInstance().time)
-}
-
-actual fun getCurrentLocalDateFormatted(): String {
-    val formatter = SimpleDateFormat("EEEE, MMMM dd, yyyy", Locale.getDefault())
-    return formatter.format(Calendar.getInstance().time)
-}
-
-actual fun getLondonWallClockTime(): WallClockTime {
-    val now = ZonedDateTime.now(ZoneId.of("Europe/London"))
-    return WallClockTime(
-        hour = now.hour,
-        minute = now.minute,
-        second = now.second
-    )
 }
 
 actual fun showPlatformToast(message: String) {

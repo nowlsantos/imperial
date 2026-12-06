@@ -19,6 +19,5 @@ sealed interface ConciergeUiEvent {
     data object OnSubmitOrder : ConciergeUiEvent
     data object OnConfirmOrder : ConciergeUiEvent
     data class OnCancelOrder(val orderId: String) : ConciergeUiEvent
-    data class OnQuerySubmitted(val query: String) : ConciergeUiEvent
     data object OnErrorDismissed : ConciergeUiEvent
 }

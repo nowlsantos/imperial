@@ -20,6 +20,10 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nowlsantos.imperial.resources.Res
+import com.nowlsantos.imperial.resources.aris_status_listening
+import com.nowlsantos.imperial.resources.aris_status_speaking
+import com.nowlsantos.imperial.resources.aris_status_tap_to_speak
+import com.nowlsantos.imperial.resources.aris_status_thinking
 import com.nowlsantos.imperial.resources.listening
 import com.nowlsantos.imperial.resources.microphone
 import com.nowlsantos.imperial.ui.theme.IndicatorBlue
@@ -111,12 +115,14 @@ fun ArisVoiceIndicator(
 
             // Status Subtitle Text
             Text(
-                text = when {
-                    isSpeaking -> "Aris Speaking..."
-                    isStreaming -> "Aris Thinking..."
-                    isListening -> "Listening...Speak Now"
-                    else -> "Tap to Speak to Aris"
-                },
+                text = stringResource(
+                    when {
+                        isSpeaking -> Res.string.aris_status_speaking
+                        isStreaming -> Res.string.aris_status_thinking
+                        isListening -> Res.string.aris_status_listening
+                        else -> Res.string.aris_status_tap_to_speak
+                    }
+                ),
                 color = activeColor.copy(alpha = 0.9f),
                 style = sfTypography.bodyMedium,
                 letterSpacing = 0.6.sp

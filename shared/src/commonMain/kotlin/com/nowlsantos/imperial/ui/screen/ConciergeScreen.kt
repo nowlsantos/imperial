@@ -57,6 +57,7 @@ import com.nowlsantos.imperial.presentation.OrderState
 import com.nowlsantos.imperial.resources.Res
 import com.nowlsantos.imperial.resources.back_label
 import com.nowlsantos.imperial.resources.connecting_residence
+import com.nowlsantos.imperial.resources.lang_english
 import com.nowlsantos.imperial.resources.menu_back_to_main
 import com.nowlsantos.imperial.resources.open_menu_label
 import com.nowlsantos.imperial.resources.the_imperial
@@ -138,7 +139,11 @@ fun ConciergeScreen(
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colors.background)
+    ) {
         Scaffold(
             containerColor = colors.background,
             modifier = Modifier
@@ -203,7 +208,7 @@ fun ConciergeScreen(
                                 Text(
                                     text = titleText,
                                     modifier = Modifier.fillMaxWidth(),
-                                    color = colors.accentGold,
+                                    color = if (mainHubMode) colors.mainHubTitle else colors.accentGold,
                                     fontFamily = sfTypography.titleMedium.fontFamily,
                                     fontWeight = FontWeight.Normal,
                                     fontSize = if (mainHubMode) 18.sp else 17.sp,
@@ -560,7 +565,7 @@ fun ConciergeScreen(
         HamburgerMenuSheet(
             visible = uiState.isMenuOpen,
             nodes = rootChildren,
-            activeLanguage = uiState.selections["Language"] ?: "English (Default)",
+            activeLanguage = uiState.selections["Language"] ?: stringResource(Res.string.lang_english),
             activeOrdersCount = uiState.pastOrders.count { it.state == OrderState.CONFIRMED },
             isDarkMode = uiState.isDarkMode,
             scrollEvent = if (isMenuTopOverlay) uiState.scrollEvent else null,

@@ -1,8 +1,6 @@
 package com.nowlsantos.imperial.di
 
 import com.nowlsantos.imperial.AppConfig
-import com.nowlsantos.imperial.data.remote.GeminiTextClient
-import com.nowlsantos.imperial.data.remote.KtorGeminiTextClient
 import com.nowlsantos.imperial.domain.intent.ActionIntentProcessor
 import com.nowlsantos.imperial.domain.navigation.NodeNavigationEngine
 import com.nowlsantos.imperial.domain.sync.BrainConnectionWatchdog
@@ -22,10 +20,7 @@ import com.nowlsantos.imperial.speech.live.GeminiLiveClient
 import com.nowlsantos.imperial.speech.live.KtorGeminiLiveClient
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpTimeout
-import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
-import io.ktor.client.plugins.sse.SSE
 import io.ktor.client.plugins.websocket.WebSockets
-import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -62,20 +57,6 @@ fun initKoin(appDeclaration: KoinAppDeclaration = {}) {
 }
 
 val appModule = module {
-    single {
-        HttpClient(createPlatformHttpClientEngine()) {
-            install(SSE)
-            install(HttpTimeout) {
-                requestTimeoutMillis = 15_000L
-                connectTimeoutMillis = 1500L // Fast-fail 1.5s connect timeout for local offline fallback
-                socketTimeoutMillis = 15_000L
-            }
-            install(ContentNegotiation) {
-                json(networkJson)
-            }
-        }
-    }
-
     single(LIVE_HTTP_CLIENT) {
         HttpClient(createPlatformHttpClientEngine()) {
             install(WebSockets) {
@@ -85,13 +66,6 @@ val appModule = module {
                 connectTimeoutMillis = 15_000L
             }
         }
-    }
-
-    single<GeminiTextClient> {
-        KtorGeminiTextClient(
-            httpClient = get(),
-            apiKey = AppConfig.GEMINI_API_KEY
-        )
     }
 
     single<GeminiLiveClient> {
@@ -128,9 +102,7 @@ val appModule = module {
     }
 
     single {
-        ConciergeRepository(
-            geminiTextClient = get()
-        )
+        ConciergeRepository()
     }
 
     single { NodeNavigationEngine() }
@@ -140,8 +112,7 @@ val appModule = module {
         GeminiLiveActionCoordinator(
             geminiLiveManager = get(),
             intentProcessor = get(),
-            navigationEngine = get(),
-            repository = get()
+            navigationEngine = get()
         )
     }
 

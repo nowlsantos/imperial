@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import com.nowlsantos.imperial.resources.Res
 import com.nowlsantos.imperial.resources.allDrawableResources
@@ -57,46 +55,5 @@ fun LoadImage(
         contentScale = contentScale,
         contentDescription = description,
         modifier = modifier.fillMaxSize()
-    )
-}
-
-// 3. Icon Loader with Optional Tinting (From DocumentNode.iconName)
-@Composable
-fun LoadIconImage(
-    modifier: Modifier = Modifier,
-    iconName: String?,
-    description: String = "",
-    tint: Color? = null
-) {
-    val resource = remember(iconName) {
-        if (!iconName.isNullOrBlank()) {
-            Res.allDrawableResources[iconName.lowercase().trim().replace(" ", "_").replace("-", "_")]
-                ?: Res.drawable.services_icon
-        } else {
-            Res.drawable.services_icon
-        }
-    }
-
-    Image(
-        painter = painterResource(resource),
-        contentDescription = description,
-        modifier = modifier,
-        colorFilter = tint?.let { ColorFilter.tint(it) }
-    )
-}
-
-// 4. Overload for DrawableResource Icon
-@Composable
-fun LoadIconImage(
-    modifier: Modifier = Modifier,
-    imageID: DrawableResource,
-    description: String = "",
-    tint: Color? = null
-) {
-    Image(
-        painter = painterResource(imageID),
-        contentDescription = description,
-        modifier = modifier,
-        colorFilter = tint?.let { ColorFilter.tint(it) }
     )
 }

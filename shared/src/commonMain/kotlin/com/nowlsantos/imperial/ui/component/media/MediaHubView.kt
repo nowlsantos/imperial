@@ -53,7 +53,22 @@ import com.nowlsantos.common.DocumentNode
 import com.nowlsantos.imperial.presentation.MediaCategory
 import com.nowlsantos.imperial.presentation.ScrollEvent
 import com.nowlsantos.imperial.resources.Res
+import com.nowlsantos.imperial.resources.media_filter_action
+import com.nowlsantos.imperial.resources.media_filter_all
+import com.nowlsantos.imperial.resources.media_filter_comedy
+import com.nowlsantos.imperial.resources.media_filter_dance_electronic
+import com.nowlsantos.imperial.resources.media_filter_drama
+import com.nowlsantos.imperial.resources.media_filter_entertainment
+import com.nowlsantos.imperial.resources.media_filter_family
+import com.nowlsantos.imperial.resources.media_filter_local
+import com.nowlsantos.imperial.resources.media_filter_news
+import com.nowlsantos.imperial.resources.media_filter_pop
+import com.nowlsantos.imperial.resources.media_filter_relaxing
+import com.nowlsantos.imperial.resources.media_filter_scifi
+import com.nowlsantos.imperial.resources.media_filter_sports
+import com.nowlsantos.imperial.resources.media_filter_top_40
 import com.nowlsantos.imperial.resources.tv_filter_label
+import com.nowlsantos.imperial.resources.tv_filter_selected_format
 import com.nowlsantos.imperial.resources.tv_no_channels
 import com.nowlsantos.imperial.ui.theme.ConciergeMotion
 import com.nowlsantos.imperial.ui.theme.ImperialTheme
@@ -185,7 +200,11 @@ fun MediaHubView(
     val filterDisplayLabel = if (selectedFilter.equals("All", ignoreCase = true)) {
         baseFilterLabel
     } else {
-        "$baseFilterLabel: $selectedFilter"
+        stringResource(
+            Res.string.tv_filter_selected_format,
+            baseFilterLabel,
+            localizedMediaFilterLabel(selectedFilter)
+        )
     }
 
     val colors = ImperialTheme.colors
@@ -258,7 +277,7 @@ fun MediaHubView(
                         DropdownMenuItem(
                             text = {
                                 Text(
-                                    text = category,
+                                    text = localizedMediaFilterLabel(category),
                                     style = sfTypography.bodyLarge,
                                     color = if (isSelected) colors.accentGoldBright else colors.textPrimary,
                                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
@@ -335,5 +354,26 @@ fun MediaHubView(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun localizedMediaFilterLabel(category: String): String {
+    return when (category.trim().lowercase()) {
+        "all" -> stringResource(Res.string.media_filter_all)
+        "local" -> stringResource(Res.string.media_filter_local)
+        "news" -> stringResource(Res.string.media_filter_news)
+        "entertainment" -> stringResource(Res.string.media_filter_entertainment)
+        "family" -> stringResource(Res.string.media_filter_family)
+        "sports" -> stringResource(Res.string.media_filter_sports)
+        "top 40" -> stringResource(Res.string.media_filter_top_40)
+        "pop" -> stringResource(Res.string.media_filter_pop)
+        "dance & electronic" -> stringResource(Res.string.media_filter_dance_electronic)
+        "relaxing" -> stringResource(Res.string.media_filter_relaxing)
+        "action" -> stringResource(Res.string.media_filter_action)
+        "comedy" -> stringResource(Res.string.media_filter_comedy)
+        "drama" -> stringResource(Res.string.media_filter_drama)
+        "sci-fi" -> stringResource(Res.string.media_filter_scifi)
+        else -> category
     }
 }

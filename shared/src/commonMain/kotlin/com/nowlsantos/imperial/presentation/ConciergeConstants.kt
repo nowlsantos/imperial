@@ -4,43 +4,45 @@ package com.nowlsantos.imperial.presentation
  * PRODUCTION METADATA CONSTANTS & DEFAULTS FOR ARIS-GEMINI
  */
 internal enum class ActionStatus(val value: String) {
-    PENDING("PENDING"),
     CONFIRMED("CONFIRMED"),
     SCHEDULED("SCHEDULED"),
     RESERVED("RESERVED"),
     SPA_RESERVED("SPA_RESERVED"),
-    PRIORITY_DISPATCH("PRIORITY_DISPATCH"),
-    FAILED("FAILED")
+    PRIORITY_DISPATCH("PRIORITY_DISPATCH")
 }
 
 internal enum class SystemStateKey(val key: String) {
     SUBTITLE("subtitle"),
+    SUBTITLE_TYPE("subtitleType"),
+    SUBTITLE_ARG_1("subtitleArg1"),
+    SUBTITLE_ARG_2("subtitleArg2"),
     STATUS("status"),
+    STATUS_VEHICLE("statusVehicle"),
     SCENE("scene"),
     DND("dnd")
 }
 
+internal enum class ServiceSubtitleType(val value: String) {
+    HOUSEKEEPING_DEFAULT("HOUSEKEEPING_DEFAULT"),
+    VALET_BOX_PICKUP("VALET_BOX_PICKUP"),
+    GUESTS_DATETIME("GUESTS_DATETIME"),
+    TRANSPORT("TRANSPORT"),
+    TABLE_RESERVATION("TABLE_RESERVATION")
+}
+
 internal enum class DevicePowerState(val value: String) {
     ON("ON"),
-    OFF("OFF"),
-    SHOW("SHOW")
+    OFF("OFF")
 }
 
 internal enum class SectionNodes(val value: String) {
     ROOM_CONTROLS("Room Controls"),
     TV("TV"),
-    IN_ROOM_DINING("In-Room Dining Ordering"),
     SPA_AND_WELLNESS("Spa and Wellness"),
     SPA_TREATMENTS("Menu"),
     PEN_ACADEMY("Imperial Academy"),
     TRANSPORTATION("Transportation"),
     RESTAURANTS("Restaurants and Bars")
-}
-
-internal enum class Commands(val value: String) {
-    SELECT("Select"),
-    PLAY("Play"),
-    FILTER("Filter")
 }
 
 internal enum class ActionDefaultText(val value: String) {
@@ -50,10 +52,6 @@ internal enum class ActionDefaultText(val value: String) {
     ORDER_SUMMARY("Order Summary")
 }
 
-internal object ActionDefaults {
-    val SLEEP_KEYWORDS = listOf("night", "sleep", "standby", "bed", "hold", "shutdown", "quit", "pause", "stop")
-}
-
 /**
  * PURE FACTUAL TOOL FEEDBACK FOR ARIS-GEMINI
  * Concise, factual status confirmations to prevent model repetition and latency.
@@ -61,8 +59,6 @@ internal object ActionDefaults {
 internal object ArisFeedback {
     fun navSuccess(name: String, content: String, prevName: String? = null) =
         "Status: SUCCESS. Displayed '$name'."
-    fun alreadyOnPage(name: String) =
-        "Status: ALREADY_ACTIVE. Currently viewing '$name'."
     fun navNotFound(target: String) =
         "Status: NOT_FOUND. Could not locate '$target'."
     fun selectionSuccess(group: String, option: String) =
@@ -75,12 +71,8 @@ internal object ArisFeedback {
         "Status: SUCCESS. Order summary ready."
     fun serviceInfo(topic: String, content: String) =
         "Status: SUCCESS. Displaying $topic."
-    fun returningTo(name: String) =
-        "Status: SUCCESS. Returned to $name."
     fun returningHome() =
         "Status: SUCCESS. Returned to Home screen."
-    fun alreadyHome() =
-        "Status: ALREADY_HOME."
     fun housekeepingDispatched(items: String) =
         "Status: SUCCESS. Housekeeping request for $items dispatched."
     fun dndUpdated(enabled: Boolean, untilTime: String) =

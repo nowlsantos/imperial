@@ -27,8 +27,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.nowlsantos.imperial.resources.Res
+import com.nowlsantos.imperial.resources.curtains_left_format
+import com.nowlsantos.imperial.resources.curtains_right_format
+import com.nowlsantos.imperial.resources.curtains_title
 import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.sfTypography
+import org.jetbrains.compose.resources.stringResource
+import kotlin.math.roundToInt
 
 enum class CurtainThumbStyle {
     VERTICAL_HANDLE,
@@ -67,8 +73,8 @@ fun CurtainSlider(
     val displayEnd = sliderRange.endInclusive.coerceIn(0.53f, 1f)
     val activeRange = displayStart..displayEnd
 
-    val leftPct = (displayStart * 100).toInt()
-    val rightPct = (displayEnd * 100).toInt()
+    val leftPct = (displayStart * 100f).roundToInt()
+    val rightPct = (displayEnd * 100f).roundToInt()
 
     val startInteractionSource = remember { MutableInteractionSource() }
     val endInteractionSource = remember { MutableInteractionSource() }
@@ -80,7 +86,7 @@ fun CurtainSlider(
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Text(
-                text = "Curtains",
+                text = stringResource(Res.string.curtains_title),
                 style = sfTypography.titleMedium,
                 color = colors.textPrimary,
                 fontWeight = FontWeight.Normal,
@@ -132,13 +138,13 @@ fun CurtainSlider(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Left: $leftPct%",
+                    text = stringResource(Res.string.curtains_left_format, leftPct),
                     style = sfTypography.bodySmall,
                     color = colors.textSecondary,
                     fontSize = 13.sp
                 )
                 Text(
-                    text = "Right: $rightPct%",
+                    text = stringResource(Res.string.curtains_right_format, rightPct),
                     style = sfTypography.bodySmall,
                     color = colors.textSecondary,
                     fontSize = 13.sp

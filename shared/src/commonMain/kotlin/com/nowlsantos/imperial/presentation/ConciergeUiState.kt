@@ -1,11 +1,11 @@
 package com.nowlsantos.imperial.presentation
 
+import com.nowlsantos.imperial.domain.order.OrderLineItem
 import com.nowlsantos.imperial.platform.currentTimeMillis
 import com.nowlsantos.imperial.platform.nanoTime
 import com.nowlsantos.imperial.platform.randomUuid
 import com.nowlsantos.imperial.ui.component.modal.TopBarDialogType
 import com.nowlsantos.common.DocumentNode
-import org.jetbrains.compose.resources.StringResource
 
 data class ScrollEvent(
     val id: Long = nanoTime(),
@@ -32,7 +32,9 @@ data class PlacedOrder(
     val basePrice: Double = 0.0,
     val state: OrderState = OrderState.CONFIRMED,
     val statusText: String = "Dispatched to Kitchen",
-    val timestamp: Long = currentTimeMillis()
+    val timestamp: Long = currentTimeMillis(),
+    val hasDefaultOrderName: Boolean = false,
+    val lineItems: List<OrderLineItem> = emptyList()
 )
 
 data class ConciergeUiState(
@@ -50,7 +52,6 @@ data class ConciergeUiState(
     val isDarkMode: Boolean = true,
     val isServerConnected: Boolean = false,
     val error: String? = null,
-    val debugInfo: StringResource? = null,
     val actionParams: Map<String, String>? = null,
     val selections: Map<String, String> = emptyMap(),
     val roomStates: Map<String, String> = emptyMap(),

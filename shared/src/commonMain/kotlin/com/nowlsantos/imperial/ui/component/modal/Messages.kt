@@ -8,8 +8,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.nowlsantos.imperial.resources.Res
+import com.nowlsantos.imperial.resources.messages_empty
+import com.nowlsantos.imperial.resources.messages_title
 import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.sfTypography
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun MessagesModal() {
@@ -19,7 +23,7 @@ fun MessagesModal() {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            text = "Messages",
+            text = stringResource(Res.string.messages_title),
             style = sfTypography.headlineMedium,
             color = colors.accentGoldBright,
             fontWeight = FontWeight.SemiBold,
@@ -27,7 +31,7 @@ fun MessagesModal() {
         )
 
         Text(
-            text = "There are no messages in your inbox.",
+            text = stringResource(Res.string.messages_empty),
             style = sfTypography.bodyLarge,
             color = colors.accentGoldBright.copy(alpha = 0.85f),
             fontSize = 18.sp

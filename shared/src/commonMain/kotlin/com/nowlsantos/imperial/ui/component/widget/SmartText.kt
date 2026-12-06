@@ -8,8 +8,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.nowlsantos.imperial.resources.Res
+import com.nowlsantos.imperial.resources.smart_text_bullet
+import com.nowlsantos.imperial.resources.smart_text_numbered_format
 import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.sfTypography
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * ELITE FORMATTER: Detects lists and applies high-end typography
@@ -23,11 +27,11 @@ fun SmartText(
 ) {
     val lines = text.split("\n")
     val bulletColor = ImperialTheme.colors.accentGoldBright
-    
+    val bulletSymbol = stringResource(Res.string.smart_text_bullet)
+
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         lines.forEach { line ->
             val trimmed = line.trim()
-            //if (trimmed.isEmpty()) return@forEach
 
             // Detect Bullet (starts with -, *, or •)
             val isBullet = trimmed.startsWith("-") || trimmed.startsWith("*") || trimmed.startsWith("•")
@@ -37,7 +41,11 @@ fun SmartText(
             if (isBullet || isNumbered) {
                 Row(modifier = Modifier.padding(start = 12.dp)) {
                     Text(
-                        text = if (isBullet) "•" else trimmed.takeWhile { it != '.' && it != ')' } + ".",
+                        text = if (isBullet) {
+                            bulletSymbol
+                        } else {
+                            stringResource(Res.string.smart_text_numbered_format, trimmed.takeWhile { it != '.' && it != ')' })
+                        },
                         color = bulletColor,
                         style = listStyle,
                         fontWeight = FontWeight.Bold

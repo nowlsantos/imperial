@@ -7,30 +7,19 @@ import com.nowlsantos.imperial.domain.navigation.NodeNavigationEngine
 import com.nowlsantos.imperial.domain.order.SelectionOrderCalculator
 import com.nowlsantos.imperial.domain.sync.BrainConnectionWatchdog
 import com.nowlsantos.imperial.domain.sync.SyncResult
-import com.nowlsantos.imperial.platform.currentTimeMillis
 import com.nowlsantos.imperial.platform.getPlatformBooleanPreference
 import com.nowlsantos.imperial.platform.ioDispatcher
 import com.nowlsantos.imperial.platform.setPlatformBooleanPreference
 import com.nowlsantos.imperial.presentation.coordinator.GeminiLiveActionCoordinator
 import com.nowlsantos.imperial.repository.ConciergeRepository
-import com.nowlsantos.imperial.resources.Res
-import com.nowlsantos.imperial.resources.aris_speaking
-import com.nowlsantos.imperial.resources.connecting_aris
-import com.nowlsantos.imperial.resources.link_established
-import com.nowlsantos.imperial.resources.ready
-import com.nowlsantos.imperial.resources.retry_in_5s
-import com.nowlsantos.imperial.resources.searching_brain
-import com.nowlsantos.imperial.resources.thinking
 import com.nowlsantos.imperial.speech.GeminiLiveManager
 import com.nowlsantos.imperial.speech.GeminiLiveState
 import com.nowlsantos.imperial.ui.component.modal.TopBarDialogType
 import com.nowlsantos.imperial.utils.Logger
 import com.nowlsantos.imperial.utils.buildPlacedOrder
 import com.nowlsantos.common.ActionIntent
-import com.nowlsantos.common.ConciergeStreamChunk
 import com.nowlsantos.common.DocumentNode
 import com.nowlsantos.common.UiTemplate
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -41,7 +30,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlin.concurrent.Volatile
 import kotlin.time.Duration.Companion.seconds
 
@@ -58,8 +46,7 @@ class ConciergeViewModel(
     private val actionCoordinator: GeminiLiveActionCoordinator = GeminiLiveActionCoordinator(
         geminiLiveManager = geminiLiveManager,
         intentProcessor = intentProcessor,
-        navigationEngine = navigationEngine,
-        repository = repository
+        navigationEngine = navigationEngine
     ),
     initialRootTree: DocumentNode? = null
 ) : ViewModel() {
@@ -75,7 +62,6 @@ class ConciergeViewModel(
     private val _uiEffect = MutableSharedFlow<ConciergeUiEffect>(extraBufferCapacity = 16)
     val uiEffect = _uiEffect.asSharedFlow()
 
-    private var streamJob: Job? = null
     private var watchdogJob: Job? = null
     private var orderResetJob: Job? = null
 
@@ -84,9 +70,6 @@ class ConciergeViewModel(
 
     @Volatile
     private var isStartupLoading = true
-
-    private var lastSubmittedQuery = ""
-    private var lastSubmitTimestamp = 0L
 
     @Volatile
     private var rootTree: DocumentNode? = initialRootTree
@@ -119,7 +102,6 @@ class ConciergeViewModel(
     override fun onCleared() {
         super.onCleared()
         watchdogJob?.cancel()
-        streamJob?.cancel()
         orderResetJob?.cancel()
         actionCoordinator.unbindCallbacks()
         geminiLiveManager.stopSession()
@@ -150,13 +132,13 @@ class ConciergeViewModel(
             geminiLiveManager.state.collect { state ->
                 when (state) {
                     is GeminiLiveState.Connecting -> {
-                        _uiState.update { it.copy(debugInfo = Res.string.connecting_aris, isStreaming = true) }
+                        _uiState.update { it.copy(isStreaming = true) }
                     }
                     is GeminiLiveState.Listening -> {
-                        _uiState.update { it.copy(isListening = true, isSpeaking = false, isStreaming = false, debugInfo = Res.string.ready) }
+                        _uiState.update { it.copy(isListening = true, isSpeaking = false, isStreaming = false) }
                     }
                     is GeminiLiveState.Speaking -> {
-                        _uiState.update { it.copy(isSpeaking = true, isListening = false, isStreaming = false, debugInfo = Res.string.aris_speaking) }
+                        _uiState.update { it.copy(isSpeaking = true, isListening = false, isStreaming = false) }
                     }
                     is GeminiLiveState.Error -> {
                         _uiState.update { it.copy(error = state.message, isStreaming = false) }
@@ -181,8 +163,7 @@ class ConciergeViewModel(
                             _uiState.update {
                                 it.copy(
                                     isServerConnected = true,
-                                    isLoading = isStartupLoading,
-                                    debugInfo = Res.string.link_established
+                                    isLoading = isStartupLoading
                                 )
                             }
                         }
@@ -190,8 +171,7 @@ class ConciergeViewModel(
                             _uiState.update {
                                 it.copy(
                                     isServerConnected = false,
-                                    isLoading = false,
-                                    debugInfo = Res.string.ready
+                                    isLoading = false
                                 )
                             }
                         }
@@ -204,7 +184,7 @@ class ConciergeViewModel(
     private suspend fun performInitialSync() {
         if (isSyncInProgress) return
         isSyncInProgress = true
-        _uiState.update { it.copy(isLoading = true, debugInfo = Res.string.connecting_aris) }
+        _uiState.update { it.copy(isLoading = true) }
 
         val devStartTarget = "Home"
         when (val result = watchdog.performInitialSync(devStartTarget)) {
@@ -216,8 +196,7 @@ class ConciergeViewModel(
                         isServerConnected = result.isServerConnected,
                         currentNode = result.startNode,
                         navStack = result.devPath,
-                        responseText = result.responseText,
-                        debugInfo = Res.string.ready
+                        responseText = result.responseText
                     )
                 }
                 geminiLiveManager.warmupSession()
@@ -226,64 +205,12 @@ class ConciergeViewModel(
                 _uiState.update { state ->
                     state.copy(
                         isLoading = isStartupLoading,
-                        isServerConnected = false,
-                        debugInfo = Res.string.retry_in_5s
+                        isServerConnected = false
                     )
                 }
             }
         }
         isSyncInProgress = false
-    }
-
-    private fun executeQuery(query: String) {
-        val currentTime = currentTimeMillis()
-        if (query == lastSubmittedQuery && (currentTime - lastSubmitTimestamp) < 2000) return
-
-        lastSubmittedQuery = query
-        lastSubmitTimestamp = currentTime
-
-        _uiState.update { it.copy(isListening = false, isStreaming = true, transcript = "", predictedTranscript = "") }
-
-        streamJob?.cancel()
-        streamJob = viewModelScope.launch(ioDispatcher) {
-            withContext(Dispatchers.Main) {
-                _uiState.update { it.copy(transcript = "", responseText = "", isStreaming = true, error = null, debugInfo = Res.string.searching_brain) }
-            }
-            repository.streamQuery(query).collect { chunk ->
-                withContext(Dispatchers.Main) { handleStreamChunk(chunk) }
-            }
-        }
-    }
-
-    private fun handleStreamChunk(chunk: ConciergeStreamChunk) {
-        if (chunk.error != null) {
-            _uiState.update { it.copy(error = chunk.error, isStreaming = false) }
-            return
-        }
-        chunk.node?.let {
-            if (it.name != _uiState.value.currentNode?.name) {
-                val root = getRootNode()
-                val path = root?.let { r -> navigationEngine.findPathToNode(it.name, r) } ?: (_uiState.value.navStack + it)
-                val isOrderSummary = it.uiTemplate == UiTemplate.ORDER_SUMMARY
-                _uiState.update { state ->
-                    state.copy(
-                        currentNode = it,
-                        navStack = path,
-                        selections = if (!isOrderSummary) state.selections.filterKeys { k -> k.equals("Language", ignoreCase = true) } else state.selections,
-                        expandedSelectionGroups = null,
-                        focusedSelectionGroup = null
-                    )
-                }
-            }
-        }
-        _uiState.update { state ->
-            state.copy(
-                responseText = state.responseText + chunk.text,
-                isStreaming = !chunk.isFinished,
-                actionParams = chunk.actionParams ?: state.actionParams,
-                debugInfo = if (chunk.isFinished) Res.string.ready else Res.string.thinking
-            )
-        }
     }
 
     fun onEvent(event: ConciergeUiEvent) {
@@ -352,12 +279,21 @@ class ConciergeViewModel(
                 val catUpper = event.category.uppercase().trim()
                 val targetUpper = event.target.uppercase().trim()
                 val key = "$catUpper-$targetUpper"
+                val isCurtain = catUpper.contains("CURTAIN") || catUpper.contains("DRAPE") || catUpper.contains("BLIND")
                 _uiState.update { current ->
-                    var newRoomStates = current.roomStates + (key to event.value)
+                    val cleanedStates = if (isCurtain) {
+                        current.roomStates.filterKeys { k ->
+                            val cat = k.uppercase().substringBefore("-").trim()
+                            !cat.contains("CURTAIN") && !cat.contains("DRAPE") && !cat.contains("BLIND")
+                        }
+                    } else {
+                        current.roomStates
+                    }
+                    var newRoomStates = cleanedStates + (key to event.value)
                     if (catUpper.contains("PRIVACY") || catUpper == "DND") {
                         newRoomStates = newRoomStates + (SystemStateKey.DND.key to event.value)
                     }
-                    if (catUpper.contains("CURTAIN") || catUpper.contains("CLIMATE") || catUpper.contains("LIGHT") || catUpper.contains("FAN")) {
+                    if (isCurtain || catUpper.contains("CLIMATE") || catUpper.contains("LIGHT") || catUpper.contains("FAN")) {
                         newRoomStates = newRoomStates.filterKeys { k ->
                             !k.startsWith("PRESET MOOD-$targetUpper") && !k.startsWith("MOOD-$targetUpper") && !k.startsWith("PRESET-$targetUpper")
                         }
@@ -420,7 +356,6 @@ class ConciergeViewModel(
                     state.copy(pastOrders = updatedOrders)
                 }
             }
-            is ConciergeUiEvent.OnQuerySubmitted -> executeQuery(event.query)
             is ConciergeUiEvent.OnErrorDismissed -> _uiState.update { it.copy(error = null) }
         }
     }

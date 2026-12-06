@@ -55,6 +55,7 @@ import com.nowlsantos.imperial.resources.close_label
 import com.nowlsantos.imperial.ui.component.widget.RoomControlWidget
 import com.nowlsantos.imperial.ui.component.widget.ServiceActionWidget
 import com.nowlsantos.imperial.ui.component.widget.SmartText
+import com.nowlsantos.imperial.ui.component.widget.resolveServiceActionDisplay
 import com.nowlsantos.imperial.ui.theme.BlackPen
 import com.nowlsantos.imperial.ui.theme.ConciergeMotion
 import com.nowlsantos.imperial.ui.theme.ImperialTheme
@@ -228,10 +229,14 @@ fun DetailBottomSheet(
                                         )
                                     }
                                     else -> {
+                                        val (resolvedSubtitle, resolvedStatus) = resolveServiceActionDisplay(
+                                            actionParams = actionParams,
+                                            fallbackSubtitle = parentNode.name
+                                        )
                                         ServiceActionWidget(
                                             title = activeNode.name,
-                                            subtitle = actionParams?.get("subtitle") ?: parentNode.name,
-                                            status = actionParams?.get("status") ?: "AVAILABLE",
+                                            subtitle = resolvedSubtitle,
+                                            status = resolvedStatus,
                                             iconType = "SERVICE"
                                         )
                                     }

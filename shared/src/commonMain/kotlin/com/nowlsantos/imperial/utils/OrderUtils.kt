@@ -33,14 +33,16 @@ fun buildPlacedOrder(
 ): PlacedOrder {
     val resolvedNode = resolveOrderNode(node, navStack)
     val summary = SelectionOrderCalculator.calculateOrderSummary(resolvedNode, selections)
-    val orderName = resolvedNode?.name
+    val explicitName = resolvedNode?.name
         ?.takeIf { it.isNotBlank() && !it.equals(ActionDefaultText.ORDER_SUMMARY.value, ignoreCase = true) }
-        ?: "In-Room Dining Order"
+    val orderName = explicitName ?: "In-Room Dining Order"
     return PlacedOrder(
         orderName = orderName,
         items = summary.items,
         total = summary.total,
-        basePrice = summary.baseSetPrice
+        basePrice = summary.baseSetPrice,
+        hasDefaultOrderName = explicitName == null,
+        lineItems = summary.lineItems
     )
 }
 

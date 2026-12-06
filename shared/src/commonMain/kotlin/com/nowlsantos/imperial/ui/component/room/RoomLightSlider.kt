@@ -30,8 +30,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.nowlsantos.imperial.resources.Res
+import com.nowlsantos.imperial.resources.room_light_brightness_format
+import com.nowlsantos.imperial.resources.room_light_title
 import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.sfTypography
+import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
 /**
@@ -71,7 +75,7 @@ fun RoomLightCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Room Light",
+                    text = stringResource(Res.string.room_light_title),
                     style = sfTypography.titleMedium,
                     color = colors.textPrimary,
                     fontWeight = FontWeight.Normal,
@@ -120,7 +124,7 @@ fun RoomLightCard(
             Spacer(modifier = Modifier.height(2.dp))
 
             Text(
-                text = "Brightness ${displayedPercent}%",
+                text = stringResource(Res.string.room_light_brightness_format, displayedPercent),
                 style = sfTypography.bodySmall,
                 color = if (displayedPercent > 0) colors.accentGoldBright else colors.textSecondary,
                 fontWeight = FontWeight.Normal,

@@ -17,9 +17,29 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.nowlsantos.imperial.resources.Res
+import com.nowlsantos.imperial.resources.scene_cinema_subtitle
+import com.nowlsantos.imperial.resources.scene_cinema_title
+import com.nowlsantos.imperial.resources.scene_daylight_subtitle
+import com.nowlsantos.imperial.resources.scene_daylight_title
+import com.nowlsantos.imperial.resources.scene_lounge_subtitle
+import com.nowlsantos.imperial.resources.scene_lounge_title
+import com.nowlsantos.imperial.resources.scene_presets_subtitle
+import com.nowlsantos.imperial.resources.scene_presets_title
+import com.nowlsantos.imperial.resources.scene_relax_subtitle
+import com.nowlsantos.imperial.resources.scene_relax_title
 import com.nowlsantos.imperial.ui.component.widget.debouncedClick
 import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.sfTypography
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
+
+private data class MoodPresetOption(
+    val key: String,
+    val titleRes: StringResource,
+    val subtitleRes: StringResource,
+    val icon: androidx.compose.ui.graphics.vector.ImageVector
+)
 
 /**
  * ZONE MOOD PRESETS
@@ -31,10 +51,10 @@ fun ZoneMoodPresets(
     onMoodSelect: (String) -> Unit
 ) {
     val moods = listOf(
-        Triple("Relax", "Soft dim lights & quiet climate", Icons.Default.Bedtime),
-        Triple("Cinema", "Darkened room & theater focus", Icons.Default.Movie),
-        Triple("Daylight", "Full lights & open drapes", Icons.Default.WbSunny),
-        Triple("Lounge", "Warm ambient glow & fresh air", Icons.Default.Celebration)
+        MoodPresetOption("Relax", Res.string.scene_relax_title, Res.string.scene_relax_subtitle, Icons.Default.Bedtime),
+        MoodPresetOption("Cinema", Res.string.scene_cinema_title, Res.string.scene_cinema_subtitle, Icons.Default.Movie),
+        MoodPresetOption("Daylight", Res.string.scene_daylight_title, Res.string.scene_daylight_subtitle, Icons.Default.WbSunny),
+        MoodPresetOption("Lounge", Res.string.scene_lounge_title, Res.string.scene_lounge_subtitle, Icons.Default.Celebration)
     )
 
     val colors = ImperialTheme.colors
@@ -49,7 +69,7 @@ fun ZoneMoodPresets(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = "PRESET SCENES",
+                text = stringResource(Res.string.scene_presets_title),
                 style = sfTypography.titleMedium,
                 color = colors.accentGoldBright,
                 fontWeight = FontWeight.Bold,
@@ -57,14 +77,16 @@ fun ZoneMoodPresets(
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "Quick Ambience",
+                text = stringResource(Res.string.scene_presets_subtitle),
                 style = sfTypography.labelMedium,
                 color = colors.textMuted
             )
         }
 
-        moods.forEach { (title, subtitle, icon) ->
-            val isSelected = selectedMood.equals(title, ignoreCase = true)
+        moods.forEach { mood ->
+            val isSelected = selectedMood.equals(mood.key, ignoreCase = true)
+            val titleText = stringResource(mood.titleRes)
+            val subtitleText = stringResource(mood.subtitleRes)
             Surface(
                 shape = RoundedCornerShape(8.dp),
                 color = if (isSelected) colors.accentGoldBright.copy(alpha = 0.18f) else colors.pillBackground,
@@ -75,7 +97,7 @@ fun ZoneMoodPresets(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(70.dp)
-                    .debouncedClick(debounceTimeMs = 300L) { onMoodSelect(title) }
+                    .debouncedClick(debounceTimeMs = 300L) { onMoodSelect(mood.key) }
             ) {
                 Row(
                     modifier = Modifier
@@ -84,21 +106,21 @@ fun ZoneMoodPresets(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = icon,
-                        contentDescription = title,
+                        imageVector = mood.icon,
+                        contentDescription = titleText,
                         tint = if (isSelected) colors.accentGoldBright else colors.textSecondary,
                         modifier = Modifier.size(26.dp)
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
                         Text(
-                            text = title,
+                            text = titleText,
                             style = sfTypography.titleSmall,
                             color = if (isSelected) colors.accentGoldBright else colors.textPrimary,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold
                         )
                         Text(
-                            text = subtitle,
+                            text = subtitleText,
                             style = sfTypography.labelMedium,
                             color = colors.textMuted,
                             maxLines = 1

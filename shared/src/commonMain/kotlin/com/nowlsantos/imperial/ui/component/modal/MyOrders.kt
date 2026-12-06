@@ -33,11 +33,25 @@ import com.nowlsantos.imperial.platform.formatDecimal2
 import com.nowlsantos.imperial.presentation.OrderState
 import com.nowlsantos.imperial.presentation.PlacedOrder
 import com.nowlsantos.imperial.presentation.ScrollEvent
+import com.nowlsantos.imperial.resources.Res
+import com.nowlsantos.imperial.resources.currency_price_format
+import com.nowlsantos.imperial.resources.my_orders_cancel
+import com.nowlsantos.imperial.resources.my_orders_empty_subtitle
+import com.nowlsantos.imperial.resources.my_orders_empty_title
+import com.nowlsantos.imperial.resources.my_orders_title
+import com.nowlsantos.imperial.resources.order_default_dining_name
+import com.nowlsantos.imperial.resources.order_included_label
+import com.nowlsantos.imperial.resources.order_item_bullet_format
+import com.nowlsantos.imperial.resources.order_item_quantity_format
+import com.nowlsantos.imperial.resources.order_package_format
+import com.nowlsantos.imperial.resources.order_status_cancelled
+import com.nowlsantos.imperial.resources.order_status_dispatched
 import com.nowlsantos.imperial.ui.theme.ConciergeMotion
 import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.RedPen
 import com.nowlsantos.imperial.ui.theme.WhitePen
 import com.nowlsantos.imperial.ui.theme.sfTypography
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun MyOrdersModal(
@@ -89,7 +103,7 @@ fun MyOrdersModal(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            text = "My Orders",
+            text = stringResource(Res.string.my_orders_title),
             style = sfTypography.headlineMedium,
             color = colors.accentGoldBright,
             fontWeight = FontWeight.SemiBold,
@@ -104,6 +118,16 @@ fun MyOrdersModal(
                 orderedHistory.forEach { order ->
                     val isCancelled = order.state == OrderState.CANCELLED
                     val accentColor = if (isCancelled) RedPen.copy(alpha = 0.85f) else colors.accentGoldBright
+                    val displayOrderName = if (order.hasDefaultOrderName || order.orderName.isBlank()) {
+                        stringResource(Res.string.order_default_dining_name)
+                    } else {
+                        order.orderName
+                    }
+                    val displayStatus = when (order.state) {
+                        OrderState.CANCELLED -> stringResource(Res.string.order_status_cancelled)
+                        OrderState.CONFIRMED -> stringResource(Res.string.order_status_dispatched)
+                        else -> order.statusText
+                    }
 
                     Surface(
                         shape = RoundedCornerShape(16.dp),
@@ -121,7 +145,7 @@ fun MyOrdersModal(
                                 verticalAlignment = Alignment.Top
                             ) {
                                 Text(
-                                    text = order.orderName,
+                                    text = displayOrderName,
                                     modifier = Modifier
                                         .weight(1f)
                                         .padding(end = 12.dp),
@@ -130,7 +154,7 @@ fun MyOrdersModal(
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = "€${formatDecimal2(order.total)}",
+                                    text = stringResource(Res.string.currency_price_format, formatDecimal2(order.total)),
                                     style = sfTypography.titleMedium,
                                     color = accentColor,
                                     fontWeight = FontWeight.Bold,
@@ -145,7 +169,7 @@ fun MyOrdersModal(
                                 color = accentColor.copy(alpha = 0.14f)
                             ) {
                                 Text(
-                                    text = order.statusText,
+                                    text = displayStatus,
                                     style = sfTypography.labelMedium,
                                     color = accentColor,
                                     fontWeight = FontWeight.Medium,
@@ -153,7 +177,7 @@ fun MyOrdersModal(
                                 )
                             }
 
-                            if (order.basePrice > 0.0 || order.items.isNotEmpty()) {
+                            if (order.basePrice > 0.0 || order.items.isNotEmpty() || order.lineItems.isNotEmpty()) {
                                 Spacer(modifier = Modifier.height(10.dp))
                                 HorizontalDivider(color = colors.dividerSubtle)
                                 Spacer(modifier = Modifier.height(8.dp))
@@ -168,7 +192,10 @@ fun MyOrdersModal(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = "• ${order.orderName} Package",
+                                        text = stringResource(
+                                            Res.string.order_item_bullet_format,
+                                            stringResource(Res.string.order_package_format, displayOrderName)
+                                        ),
                                         modifier = Modifier
                                             .weight(1f)
                                             .padding(end = 8.dp),
@@ -176,7 +203,7 @@ fun MyOrdersModal(
                                         color = colors.textPrimary.copy(alpha = 0.9f)
                                     )
                                     Text(
-                                        text = "€${formatDecimal2(order.basePrice)}",
+                                        text = stringResource(Res.string.currency_price_format, formatDecimal2(order.basePrice)),
                                         style = sfTypography.labelLarge,
                                         color = colors.textSecondary,
                                         maxLines = 1
@@ -184,27 +211,27 @@ fun MyOrdersModal(
                                 }
                             }
 
-                            order.items.forEach { (itemName, itemPrice) ->
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(vertical = 2.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = "• $itemName",
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .padding(end = 8.dp),
-                                        style = sfTypography.bodyMedium,
-                                        color = colors.textPrimary.copy(alpha = 0.9f)
+                            if (order.lineItems.isNotEmpty()) {
+                                order.lineItems.forEach { lineItem ->
+                                    val itemDisplay = if (lineItem.quantity > 1) {
+                                        stringResource(
+                                            Res.string.order_item_quantity_format,
+                                            lineItem.baseName,
+                                            lineItem.quantity
+                                        )
+                                    } else {
+                                        lineItem.baseName
+                                    }
+                                    OrderHistoryItemRow(
+                                        itemDisplay = itemDisplay,
+                                        itemPrice = lineItem.totalPrice
                                     )
-                                    Text(
-                                        text = if (itemPrice > 0) "€${formatDecimal2(itemPrice)}" else "INCLUDED",
-                                        style = sfTypography.labelLarge,
-                                        color = if (itemPrice > 0) colors.textSecondary else colors.textMuted,
-                                        maxLines = 1
+                                }
+                            } else {
+                                order.items.forEach { (itemName, itemPrice) ->
+                                    OrderHistoryItemRow(
+                                        itemDisplay = itemName,
+                                        itemPrice = itemPrice
                                     )
                                 }
                             }
@@ -220,7 +247,7 @@ fun MyOrdersModal(
                                     colors = ButtonDefaults.buttonColors(containerColor = RedPen.copy(alpha = 0.85f))
                                 ) {
                                     Text(
-                                        text = "Cancel Order",
+                                        text = stringResource(Res.string.my_orders_cancel),
                                         style = sfTypography.titleSmall,
                                         color = WhitePen
                                     )
@@ -233,18 +260,52 @@ fun MyOrdersModal(
         } else {
             Spacer(modifier = Modifier.height(36.dp))
             Text(
-                text = "There are no active orders at this time.",
+                text = stringResource(Res.string.my_orders_empty_title),
                 style = sfTypography.titleMedium,
                 color = colors.accentGoldBright.copy(alpha = 0.9f),
                 textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "Place an order from In-Room Dining or with Aris to track it here.",
+                text = stringResource(Res.string.my_orders_empty_subtitle),
                 style = sfTypography.bodyMedium,
                 color = colors.textSecondary,
                 textAlign = TextAlign.Center
             )
         }
+    }
+}
+
+@Composable
+private fun OrderHistoryItemRow(
+    itemDisplay: String,
+    itemPrice: Double
+) {
+    val colors = ImperialTheme.colors
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 2.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = stringResource(Res.string.order_item_bullet_format, itemDisplay),
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = 8.dp),
+            style = sfTypography.bodyMedium,
+            color = colors.textPrimary.copy(alpha = 0.9f)
+        )
+        Text(
+            text = if (itemPrice > 0) {
+                stringResource(Res.string.currency_price_format, formatDecimal2(itemPrice))
+            } else {
+                stringResource(Res.string.order_included_label)
+            },
+            style = sfTypography.labelLarge,
+            color = if (itemPrice > 0) colors.textSecondary else colors.textMuted,
+            maxLines = 1
+        )
     }
 }

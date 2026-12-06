@@ -16,6 +16,7 @@ import com.nowlsantos.imperial.presentation.ScrollEvent
 import com.nowlsantos.imperial.ui.component.widget.RoomControlWidget
 import com.nowlsantos.imperial.ui.component.widget.ServiceActionWidget
 import com.nowlsantos.imperial.ui.component.widget.SmartText
+import com.nowlsantos.imperial.ui.component.widget.resolveServiceActionDisplay
 import com.nowlsantos.imperial.ui.theme.ConciergeMotion
 import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.sfTypography
@@ -126,10 +127,14 @@ fun DetailView(
                         }
                         // This will render the image asset as a fallback
                         else -> {
+                            val (resolvedSubtitle, resolvedStatus) = resolveServiceActionDisplay(
+                                actionParams = actionParams,
+                                fallbackSubtitle = parentNode.name
+                            )
                             ServiceActionWidget(
                                 title = node.name,
-                                subtitle = actionParams?.get("subtitle") ?: parentNode.name,
-                                status = actionParams?.get("status") ?: "AVAILABLE",
+                                subtitle = resolvedSubtitle,
+                                status = resolvedStatus,
                                 iconType = "SERVICE"
                             )
                         }

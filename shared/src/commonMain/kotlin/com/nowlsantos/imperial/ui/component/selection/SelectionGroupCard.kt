@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nowlsantos.imperial.resources.Res
 import com.nowlsantos.imperial.resources.required_field
+import com.nowlsantos.imperial.resources.selection_optional
 import com.nowlsantos.imperial.ui.theme.ConciergeMotion
 import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.sfTypography
@@ -156,7 +157,7 @@ fun SelectionGroupCard(
 
                     isCollapsible -> {
                         Text(
-                            text = "OPTIONAL",
+                            text = stringResource(Res.string.selection_optional),
                             style = sfTypography.labelSmall,
                             color = colors.textMuted,
                             fontWeight = FontWeight.Medium

@@ -58,7 +58,6 @@ imperial/
 │       │       ├── common/Models.kt            # @Serializable DTOs & UI template constants
 │       │       └── imperial/
 │       │           ├── ConciergeApp.kt         # Shared root Composable entry point
-│       │           ├── data/remote/            # KtorGeminiTextClient
 │       │           ├── di/                     # initKoin(), appModule, expect platformModule()
 │       │           ├── domain/                 # ActionIntentProcessor, NodeNavigationEngine, BrainConnectionWatchdog, ToolCallDispatcher
 │       │           ├── hardware/               # expect AudioCaptureEngine & AudioPlaybackEngine
@@ -76,7 +75,6 @@ imperial/
 ├── androidApp/                                 # Android application module
 │   └── src/main/
 │       ├── AndroidManifest.xml                 # RECORD_AUDIO, INTERNET, landscape activity
-│       ├── assets/master_tree.json             # Must stay synced with composeResources/files/master_tree.json
 │       ├── res/                                # Launcher icons, splash screen & Theme.Imperial
 │       └── kotlin/com/nowlsantos/imperial/
 │           ├── ImperialApplication.kt
@@ -149,6 +147,6 @@ Test suites currently cover:
 
 ## Important Conventions
 
-- **Keep `master_tree.json` in sync:** Whenever updating service menus or directory nodes, keep both `composeApp/src/commonMain/composeResources/files/master_tree.json` and `androidApp/src/main/assets/master_tree.json` identical.
+- **Single source of truth for `master_tree.json`:** Update `shared/src/commonMain/composeResources/files/master_tree.json` when modifying service menus or directory nodes.
 - **No platform imports in `commonMain`:** Keep `composeApp/src/commonMain` free of `android.*`, `java.*`, and Apple `platform.*` imports; place platform behavior behind `expect`/`actual` contracts in `platform/` or `hardware/`.
 - See [AGENTS.md](AGENTS.md) for the full set of engineering rules and architectural invariants.

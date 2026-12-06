@@ -39,12 +39,16 @@ object RoomControlSyncEngine {
         }
         val specificSubKeys = entries.filter { (k, _) ->
             val u = k.uppercase()
+            val cat = u.substringBefore("-").trim()
+            val suffix = u.substringAfter("-", "").trim()
             (
                 u.startsWith("CLIMATE TEMP") ||
                     u.startsWith("CLIMATE UNIT") ||
                     u.startsWith("CLIMATE POWER") ||
                     u.startsWith("ROOM LIGHT BRIGHTNESS") ||
-                    u == "DND"
+                    u == "DND" ||
+                    ((cat.contains("CURTAIN") || cat.contains("DRAPE") || cat.contains("BLIND")) &&
+                        (suffix.contains("LEFT") || suffix.contains("RIGHT")))
                 )
         }
         val generalEntries = entries.filter { (k, _) ->
@@ -56,6 +60,7 @@ object RoomControlSyncEngine {
         (presetEntries.entries + generalEntries.entries + specificSubKeys.entries).forEach { (key, rawValue) ->
             val keyUpper = key.trim().uppercase()
             val category = keyUpper.substringBefore("-").trim()
+            val targetSuffix = keyUpper.substringAfter("-", "").trim()
             val cleanValue = rawValue.substringBefore("-").trim()
             val valLower = cleanValue.lowercase()
 
@@ -239,21 +244,13 @@ object RoomControlSyncEngine {
                 }
 
                 category.contains("CURTAIN") || category.contains("DRAPE") || category.contains("BLIND") -> {
-                    val numbers = Regex("\\d+").findAll(rawValue).map { it.value.toFloat() / 100f }.toList()
-                    val newRange = if (numbers.size >= 2) {
-                        val s = numbers[0].coerceIn(0f, 0.47f)
-                        val e = numbers[1].coerceIn(0.53f, 1f)
-                        s..e
-                    } else {
-                        val isClosed = valLower.contains("close") || valLower.contains("shut") || valLower == "off"
-                        val isOpen = valLower.contains("open") || valLower == "on"
-                        when {
-                            isClosed -> 0.47f..0.53f
-                            isOpen -> 0f..1f
-                            else -> next.curtainRange
-                        }
-                    }
-                    next = next.copy(curtainRange = newRange)
+                    next = next.copy(
+                        curtainRange = parseCurtainRange(
+                            targetSuffix = targetSuffix,
+                            rawValue = rawValue,
+                            currentRange = next.curtainRange
+                        )
+                    )
                 }
 
                 category.contains("MOOD") || category.contains("PRESET") || category.contains("SCENE") -> {
@@ -301,6 +298,89 @@ object RoomControlSyncEngine {
         }
 
         return next
+    }
+
+    private fun parseCurtainRange(
+        targetSuffix: String,
+        rawValue: String,
+        currentRange: ClosedFloatingPointRange<Float>
+    ): ClosedFloatingPointRange<Float> {
+        val currentStart = currentRange.start.coerceIn(0f, 0.47f)
+        val currentEnd = currentRange.endInclusive.coerceIn(0.53f, 1f)
+        val rawLower = rawValue.trim().lowercase()
+        val targetIsLeft = targetSuffix.contains("LEFT")
+        val targetIsRight = targetSuffix.contains("RIGHT")
+
+        val explicitLeft = extractSidePercent(rawLower, "left")
+        val explicitRight = extractSidePercent(rawLower, "right")
+        if (explicitLeft != null || explicitRight != null) {
+            val s = (explicitLeft ?: currentStart).coerceIn(0f, 0.47f)
+            val e = (explicitRight ?: currentEnd).coerceIn(0.53f, 1f)
+            return s..e
+        }
+
+        val numbers = Regex("\\d+").findAll(rawValue)
+            .mapNotNull { it.value.toFloatOrNull()?.div(100f) }
+            .toList()
+
+        if (numbers.size >= 2) {
+            val s = numbers[0].coerceIn(0f, 0.47f)
+            val e = numbers[1].coerceIn(0.53f, 1f)
+            return s..e
+        }
+
+        if (numbers.size == 1) {
+            val v = numbers[0]
+            val mentionsLeft = targetIsLeft || (rawLower.contains("left") && !rawLower.contains("right"))
+            val mentionsRight = targetIsRight || (rawLower.contains("right") && !rawLower.contains("left"))
+            return when {
+                mentionsLeft && !mentionsRight -> v.coerceIn(0f, 0.47f)..currentEnd
+                mentionsRight && !mentionsLeft -> currentStart..v.coerceIn(0.53f, 1f)
+                else -> {
+                    val isClosedVerb = rawLower.contains("close") || rawLower.contains("shut")
+                    val openness = if (isClosedVerb) 1f - v.coerceIn(0f, 1f) else v.coerceIn(0f, 1f)
+                    val offset = 0.47f * (1f - openness)
+                    offset.coerceIn(0f, 0.47f)..(1f - offset).coerceIn(0.53f, 1f)
+                }
+            }
+        }
+
+        val isClosed = rawLower.contains("close") || rawLower.contains("shut") || rawLower == "off"
+        val isOpen = rawLower.contains("open") || rawLower == "on"
+        val mentionsLeft = targetIsLeft || (rawLower.contains("left") && !rawLower.contains("right"))
+        val mentionsRight = targetIsRight || (rawLower.contains("right") && !rawLower.contains("left"))
+
+        return when {
+            mentionsLeft && !mentionsRight -> when {
+                isClosed -> 0.47f..currentEnd
+                isOpen -> 0f..currentEnd
+                else -> currentRange
+            }
+            mentionsRight && !mentionsLeft -> when {
+                isClosed -> currentStart..0.53f
+                isOpen -> currentStart..1f
+                else -> currentRange
+            }
+            isClosed -> 0.47f..0.53f
+            isOpen -> 0f..1f
+            else -> currentRange
+        }
+    }
+
+    private fun extractSidePercent(rawLower: String, side: String): Float? {
+        val sideFirst = Regex("\\b$side\\b[^\\d\\n]{0,20}(\\d+)")
+            .find(rawLower)
+            ?.groupValues
+            ?.getOrNull(1)
+            ?.toFloatOrNull()
+        if (sideFirst != null) return sideFirst / 100f
+
+        val numberFirst = Regex("(\\d+)\\s*(?:%|percent)?(?:\\s+(?:on|of|the|side|curtain|curtains)){0,4}\\s+\\b$side\\b")
+            .find(rawLower)
+            ?.groupValues
+            ?.getOrNull(1)
+            ?.toFloatOrNull()
+        return numberFirst?.div(100f)
     }
 
     private fun parseOnOff(valLower: String, defaultOn: Boolean): Boolean {

@@ -16,12 +16,3 @@ expect fun Modifier.platformRoundedShadow(
     offsetY: Dp = 4.dp,
     offsetX: Dp = 0.dp
 ): Modifier
-
-@Composable
-expect fun Modifier.platformCircleShadow(
-    color: Color = BlackPen,
-    alpha: Float = 0.2f,
-    shadowBlurRadius: Dp = 8.dp,
-    offsetY: Dp = 4.dp,
-    offsetX: Dp = 0.dp
-): Modifier
