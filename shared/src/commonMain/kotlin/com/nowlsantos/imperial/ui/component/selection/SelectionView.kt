@@ -289,12 +289,16 @@ private fun SelectionGroupsLazyList(
                     text = node.name,
                     style = sfTypography.headlineSmall,
                     color = ImperialGold,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.Normal
                 )
 
                 if (node.content.isNotBlank()) {
                     Spacer(modifier = Modifier.height(6.dp))
-                    SmartText(text = node.content)
+                    SmartText(
+                        text = node.content,
+                        bodyStyle = sfTypography.titleSmall,
+                        listStyle = sfTypography.labelMedium
+                    )
                 }
 
                 if (calculated.baseSetPrice > 0.0) {
@@ -308,7 +312,7 @@ private fun SelectionGroupsLazyList(
                             text = "Set Package • €${formatDecimal2(calculated.baseSetPrice)}",
                             style = sfTypography.labelLarge,
                             color = WhitePen,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.Normal,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                         )
                     }

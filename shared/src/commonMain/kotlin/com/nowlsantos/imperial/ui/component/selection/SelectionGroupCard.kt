@@ -93,7 +93,7 @@ fun SelectionGroupCard(
                         text = title,
                         style = sfTypography.titleMedium,
                         color = WhitePen,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Normal,
                         letterSpacing = 0.3.sp,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
