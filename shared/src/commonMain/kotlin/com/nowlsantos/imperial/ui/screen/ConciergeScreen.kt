@@ -42,7 +42,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -206,7 +205,7 @@ fun ConciergeScreen(
                                     text = titleText,
                                     modifier = Modifier.fillMaxWidth(),
                                     color = GoldPen,
-                                    fontFamily = if (mainHubMode) FontFamily.Serif else sfTypography.titleMedium.fontFamily,
+                                    fontFamily = sfTypography.titleMedium.fontFamily,
                                     fontWeight = FontWeight.Normal,
                                     fontSize = if (mainHubMode) 18.sp else 17.sp,
                                     letterSpacing = if (mainHubMode) 2.5.sp else 0.3.sp,
