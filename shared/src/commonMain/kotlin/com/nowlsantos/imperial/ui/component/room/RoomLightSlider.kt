@@ -5,10 +5,18 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -19,117 +27,106 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.nowlsantos.imperial.ui.theme.GoldPen
-import com.nowlsantos.imperial.ui.theme.ImperialCharcoal
 import com.nowlsantos.imperial.ui.theme.ImperialGold
-import com.nowlsantos.imperial.ui.theme.ImperialGreyCard
 import com.nowlsantos.imperial.ui.theme.WhitePen
 import com.nowlsantos.imperial.ui.theme.sfTypography
-import com.nowlsantos.imperial.utils.capitalizeEachWord
 import kotlin.math.roundToInt
 
 /**
- * LIGHT SLIDER STATE
- * Dedicated component state for discrete 6-step light level dimmer.
- */
-data class LightSliderState(
-    val lightLevel: Int = 0
-)
-
-/**
- * ROOM LIGHT SLIDER
- * Discrete 6-step light level dimmer (0 - 1 - 2 - 3 - 4 - 5) with custom vertical pill thumb,
- * smooth 800ms AI animation ONLY when not actively dragged by the guest.
+ * ROOM LIGHT CARD
+ * Continuous 0%-100% brightness dimmer with ON/OFF pill toggle and live percentage readout.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RoomLightSlider(
-    state: LightSliderState,
-    activeZone: String,
-    onLightLevelChange: (Int) -> Unit,
-    modifier: Modifier = Modifier
+fun RoomLightCard(
+    isOn: Boolean,
+    brightnessPercent: Int,
+    onTogglePower: () -> Unit,
+    onBrightnessChange: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    isHighlighted: Boolean = false
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isDragged by interactionSource.collectIsDraggedAsState()
 
-    val animatedLevel by animateFloatAsState(
-        targetValue = state.lightLevel.toFloat(),
-        animationSpec = if (isDragged) snap() else tween(durationMillis = 800, easing = FastOutSlowInEasing),
-        label = "lightLevelAnimation"
+    val targetBrightness = brightnessPercent.coerceIn(0, 100).toFloat()
+    val animatedBrightness by animateFloatAsState(
+        targetValue = targetBrightness,
+        animationSpec = if (isDragged) snap() else tween(durationMillis = 550, easing = FastOutSlowInEasing),
+        label = "roomBrightnessAnimation"
     )
+    val displayedPercent = if (isDragged) brightnessPercent else animatedBrightness.roundToInt()
 
-    val activeStep = animatedLevel.roundToInt()
-
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween
+    RoomControlCard(
+        modifier = modifier,
+        isHighlighted = isHighlighted
     ) {
-        Slider(
-            value = animatedLevel,
-            onValueChange = { onLightLevelChange(it.roundToInt()) },
-            valueRange = 0f..5f,
-            steps = 4,
-            interactionSource = interactionSource,
-            thumb = {
-                Box(
-                    modifier = Modifier
-                        .size(width = 14.dp, height = 32.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(GoldPen)
-                )
-            },
-            colors = SliderDefaults.colors(
-                thumbColor = GoldPen,
-                activeTrackColor = GoldPen,
-                inactiveTrackColor = WhitePen.copy(alpha = 0.2f)
-            ),
-            track = { sliderState ->
-                SliderDefaults.Track(
-                    sliderState = sliderState,
-                    modifier = Modifier.height(10.dp), // Custom track height (Default is usually smaller)
-                    colors = SliderDefaults.colors(
-                        activeTrackColor = GoldPen,
-                        inactiveTrackColor = ImperialCharcoal,
-                        activeTickColor = ImperialGold,
-                        inactiveTickColor = ImperialGreyCard
-                    ),
-                    drawTick = { offset: Offset, color: Color ->
-                        // Draw a custom small circle or rectangle for each tick mark
-                        drawCircle(
-                            color = color,
-                            radius = 4.dp.toPx(),
-                            center = offset
-                        )
-                    }
-                )
-            },
-        )
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            (0..5).forEach { step ->
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Text(
-                    text = "$step",
+                    text = "Room Light",
                     style = sfTypography.titleMedium,
-                    color = if (activeStep == step) GoldPen else WhitePen.copy(alpha = 0.5f)
+                    color = WhitePen,
+                    fontWeight = FontWeight.Normal,
+                    fontSize = 15.sp
+                )
+
+                RoomTogglePillButton(
+                    isOn = isOn,
+                    onClick = onTogglePower
                 )
             }
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            Slider(
+                value = if (isDragged) targetBrightness else animatedBrightness,
+                onValueChange = { onBrightnessChange(it.roundToInt().coerceIn(0, 100)) },
+                valueRange = 0f..100f,
+                interactionSource = interactionSource,
+                thumb = {
+                    Box(
+                        modifier = Modifier
+                            .size(20.dp)
+                            .clip(CircleShape)
+                            .background(if (displayedPercent > 0) ImperialGold else WhitePen.copy(alpha = 0.85f))
+                            .border(
+                                width = 1.dp,
+                                color = if (displayedPercent > 0) GoldPen else WhitePen.copy(alpha = 0.4f),
+                                shape = CircleShape
+                            )
+                    )
+                },
+                track = { sliderState ->
+                    SliderDefaults.Track(
+                        sliderState = sliderState,
+                        modifier = Modifier.height(5.dp),
+                        colors = SliderDefaults.colors(
+                            activeTrackColor = GoldPen,
+                            inactiveTrackColor = WhitePen.copy(alpha = 0.14f)
+                        ),
+                        drawStopIndicator = {}
+                    )
+                }
+            )
+
+            Spacer(modifier = Modifier.height(2.dp))
+
+            Text(
+                text = "Brightness ${displayedPercent}%",
+                style = sfTypography.bodySmall,
+                color = if (displayedPercent > 0) GoldPen.copy(alpha = 0.9f) else WhitePen.copy(alpha = 0.7f),
+                fontWeight = FontWeight.Normal,
+                fontSize = 13.sp
+            )
         }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Text(
-            text = "${activeZone.lowercase().capitalizeEachWord()} Light",
-            //text = "${activeZone.lowercase().capitalizeFirstLetter()} Light",
-            style = sfTypography.titleMedium,
-            color = WhitePen,
-            modifier = Modifier.padding(top = 4.dp)
-        )
     }
 }

@@ -73,20 +73,20 @@ object GeminiToolDeclarations {
         ),
         GeminiFunctionDeclaration(
             name = "update_room_control",
-            description = "Control room systems (Lighting, Master Light, Night Light, Climate, Curtains, Fans, Preset Mood / Scenes e.g. Relax, Cinema, Daylight, Lounge). Specify target room zone e.g. BEDROOM, LIVING ROOM, SITTING ROOM, or ALL.",
+            description = "Control single-page suite room systems: Room Light (ON/OFF or 0%-100% brightness), Night Light (ON/OFF), Climate / Thermostat (ON/OFF, 16°C-30°C, Celsius/Fahrenheit), Fan Speed (OFF, LOW, MID, HIGH, MAX), Curtains (OPEN, CLOSED), Valet (ON/OFF), Privacy Please (ON/OFF), Make Up Room (ON/OFF), or Preset Mood / Scene (Relax, Cinema, Daylight, Lounge).",
             parameters = mapOf(
                 "category" to GeminiParameterSchema(
                     type = GeminiSchemaType.STRING,
-                    description = "Lighting, Master Light, Night Light, Climate, Curtains, Fans, Preset Mood, Scene"
+                    description = "Room Light, Night Light, Climate, Fan Speed, Curtains, Valet, Privacy Please, Make Up Room, Preset Mood"
                 ),
                 "target" to GeminiParameterSchema(
                     type = GeminiSchemaType.STRING,
-                    description = "Target room zone: BEDROOM, LIVING ROOM, SITTING ROOM, or ALL",
+                    description = "Optional target room label (defaults to ROOM)",
                     required = false
                 ),
                 "value" to GeminiParameterSchema(
                     type = GeminiSchemaType.STRING,
-                    description = "Setting: ON, OFF, Level 1 to 5, lower, dim, illuminate, 21°C, OPEN, CLOSED, LOW, MID, HIGH, MAX, Relax, Cinema, Daylight, Lounge"
+                    description = "Setting: ON, OFF, 0% to 100%, dim, illuminate, 18°C, 72°F, Celsius, Fahrenheit, warmer, cooler, LOW, MID, HIGH, MAX, OPEN, CLOSED, Relax, Cinema, Daylight, Lounge"
                 )
             )
         ),

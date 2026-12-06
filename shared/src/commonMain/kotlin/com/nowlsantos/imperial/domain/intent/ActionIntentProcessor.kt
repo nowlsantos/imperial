@@ -110,36 +110,47 @@ class ActionIntentProcessor(
                 }
 
                 // ROOM CONTROL INTERCEPTION SAFEGUARD:
-                // If a room control command (lighting, climate, curtains, fan) is mistakenly routed through NAVIGATE,
+                // If a room control command (lighting, climate, curtains, fan, explicit service toggles) is mistakenly routed through NAVIGATE,
                 // intercept it and process it as a ROOM_CONTROL action instead of searching the directory tree!
-                val roomControlKeywords = setOf("light", "lights", "lamp", "bulb", "dim", "illuminate", "climate", "temperature", "ac", "aircon", "curtain", "curtains", "blind", "blinds", "fan", "preset", "scene")
+                val roomControlKeywords = setOf(
+                    "light", "lights", "lamp", "bulb", "dim", "illuminate", "brightness",
+                    "climate", "temperature", "thermostat", "ac", "aircon",
+                    "curtain", "curtains", "blind", "blinds", "fan", "preset", "scene"
+                )
+                val toggleVerbKeywords = setOf("on", "off", "turn", "enable", "disable", "activate", "deactivate", "toggle")
                 val targetWords = targetClean.split(WHITESPACE_REGEX).toSet()
-                val isRoomControlPhrase = roomControlKeywords.any { it in targetWords }
+                val isExplicitServiceToggle = toggleVerbKeywords.any { it in targetWords } && (
+                    targetClean.contains("privacy") || targetClean.contains("disturb") || targetClean.contains("dnd") ||
+                        targetClean.contains("make up") || targetClean.contains("makeup") || targetClean.contains("valet")
+                    )
+                val isRoomControlPhrase = roomControlKeywords.any { it in targetWords } || isExplicitServiceToggle
                 if (isRoomControlPhrase) {
                     Logger.d("ROOM CONTROL INTERCEPTION: Intercepted room control phrase '$target' in NAVIGATE. Rerouting to ROOM_CONTROL.", "ACTION_INTENT")
-                    val value = if (targetClean.contains("off")) "OFF" else "ON"
-                    val category = when {
-                        targetClean.contains("master") -> "Master Light"
-                        targetClean.contains("night") -> "Night Light"
-                        targetClean.contains("climate") || targetClean.contains("temp") -> "Climate"
-                        targetClean.contains("curtain") || targetClean.contains("blind") -> "Curtains"
-                        targetClean.contains("fan") -> "Fans"
-                        else -> "Lighting"
+                    val value = when {
+                        targetClean.contains("off") || targetClean.contains("disable") || targetClean.contains("deactivate") -> "OFF"
+                        targetClean.contains("close") -> "CLOSED"
+                        targetClean.contains("open") -> "OPEN"
+                        else -> "ON"
                     }
-                    val zones = listOf("BEDROOM", "LIVING ROOM", "SITTING ROOM")
-                    val zone = zones.find { targetClean.contains(it.lowercase()) }
-                        ?: currentState.roomStates.keys.reversed().firstNotNullOfOrNull { key ->
-                            if (key.uppercase().startsWith("ROOM CONTROLS-")) key.substringAfter("ROOM CONTROLS-").trim().uppercase().takeIf { it in zones }
-                            else null
-                        } ?: "BEDROOM"
-                    val baseRoomStates = currentState.roomStates.filterKeys { !it.startsWith("ROOM CONTROLS-") }
-                    val activeZoneKey = "ROOM CONTROLS-$zone"
-                    val updatedRoomStates = baseRoomStates + (activeZoneKey to "SHOW-${currentTimeMillis()}") + ("${category.uppercase()}-$zone" to value)
+                    val category = when {
+                        targetClean.contains("night") -> "Night Light"
+                        targetClean.contains("master") || targetClean.contains("room light") || targetClean.contains("brightness") -> "Room Light"
+                        targetClean.contains("climate") || targetClean.contains("temp") || targetClean.contains("thermostat") || "ac" in targetWords || targetClean.contains("aircon") -> "Climate"
+                        targetClean.contains("curtain") || targetClean.contains("blind") -> "Curtain"
+                        targetClean.contains("fan") -> "Fan Speed"
+                        targetClean.contains("privacy") || targetClean.contains("disturb") || targetClean.contains("dnd") -> "Privacy Please"
+                        targetClean.contains("make up") || targetClean.contains("makeup") -> "Make Up Room"
+                        targetClean.contains("valet") -> "Valet"
+                        else -> "Room Light"
+                    }
+                    val updatedRoomStates = currentState.roomStates +
+                        ("${category.uppercase()}-ROOM" to value) +
+                        if (category == "Privacy Please") mapOf(SystemStateKey.DND.key to value) else emptyMap()
                     val updatedState = currentState.copy(
                         roomStates = updatedRoomStates,
                         isStreaming = false
                     )
-                    return ProcessedIntentResult(updatedState, ArisFeedback.roomUpdate(category, zone, value))
+                    return ProcessedIntentResult(updatedState, ArisFeedback.roomUpdate(category, "ROOM", value))
                 }
 
                 val topBarDialog = when {
@@ -285,22 +296,34 @@ class ActionIntentProcessor(
 
             ActionType.ROOM_CONTROL -> {
                 val category = intent.category ?: "ROOM CONTROLS"
-                val zones = listOf("BEDROOM", "LIVING ROOM", "SITTING ROOM")
+                val catUpper = category.uppercase().trim()
                 val explicitTarget = intent.targetZone?.takeIf {
                     it.isNotBlank() && !it.equals("All", ignoreCase = true)
                 }
-                val activeTabZone = currentState.roomStates.keys.reversed().firstNotNullOfOrNull { key ->
-                    if (key.uppercase().startsWith("ROOM CONTROLS-")) key.substringAfter("ROOM CONTROLS-").trim().uppercase().takeIf { it in zones }
-                    else null
-                }
-                val target = explicitTarget ?: activeTabZone ?: "BEDROOM"
+                val target = explicitTarget ?: "ROOM"
+                val targetUpper = target.uppercase().trim()
                 val value = intent.value ?: "SHOW"
 
                 val path = navigationEngine.findPathToNode(SectionNodes.ROOM_CONTROLS.value, rootNode)
                 val destinationNode = path?.last() ?: currentState.currentNode
-                val baseRoomStates = currentState.roomStates.filterKeys { !it.startsWith("ROOM CONTROLS-") }
-                val activeZoneKey = "ROOM CONTROLS-${target.uppercase().trim()}"
-                val updatedRoomStates = baseRoomStates + (activeZoneKey to "SHOW-${currentTimeMillis()}") + ("${category.uppercase()}-${target.uppercase()}" to value)
+                val baseRoomStates = currentState.roomStates.filterKeys { k ->
+                    val u = k.uppercase()
+                    when {
+                        u.startsWith("ROOM CONTROLS-") -> false
+                        catUpper.contains("CLIMATE") || catUpper.contains("TEMP") || catUpper.contains("THERMOSTAT") || catUpper == "AC" ->
+                            !u.startsWith("CLIMATE POWER-") && !u.startsWith("CLIMATE TEMP-") && !u.startsWith("CLIMATE UNIT-")
+                        (catUpper.contains("LIGHT") || catUpper.contains("MASTER") || catUpper.contains("DIMMER")) && !catUpper.contains("NIGHT") ->
+                            !u.startsWith("ROOM LIGHT BRIGHTNESS-")
+                        else -> true
+                    }
+                }
+                val activeZoneKey = "ROOM CONTROLS-$targetUpper"
+                var updatedRoomStates = baseRoomStates +
+                    (activeZoneKey to "SHOW-${currentTimeMillis()}") +
+                    ("$catUpper-$targetUpper" to value)
+                if (catUpper.contains("PRIVACY") || catUpper == "DND") {
+                    updatedRoomStates = updatedRoomStates + (SystemStateKey.DND.key to value)
+                }
 
                 val isNavigatingAway = destinationNode?.name != currentState.currentNode?.name
                 val updatedSelections = if (isNavigatingAway) {

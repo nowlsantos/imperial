@@ -69,6 +69,18 @@ class GeminiLiveActionCoordinator(
             }
             val items = currentNode.children.flatMap { group -> group.children.map { it.name } }
             " Option groups: [$groupStatuses]. Valid selectable items on this screen: [${items.joinToString(", ")}]. Use 'toggle_selection_group' to open/close groups and 'select_option' exclusively to choose items."
+        } else if (currentNode?.uiTemplate == UiTemplate.ROOM_CONTROLS) {
+            val currentState = stateProvider?.invoke()
+            val roomSnapshot = com.nowlsantos.imperial.ui.component.room.RoomControlSyncEngine.syncRoomStates(
+                currentState?.roomStates ?: emptyMap(),
+                com.nowlsantos.imperial.ui.component.room.SingleRoomControlState()
+            )
+            val tempUnit = if (roomSnapshot.isCelsius) "°C" else "°F"
+            val tempDisplay = if (roomSnapshot.isCelsius) "${roomSnapshot.targetTempC}$tempUnit" else "${((roomSnapshot.targetTempC * 9f / 5f) + 32f).toInt()}$tempUnit"
+            val fanLevels = listOf("OFF", "LOW", "MID", "HIGH", "MAX")
+            val fanDisplay = fanLevels.getOrElse(roomSnapshot.fanSpeedIndex) { "OFF" }
+            val curtainDisplay = "Left ${(roomSnapshot.curtainRange.start * 100).toInt()}% - Right ${(roomSnapshot.curtainRange.endInclusive * 100).toInt()}%"
+            " Room Controls state: [Room Light=${if (roomSnapshot.roomLightOn) "ON ${roomSnapshot.brightnessPercent}%" else "OFF"}, Night Light=${if (roomSnapshot.nightLightOn) "ON" else "OFF"}, Thermostat=${if (roomSnapshot.thermostatPowerOn) "ON" else "OFF"} $tempDisplay, Fan Speed=$fanDisplay, Curtains=$curtainDisplay, Valet=${if (roomSnapshot.valetOn) "ON" else "OFF"}, Privacy Please=${if (roomSnapshot.privacyPleaseOn) "ON" else "OFF"}, Make Up Room=${if (roomSnapshot.makeUpRoomOn) "ON" else "OFF"}]."
         } else ""
 
         val contextSummary = "Active Screen: '$nodeName' (Template: ${currentNode?.uiTemplate ?: "RIBBON_HUB"}).$whitelistDetails"
@@ -282,10 +294,20 @@ class GeminiLiveActionCoordinator(
 
         geminiLiveManager.onRequestHousekeeping = { items, urgent ->
             val requestedItems = items.ifBlank { ActionDefaultText.MAKEUP_ROOM.value }
+            val lowerItems = requestedItems.lowercase()
+            val marksMakeUpRoom = lowerItems.contains("make up") ||
+                lowerItems.contains("makeup") ||
+                lowerItems.contains("clean") ||
+                lowerItems.contains("room") ||
+                lowerItems.contains("housekeeping")
             updateState { state ->
                 val isSpeakingNow = geminiLiveManager.state.value == GeminiLiveState.Speaking
                 val isListeningNow = geminiLiveManager.state.value == GeminiLiveState.Listening
+                val updatedRoomStates = if (marksMakeUpRoom) {
+                    state.roomStates + ("MAKE UP ROOM-ROOM" to DevicePowerState.ON.value)
+                } else state.roomStates
                 state.copy(
+                    roomStates = updatedRoomStates,
                     actionParams = mapOf(
                         SystemStateKey.SUBTITLE.key to requestedItems,
                         SystemStateKey.STATUS.key to if (urgent) ActionStatus.PRIORITY_DISPATCH.value else ActionStatus.CONFIRMED.value
@@ -299,11 +321,14 @@ class GeminiLiveActionCoordinator(
         }
 
         geminiLiveManager.onSetDoNotDisturb = { enabled, untilTime ->
+            val powerValue = if (enabled) DevicePowerState.ON.value else DevicePowerState.OFF.value
             updateState { state ->
                 val isSpeakingNow = geminiLiveManager.state.value == GeminiLiveState.Speaking
                 val isListeningNow = geminiLiveManager.state.value == GeminiLiveState.Listening
                 state.copy(
-                    roomStates = state.roomStates + (SystemStateKey.DND.key to if (enabled) DevicePowerState.ON.value else DevicePowerState.OFF.value),
+                    roomStates = state.roomStates +
+                        (SystemStateKey.DND.key to powerValue) +
+                        ("PRIVACY PLEASE-ROOM" to powerValue),
                     isSpeaking = isSpeakingNow,
                     isListening = isListeningNow,
                     isStreaming = false
@@ -318,6 +343,7 @@ class GeminiLiveActionCoordinator(
                 val isSpeakingNow = geminiLiveManager.state.value == GeminiLiveState.Speaking
                 val isListeningNow = geminiLiveManager.state.value == GeminiLiveState.Listening
                 state.copy(
+                    roomStates = state.roomStates + ("VALET-ROOM" to DevicePowerState.ON.value),
                     actionParams = mapOf(
                         SystemStateKey.SUBTITLE.key to "${ActionDefaultText.VALET_BOX_PICKUP.value}: $requestedType",
                         SystemStateKey.STATUS.key to ActionStatus.SCHEDULED.value

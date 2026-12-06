@@ -351,11 +351,14 @@ fun ConciergeScreen(
                                             UiTemplate.ROOM_CONTROLS -> RoomControlDashboardView(
                                                 node = node,
                                                 roomStates = uiState.roomStates,
+                                                scrollEvent = pageScrollEvent,
+                                                onScrollStatusChanged = { canDown, canUp ->
+                                                    if (!isOverlayOpen) {
+                                                        viewModel.onScrollStatusChanged(node, canDown = canDown, canUp = canUp)
+                                                    }
+                                                },
                                                 onRoomControlChange = { category, target, value ->
                                                     viewModel.onEvent(ConciergeUiEvent.OnRoomControlChanged(category, target, value))
-                                                },
-                                                onActiveZoneChange = { zone ->
-                                                    viewModel.onEvent(ConciergeUiEvent.OnActiveRoomZoneChanged(zone))
                                                 }
                                             )
 

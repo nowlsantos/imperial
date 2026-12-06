@@ -340,6 +340,9 @@ class ConciergeViewModel(
                 val key = "$catUpper-$targetUpper"
                 _uiState.update { current ->
                     var newRoomStates = current.roomStates + (key to event.value)
+                    if (catUpper.contains("PRIVACY") || catUpper == "DND") {
+                        newRoomStates = newRoomStates + (SystemStateKey.DND.key to event.value)
+                    }
                     if (catUpper.contains("CURTAIN") || catUpper.contains("CLIMATE") || catUpper.contains("LIGHT") || catUpper.contains("FAN")) {
                         newRoomStates = newRoomStates.filterKeys { k ->
                             !k.startsWith("PRESET MOOD-$targetUpper") && !k.startsWith("MOOD-$targetUpper") && !k.startsWith("PRESET-$targetUpper")
