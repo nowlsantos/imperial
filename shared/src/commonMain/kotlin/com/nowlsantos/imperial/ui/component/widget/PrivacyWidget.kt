@@ -17,9 +17,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nowlsantos.imperial.resources.Res
 import com.nowlsantos.imperial.resources.privacy_icon
-import com.nowlsantos.imperial.ui.theme.GoldPen
+import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.IndicatorRed
 import com.nowlsantos.imperial.ui.theme.sfTypography
+import com.nowlsantos.imperial.utils.iconColorFilter
 import org.jetbrains.compose.resources.painterResource
 
 @Composable
@@ -27,8 +28,9 @@ fun PrivacyWidget(
     isActive: Boolean = false,
     onClick: () -> Unit = {}
 ) {
+    val colors = ImperialTheme.colors
     val activeColorAnimation by animateColorAsState(
-        targetValue = if (isActive) IndicatorRed else GoldPen.copy(alpha = 0.85f),
+        targetValue = if (isActive) IndicatorRed else colors.accentGoldBright,
         animationSpec = tween(300),
         label = "privacyColor"
     )
@@ -43,7 +45,7 @@ fun PrivacyWidget(
             contentDescription = "Privacy Icon",
             modifier = Modifier,
             contentScale = ContentScale.Fit,
-            colorFilter = if (isActive) ColorFilter.tint(activeColorAnimation) else null
+            colorFilter = if (isActive) ColorFilter.tint(activeColorAnimation) else iconColorFilter(Res.drawable.privacy_icon, colors)
         )
 
         Text(

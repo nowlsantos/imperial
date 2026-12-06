@@ -66,17 +66,13 @@ import com.nowlsantos.imperial.ui.component.widget.VoiceIndicatorState
 import com.nowlsantos.imperial.ui.component.widget.debouncedClick
 import com.nowlsantos.imperial.ui.theme.BlackPen
 import com.nowlsantos.imperial.ui.theme.ConciergeMotion
-import com.nowlsantos.imperial.ui.theme.GoldPen
+import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.IndicatorBlue
 import com.nowlsantos.imperial.ui.theme.IndicatorGreen
-import com.nowlsantos.imperial.ui.theme.PhoneBackgroundDark
-import com.nowlsantos.imperial.ui.theme.PhoneCardGradientBottom
-import com.nowlsantos.imperial.ui.theme.PhoneCardGradientMid
-import com.nowlsantos.imperial.ui.theme.PhoneCardGradientTop
 import com.nowlsantos.imperial.ui.theme.Transparent
-import com.nowlsantos.imperial.ui.theme.WhitePen
 import com.nowlsantos.imperial.ui.theme.sfTypography
 import com.nowlsantos.imperial.utils.getCardImageResource
+import com.nowlsantos.imperial.utils.iconColorFilter
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -101,6 +97,7 @@ fun ImperialDashboardHub(
     val spaWellnessNode = findNodeOrSynthetic(nodes, "Spa and Wellness")
     val shoppingNode = findNodeOrSynthetic(nodes, "Shopping")
 
+    val colors = ImperialTheme.colors
     val scrollState = rememberScrollState()
     val canScrollDown by remember { derivedStateOf { scrollState.canScrollForward } }
     val canScrollUp by remember { derivedStateOf { scrollState.canScrollBackward } }
@@ -109,7 +106,7 @@ fun ImperialDashboardHub(
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(PhoneBackgroundDark)
+            .background(colors.background)
     ) {
         val rowSpacing = 12.dp
         val topPadding = 8.dp
@@ -259,12 +256,13 @@ private fun PhoneHubCard(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
+    val colors = ImperialTheme.colors
     val cardShape = RoundedCornerShape(14.dp)
     val gradientBrush = Brush.verticalGradient(
         colors = listOf(
-            PhoneCardGradientTop,
-            PhoneCardGradientMid,
-            PhoneCardGradientBottom
+            colors.cardGradientTop,
+            colors.cardGradientMid,
+            colors.cardGradientBottom
         )
     )
 
@@ -273,7 +271,7 @@ private fun PhoneHubCard(
             .clip(cardShape)
             .background(gradientBrush, cardShape)
             .border(
-                BorderStroke(1.dp, WhitePen.copy(alpha = 0.06f)),
+                BorderStroke(if (colors.isDark) 1.dp else 0.8.dp, colors.borderSubtle),
                 shape = cardShape
             )
             .debouncedClick(debounceTimeMs = 200L, onClick = onClick),
@@ -299,7 +297,8 @@ private fun PhoneHubCard(
                     modifier = Modifier
                         .sizeIn(maxWidth = 86.dp, maxHeight = 86.dp)
                         .fillMaxSize(),
-                    contentScale = ContentScale.Fit
+                    contentScale = ContentScale.Fit,
+                    colorFilter = iconColorFilter(iconRes, colors)
                 )
             }
 
@@ -308,7 +307,7 @@ private fun PhoneHubCard(
             Text(
                 text = title,
                 style = sfTypography.labelMedium,
-                color = WhitePen.copy(alpha = 0.92f),
+                color = colors.textPrimary.copy(alpha = 0.92f),
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Normal,
                 letterSpacing = 0.8.sp,
@@ -329,6 +328,7 @@ private fun ArisHubMicCard(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
+    val colors = ImperialTheme.colors
     val indicatorState = when {
         isSpeaking || isStreaming -> VoiceIndicatorState.ARIS_SPEAKING
         isListening -> VoiceIndicatorState.GUEST_SPEAKING
@@ -339,7 +339,7 @@ private fun ArisHubMicCard(
         targetValue = when (indicatorState) {
             VoiceIndicatorState.GUEST_SPEAKING -> IndicatorGreen
             VoiceIndicatorState.ARIS_SPEAKING -> IndicatorBlue
-            VoiceIndicatorState.STANDBY -> GoldPen
+            VoiceIndicatorState.STANDBY -> colors.accentGold
         },
         animationSpec = tween(300),
         label = "arisHubMicColor"
@@ -356,9 +356,9 @@ private fun ArisHubMicCard(
     val cardShape = RoundedCornerShape(14.dp)
     val gradientBrush = Brush.verticalGradient(
         colors = listOf(
-            PhoneCardGradientTop,
-            PhoneCardGradientMid,
-            PhoneCardGradientBottom
+            colors.cardGradientTop,
+            colors.cardGradientMid,
+            colors.cardGradientBottom
         )
     )
 
@@ -368,8 +368,8 @@ private fun ArisHubMicCard(
             .background(gradientBrush, cardShape)
             .border(
                 BorderStroke(
-                    width = if (isActive) 1.5.dp else 1.dp,
-                    color = if (isActive) activeColor.copy(alpha = 0.75f) else WhitePen.copy(alpha = 0.06f)
+                    width = if (isActive) 1.5.dp else if (colors.isDark) 1.dp else 0.8.dp,
+                    color = if (isActive) activeColor.copy(alpha = 0.75f) else colors.borderSubtle
                 ),
                 shape = cardShape
             )
@@ -433,7 +433,7 @@ private fun ArisHubMicCard(
             Text(
                 text = statusText,
                 style = sfTypography.labelMedium,
-                color = if (isActive) activeColor else WhitePen.copy(alpha = 0.92f),
+                color = if (isActive) activeColor else colors.textPrimary.copy(alpha = 0.92f),
                 fontSize = 15.sp,
                 fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Normal,
                 letterSpacing = 0.8.sp,

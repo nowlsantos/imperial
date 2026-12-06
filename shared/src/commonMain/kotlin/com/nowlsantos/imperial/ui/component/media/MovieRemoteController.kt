@@ -17,8 +17,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nowlsantos.imperial.ui.theme.Bedtime
-import com.nowlsantos.imperial.ui.theme.BlackPen
-import com.nowlsantos.imperial.ui.theme.ImperialGold
+import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.WhitePen
 import com.nowlsantos.imperial.ui.theme.sfTypography
 import com.nowlsantos.imperial.utils.LoadImage
@@ -37,12 +36,15 @@ fun MovieRemoteController(
 ) {
     var isPlaying by remember { mutableStateOf(true) }
     var currentProgress by remember { mutableFloatStateOf(0.35f) }
+    val colors = ImperialTheme.colors
+    val buttonBg = if (activeItem != null) colors.controlSurfaceInactive else colors.pillBackground
+    val buttonContentColor = if (activeItem != null) colors.textPrimary else colors.textMuted
 
     Card(
         //modifier = Modifier.width(360.dp),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = WhitePen.copy(alpha = 0.05f)),
-        border = BorderStroke(1.dp, WhitePen.copy(alpha = 0.1f))
+        colors = CardDefaults.cardColors(containerColor = colors.cardSurface),
+        border = BorderStroke(1.dp, colors.borderSubtle)
     ) {
         Column(
             modifier = Modifier
@@ -59,7 +61,7 @@ fun MovieRemoteController(
                 Text(
                     text = if (activeItem != null) "4K ULTRA HD CINEMA" else "MOVIE CONTROLLER",
                     style = sfTypography.labelMedium,
-                    color = WhitePen.copy(alpha = 0.6f),
+                    color = colors.textSecondary,
                     letterSpacing = 1.sp
                 )
                 if (activeItem != null) {
@@ -82,7 +84,7 @@ fun MovieRemoteController(
             Text(
                 text = activeItem?.name ?: "Select a Movie",
                 style = sfTypography.titleMedium,
-                color = ImperialGold,
+                color = colors.accentGoldBright,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -95,7 +97,7 @@ fun MovieRemoteController(
                     .fillMaxWidth()
                     .height(220.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(WhitePen.copy(alpha = 0.08f)),
+                    .background(colors.mediaArtworkBacking),
                 contentAlignment = Alignment.Center
             ) {
                 val heroImageRes = if (activeItem != null) {
@@ -122,9 +124,9 @@ fun MovieRemoteController(
                         onValueChange = { currentProgress = it },
                         valueRange = 0f..1f,
                         colors = SliderDefaults.colors(
-                            thumbColor = ImperialGold,
-                            activeTrackColor = ImperialGold,
-                            inactiveTrackColor = WhitePen.copy(alpha = 0.2f)
+                            thumbColor = colors.accentGoldBright,
+                            activeTrackColor = colors.accentGoldBright,
+                            inactiveTrackColor = colors.controlTrackInactive
                         ),
                         modifier = Modifier.height(24.dp)
                     )
@@ -135,13 +137,13 @@ fun MovieRemoteController(
                         Text(
                             text = "00:38:15",
                             style = sfTypography.labelSmall,
-                            color = WhitePen.copy(alpha = 0.6f),
+                            color = colors.textSecondary,
                             fontSize = 10.sp
                         )
                         Text(
                             text = "01:43:00",
                             style = sfTypography.labelSmall,
-                            color = WhitePen.copy(alpha = 0.6f),
+                            color = colors.textSecondary,
                             fontSize = 10.sp
                         )
                     }
@@ -161,9 +163,9 @@ fun MovieRemoteController(
                         .weight(1f)
                         .height(44.dp)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(WhitePen.copy(alpha = if (activeItem != null) 0.1f else 0.04f))
+                        .background(buttonBg)
                 ) {
-                    Icon(Icons.Default.Replay10, "Rewind 10s", tint = if (activeItem != null) WhitePen else WhitePen.copy(alpha = 0.3f))
+                    Icon(Icons.Default.Replay10, "Rewind 10s", tint = buttonContentColor)
                 }
 
                 IconButton(
@@ -178,9 +180,9 @@ fun MovieRemoteController(
                         .weight(1f)
                         .height(44.dp)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(WhitePen.copy(alpha = if (activeItem != null) 0.1f else 0.04f))
+                        .background(buttonBg)
                 ) {
-                    Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "Play/Pause", tint = if (activeItem != null) ImperialGold else ImperialGold.copy(alpha = 0.3f))
+                    Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "Play/Pause", tint = if (activeItem != null) colors.accentGoldBright else colors.accentGoldBright.copy(alpha = 0.3f))
                 }
 
                 IconButton(
@@ -190,9 +192,9 @@ fun MovieRemoteController(
                         .weight(1f)
                         .height(44.dp)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(WhitePen.copy(alpha = if (activeItem != null) 0.1f else 0.04f))
+                        .background(buttonBg)
                 ) {
-                    Icon(Icons.Default.Forward10, "Forward 10s", tint = if (activeItem != null) WhitePen else WhitePen.copy(alpha = 0.3f))
+                    Icon(Icons.Default.Forward10, "Forward 10s", tint = buttonContentColor)
                 }
             }
 
@@ -210,9 +212,9 @@ fun MovieRemoteController(
                         .weight(1f)
                         .height(44.dp)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(WhitePen.copy(alpha = if (activeItem != null) 0.1f else 0.04f))
+                        .background(buttonBg)
                 ) {
-                    Icon(Icons.Default.Subtitles, "Subtitles", tint = if (activeItem != null) WhitePen else WhitePen.copy(alpha = 0.3f))
+                    Icon(Icons.Default.Subtitles, "Subtitles", tint = buttonContentColor)
                 }
 
                 IconButton(
@@ -222,9 +224,9 @@ fun MovieRemoteController(
                         .weight(1f)
                         .height(44.dp)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(WhitePen.copy(alpha = if (activeItem != null) 0.1f else 0.04f))
+                        .background(buttonBg)
                 ) {
-                    Icon(Icons.Default.Language, "Audio Language", tint = if (activeItem != null) WhitePen else WhitePen.copy(alpha = 0.3f))
+                    Icon(Icons.Default.Language, "Audio Language", tint = buttonContentColor)
                 }
             }
 
@@ -239,16 +241,17 @@ fun MovieRemoteController(
                     .height(50.dp),
                 shape = RoundedCornerShape(10.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = ImperialGold,
-                    disabledContainerColor = ImperialGold.copy(alpha = 0.3f)
+                    containerColor = colors.accentGoldBright,
+                    disabledContainerColor = colors.accentGoldBright.copy(alpha = 0.3f)
                 )
             ) {
-                Icon(Icons.Default.Movie, contentDescription = null, tint = BlackPen, modifier = Modifier.size(20.dp))
+                val ctaTint = if (activeItem != null) colors.onAccentGold else colors.onAccentGold.copy(alpha = 0.5f)
+                Icon(Icons.Default.Movie, contentDescription = null, tint = ctaTint, modifier = Modifier.size(20.dp))
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "Play Movie on TV",
                     style = sfTypography.titleSmall,
-                    color = if (activeItem != null) BlackPen else BlackPen.copy(alpha = 0.5f),
+                    color = ctaTint,
                     fontWeight = FontWeight.Bold
                 )
             }

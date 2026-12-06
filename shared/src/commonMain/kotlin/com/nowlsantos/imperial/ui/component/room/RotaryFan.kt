@@ -39,11 +39,8 @@ import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.nowlsantos.imperial.ui.theme.BackgroundPen
-import com.nowlsantos.imperial.ui.theme.DarkPen
-import com.nowlsantos.imperial.ui.theme.GoldPen
+import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.RedPen
-import com.nowlsantos.imperial.ui.theme.WhitePen
 import com.nowlsantos.imperial.ui.theme.sfTypography
 import kotlin.math.PI
 import kotlin.math.abs
@@ -82,6 +79,7 @@ fun RotaryFan(
     val currentOnFanSpeedChange by rememberUpdatedState(onFanSpeedChange)
 
     var isDragging by remember { mutableStateOf(false) }
+    val colors = ImperialTheme.colors
 
     RoomControlCard(
         modifier = modifier,
@@ -94,7 +92,7 @@ fun RotaryFan(
             Text(
                 text = "Fan Speed",
                 style = sfTypography.titleMedium,
-                color = WhitePen,
+                color = colors.textPrimary,
                 fontWeight = FontWeight.Normal,
                 fontSize = 15.sp,
                 modifier = Modifier.align(Alignment.Start)
@@ -121,7 +119,7 @@ fun RotaryFan(
                     Text(
                         text = label,
                         style = sfTypography.labelLarge,
-                        color = if (isSelected) GoldPen else WhitePen.copy(alpha = 0.45f),
+                        color = if (isSelected) colors.accentGoldBright else colors.textMuted,
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                         modifier = Modifier
                             .offset(x = offsetX, y = offsetY)
@@ -212,12 +210,12 @@ fun RotaryFan(
                         val outerRadiusPx = size.width / 2f
 
                         drawCircle(
-                            color = DarkPen.copy(alpha = 0.6f),
+                            color = colors.knobSurface,
                             radius = outerRadiusPx
                         )
 
                         drawCircle(
-                            color = WhitePen.copy(alpha = 0.2f),
+                            color = colors.borderSubtle,
                             radius = outerRadiusPx,
                             style = Stroke(width = 4.dp.toPx())
                         )
@@ -244,15 +242,15 @@ fun RotaryFan(
 
                     Surface(
                         shape = CircleShape,
-                        color = BackgroundPen,
-                        border = BorderStroke(1.dp, WhitePen.copy(alpha = 0.15f)),
+                        color = colors.knobCenterSurface,
+                        border = BorderStroke(1.dp, colors.borderSubtle),
                         modifier = Modifier.size(66.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Text(
                                 text = "FAN",
                                 style = sfTypography.titleSmall,
-                                color = WhitePen,
+                                color = colors.textPrimary,
                                 fontWeight = FontWeight.Bold
                             )
                         }

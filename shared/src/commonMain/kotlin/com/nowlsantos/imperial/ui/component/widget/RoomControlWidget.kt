@@ -9,11 +9,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.nowlsantos.imperial.ui.theme.ImperialGold
+import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.sfTypography
 
 @Composable
 fun RoomControlWidget(type: String, value: String?) {
+    val colors = ImperialTheme.colors
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -34,7 +35,7 @@ fun RoomControlWidget(type: String, value: String?) {
         
         Surface(
             shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+            color = colors.cardSurface,
             modifier = Modifier.size(200.dp)
         ) {
             Box(contentAlignment = Alignment.Center) {
@@ -42,7 +43,7 @@ fun RoomControlWidget(type: String, value: String?) {
                     icon, 
                     contentDescription = null, 
                     modifier = Modifier.size(80.dp),
-                    tint = ImperialGold
+                    tint = colors.accentGoldBright
                 )
             }
         }
@@ -52,14 +53,14 @@ fun RoomControlWidget(type: String, value: String?) {
         Text(
             text = type,
             style = sfTypography.labelLarge,
-            color = MaterialTheme.colorScheme.primary
+            color = colors.accentGoldBright
         )
         
         if (value != null) {
             Text(
                 text = value,
                 style = sfTypography.displayMedium,
-                color = MaterialTheme.colorScheme.onBackground
+                color = colors.textPrimary
             )
         }
     }

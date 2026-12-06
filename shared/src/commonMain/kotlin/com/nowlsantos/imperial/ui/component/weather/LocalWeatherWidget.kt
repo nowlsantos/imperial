@@ -10,8 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.nowlsantos.imperial.platform.currentTimeMillis
 import com.nowlsantos.imperial.platform.ioDispatcher
-import com.nowlsantos.imperial.ui.theme.GoldPen
-import com.nowlsantos.imperial.ui.theme.WhitePen
+import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.sfTypography
 import kotlinx.coroutines.withContext
 
@@ -53,10 +52,11 @@ fun LocalWeatherWidget() {
         }
     }
 
+    val colors = ImperialTheme.colors
     Box(contentAlignment = Alignment.Center) {
         if (isLoading) {
             CircularProgressIndicator(
-                color = GoldPen,
+                color = colors.accentGoldBright,
                 strokeWidth = 2.dp,
                 modifier = Modifier.size(24.dp)
             )
@@ -81,12 +81,12 @@ fun LocalWeatherWidget() {
                     Text(
                         text = "${current.temperature.toInt()}°C",
                         style = sfTypography.headlineLarge,
-                        color = WhitePen,
+                        color = colors.textPrimary,
                     )
                     Text(
                         text = weatherDetails.description,
                         style = sfTypography.titleMedium,
-                        color = GoldPen.copy(alpha = 0.85f)
+                        color = colors.accentGoldBright
                     )
                 }
             }

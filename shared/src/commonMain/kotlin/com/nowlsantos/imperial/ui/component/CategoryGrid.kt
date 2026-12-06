@@ -39,13 +39,12 @@ import androidx.compose.ui.unit.sp
 import com.nowlsantos.common.DocumentNode
 import com.nowlsantos.imperial.presentation.ScrollEvent
 import com.nowlsantos.imperial.ui.component.widget.debouncedClick
-import com.nowlsantos.imperial.ui.theme.BlackPen
-import com.nowlsantos.imperial.ui.theme.MenuCardSurface
+import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.Transparent
-import com.nowlsantos.imperial.ui.theme.WhitePen
 import com.nowlsantos.imperial.ui.theme.sfTypography
 import com.nowlsantos.imperial.utils.Logger
 import com.nowlsantos.imperial.utils.getCardImageResource
+import com.nowlsantos.imperial.utils.iconColorFilter
 import com.nowlsantos.imperial.utils.resolveExactPhotoDrawable
 import org.jetbrains.compose.resources.painterResource
 
@@ -121,6 +120,7 @@ fun CategoryBannerCard(
     node: DocumentNode,
     onClick: () -> Unit,
 ) {
+    val colors = ImperialTheme.colors
     val bannerPhoto = resolveExactPhotoDrawable(node.imageAsset)
 
     Surface(
@@ -129,8 +129,8 @@ fun CategoryBannerCard(
             .aspectRatio(2.60f)
             .debouncedClick(debounceTimeMs = 200L, onClick = onClick),
         shape = RoundedCornerShape(8.dp),
-        color = MenuCardSurface,
-        border = BorderStroke(0.5.dp, WhitePen.copy(alpha = 0.1f))
+        color = colors.cardSurface,
+        border = BorderStroke(if (colors.isDark) 0.5.dp else 0.8.dp, colors.borderSubtle)
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             if (bannerPhoto != null) {
@@ -147,7 +147,7 @@ fun CategoryBannerCard(
                         .background(
                             Brush.verticalGradient(
                                 0.35f to Transparent,
-                                1.0f to BlackPen.copy(alpha = 0.82f)
+                                1.0f to colors.photoOverlayScrim
                             )
                         )
                 )
@@ -157,6 +157,7 @@ fun CategoryBannerCard(
                     painter = painterResource(fallbackIcon),
                     contentDescription = node.name,
                     contentScale = ContentScale.Fit,
+                    colorFilter = iconColorFilter(fallbackIcon, colors),
                     modifier = Modifier
                         .size(56.dp)
                         .align(Alignment.Center)
@@ -167,7 +168,7 @@ fun CategoryBannerCard(
             Text(
                 text = node.name.uppercase(),
                 style = sfTypography.titleMedium,
-                color = WhitePen,
+                color = if (bannerPhoto != null) colors.photoOverlayText else colors.textPrimary,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Normal,
                 letterSpacing = 1.sp,

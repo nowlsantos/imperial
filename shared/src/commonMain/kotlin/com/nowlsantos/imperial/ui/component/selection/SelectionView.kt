@@ -38,7 +38,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -56,14 +55,12 @@ import com.nowlsantos.imperial.resources.proceed
 import com.nowlsantos.imperial.resources.review_order
 import com.nowlsantos.imperial.resources.services_icon
 import com.nowlsantos.imperial.ui.component.widget.SmartText
-import com.nowlsantos.imperial.ui.theme.BlackPen
 import com.nowlsantos.imperial.ui.theme.ConciergeMotion
-import com.nowlsantos.imperial.ui.theme.ImperialGold
-import com.nowlsantos.imperial.ui.theme.PhoneBackgroundDark
-import com.nowlsantos.imperial.ui.theme.WhitePen
+import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.sfTypography
 import com.nowlsantos.imperial.utils.Logger
 import com.nowlsantos.imperial.utils.getCardImageResource
+import com.nowlsantos.imperial.utils.iconColorFilter
 import com.nowlsantos.imperial.utils.resolveExactPhotoDrawable
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -148,9 +145,12 @@ fun SelectionView(
         else -> stringResource(Res.string.proceed)
     }
 
-    val photoDrawable = resolveExactPhotoDrawable(node.imageAsset) ?: getCardImageResource(node)
+    val exactPhotoDrawable = resolveExactPhotoDrawable(node.imageAsset)
+    val photoDrawable = exactPhotoDrawable ?: getCardImageResource(node)
+    val isFallbackIcon = exactPhotoDrawable == null
     val hasHeroVisual = photoDrawable != Res.drawable.services_icon
     val showBottomDock = node.children.isNotEmpty() || node.displayType == "ACTION"
+    val colors = ImperialTheme.colors
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val isExpandedWidth = maxWidth >= 600.dp
@@ -204,7 +204,8 @@ fun SelectionView(
                             painter = painterResource(photoDrawable),
                             contentDescription = node.name,
                             modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop
+                            contentScale = ContentScale.Crop,
+                            colorFilter = if (isFallbackIcon) iconColorFilter(photoDrawable, colors) else null
                         )
                     }
                 }
@@ -284,11 +285,12 @@ private fun SelectionGroupsLazyList(
         }
 
         item(key = "header_${node.name}") {
+            val colors = ImperialTheme.colors
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
                     text = node.name,
                     style = sfTypography.headlineSmall,
-                    color = ImperialGold,
+                    color = colors.accentGoldBright,
                     fontWeight = FontWeight.Normal
                 )
 
@@ -305,13 +307,13 @@ private fun SelectionGroupsLazyList(
                     Spacer(modifier = Modifier.height(10.dp))
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = Color.White.copy(alpha = 0.06f),
-                        border = BorderStroke(1.dp, ImperialGold.copy(alpha = 0.35f))
+                        color = colors.pillBackground,
+                        border = BorderStroke(1.dp, colors.accentGoldBright.copy(alpha = 0.35f))
                     ) {
                         Text(
                             text = "Set Package • €${formatDecimal2(calculated.baseSetPrice)}",
                             style = sfTypography.labelLarge,
-                            color = WhitePen,
+                            color = colors.textPrimary,
                             fontWeight = FontWeight.Normal,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                         )
@@ -396,14 +398,15 @@ private fun SelectionBottomActionDock(
         "—"
     }
 
+    val colors = ImperialTheme.colors
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(PhoneBackgroundDark)
+            .background(colors.background)
     ) {
         HorizontalDivider(
             thickness = 0.5.dp,
-            color = WhitePen.copy(alpha = 0.1f)
+            color = colors.dividerSubtle
         )
         Column(
             modifier = Modifier
@@ -419,13 +422,13 @@ private fun SelectionBottomActionDock(
                 Text(
                     text = statusText,
                     style = sfTypography.labelLarge,
-                    color = if (calculated.isOrderReady) ImperialGold else WhitePen.copy(alpha = 0.65f),
+                    color = if (calculated.isOrderReady) colors.accentGoldBright else colors.textSecondary,
                     fontWeight = FontWeight.Medium
                 )
                 Text(
                     text = totalDisplay,
                     style = sfTypography.titleMedium,
-                    color = WhitePen,
+                    color = colors.textPrimary,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -438,14 +441,14 @@ private fun SelectionBottomActionDock(
                     .height(50.dp),
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = ImperialGold,
-                    disabledContainerColor = Color.White.copy(alpha = 0.1f)
+                    containerColor = colors.accentGoldBright,
+                    disabledContainerColor = colors.controlSurfaceInactive
                 )
             ) {
                 Text(
                     text = if (calculated.isOrderReady) buttonText else stringResource(Res.string.complete_selection),
                     style = sfTypography.titleSmall,
-                    color = if (calculated.isOrderReady) BlackPen else WhitePen.copy(alpha = 0.35f),
+                    color = if (calculated.isOrderReady) colors.onAccentGold else colors.textMuted,
                     fontWeight = FontWeight.Bold
                 )
             }

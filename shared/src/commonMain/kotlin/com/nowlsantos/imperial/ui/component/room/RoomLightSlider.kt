@@ -30,9 +30,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.nowlsantos.imperial.ui.theme.GoldPen
-import com.nowlsantos.imperial.ui.theme.ImperialGold
-import com.nowlsantos.imperial.ui.theme.WhitePen
+import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.sfTypography
 import kotlin.math.roundToInt
 
@@ -60,6 +58,7 @@ fun RoomLightCard(
         label = "roomBrightnessAnimation"
     )
     val displayedPercent = if (isDragged) brightnessPercent else animatedBrightness.roundToInt()
+    val colors = ImperialTheme.colors
 
     RoomControlCard(
         modifier = modifier,
@@ -74,7 +73,7 @@ fun RoomLightCard(
                 Text(
                     text = "Room Light",
                     style = sfTypography.titleMedium,
-                    color = WhitePen,
+                    color = colors.textPrimary,
                     fontWeight = FontWeight.Normal,
                     fontSize = 15.sp
                 )
@@ -97,10 +96,10 @@ fun RoomLightCard(
                         modifier = Modifier
                             .size(20.dp)
                             .clip(CircleShape)
-                            .background(if (displayedPercent > 0) ImperialGold else WhitePen.copy(alpha = 0.85f))
+                            .background(if (displayedPercent > 0) colors.accentGoldBright else colors.textPrimary.copy(alpha = 0.85f))
                             .border(
                                 width = 1.dp,
-                                color = if (displayedPercent > 0) GoldPen else WhitePen.copy(alpha = 0.4f),
+                                color = if (displayedPercent > 0) colors.accentGold else colors.borderSubtle,
                                 shape = CircleShape
                             )
                     )
@@ -110,8 +109,8 @@ fun RoomLightCard(
                         sliderState = sliderState,
                         modifier = Modifier.height(5.dp),
                         colors = SliderDefaults.colors(
-                            activeTrackColor = GoldPen,
-                            inactiveTrackColor = WhitePen.copy(alpha = 0.14f)
+                            activeTrackColor = colors.accentGoldBright,
+                            inactiveTrackColor = colors.controlTrackInactive
                         ),
                         drawStopIndicator = {}
                     )
@@ -123,7 +122,7 @@ fun RoomLightCard(
             Text(
                 text = "Brightness ${displayedPercent}%",
                 style = sfTypography.bodySmall,
-                color = if (displayedPercent > 0) GoldPen.copy(alpha = 0.9f) else WhitePen.copy(alpha = 0.7f),
+                color = if (displayedPercent > 0) colors.accentGoldBright else colors.textSecondary,
                 fontWeight = FontWeight.Normal,
                 fontSize = 13.sp
             )

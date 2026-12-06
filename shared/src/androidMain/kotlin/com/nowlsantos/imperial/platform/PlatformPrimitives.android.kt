@@ -95,3 +95,22 @@ actual fun showPlatformToast(message: String) {
 actual fun exitPlatformApp() {
     AndroidPlatformContext.getCurrentActivity()?.finishAndRemoveTask()
 }
+
+private const val PREFS_NAME = "imperial_prefs"
+
+actual fun getPlatformBooleanPreference(key: String, defaultValue: Boolean): Boolean {
+    val ctx = AndroidPlatformContext.applicationContext ?: return defaultValue
+    return runCatching {
+        ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getBoolean(key, defaultValue)
+    }.getOrDefault(defaultValue)
+}
+
+actual fun setPlatformBooleanPreference(key: String, value: Boolean) {
+    val ctx = AndroidPlatformContext.applicationContext ?: return
+    runCatching {
+        ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(key, value)
+            .apply()
+    }
+}

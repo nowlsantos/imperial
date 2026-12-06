@@ -18,9 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.nowlsantos.imperial.ui.theme.BlackPen
-import com.nowlsantos.imperial.ui.theme.ImperialGold
-import com.nowlsantos.imperial.ui.theme.WhitePen
+import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.sfTypography
 import com.nowlsantos.imperial.utils.LoadImage
 import com.nowlsantos.imperial.utils.getMediaDrawable
@@ -38,12 +36,15 @@ fun RadioRemoteController(
 ) {
     var isPlaying by remember { mutableStateOf(true) }
     var isMuted by remember { mutableStateOf(false) }
+    val colors = ImperialTheme.colors
+    val buttonBg = if (activeItem != null) colors.controlSurfaceInactive else colors.pillBackground
+    val buttonContentColor = if (activeItem != null) colors.textPrimary else colors.textMuted
 
     Card(
         //modifier = Modifier.width(360.dp),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = WhitePen.copy(alpha = 0.05f)),
-        border = BorderStroke(1.dp, WhitePen.copy(alpha = 0.1f))
+        colors = CardDefaults.cardColors(containerColor = colors.cardSurface),
+        border = BorderStroke(1.dp, colors.borderSubtle)
     ) {
         Column(
             modifier = Modifier
@@ -60,19 +61,19 @@ fun RadioRemoteController(
                 Text(
                     text = if (activeItem != null) "HI-FI AUDIO STREAM" else "RADIO CONTROLLER",
                     style = sfTypography.labelMedium,
-                    color = WhitePen.copy(alpha = 0.6f),
+                    color = colors.textSecondary,
                     letterSpacing = 1.sp
                 )
                 if (activeItem != null) {
                     Surface(
                         shape = RoundedCornerShape(4.dp),
-                        color = ImperialGold.copy(alpha = 0.2f),
-                        border = BorderStroke(1.dp, ImperialGold)
+                        color = colors.accentGoldBright.copy(alpha = 0.2f),
+                        border = BorderStroke(1.dp, colors.accentGoldBright)
                     ) {
                         Text(
                             text = "STEREO",
                             style = sfTypography.labelSmall,
-                            color = ImperialGold,
+                            color = colors.accentGoldBright,
                             fontWeight = FontWeight.Bold,
                             fontSize = 9.sp,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -84,7 +85,7 @@ fun RadioRemoteController(
             Text(
                 text = activeItem?.name ?: "Select a Radio Station",
                 style = sfTypography.titleMedium,
-                color = ImperialGold,
+                color = colors.accentGoldBright,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -97,7 +98,7 @@ fun RadioRemoteController(
                     .fillMaxWidth()
                     .height(160.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(WhitePen.copy(alpha = 0.08f)),
+                    .background(colors.mediaArtworkBacking),
                 contentAlignment = Alignment.Center
             ) {
                 val heroImageRes = if (activeItem != null) {
@@ -128,9 +129,9 @@ fun RadioRemoteController(
                         .weight(1f)
                         .height(48.dp)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(WhitePen.copy(alpha = if (activeItem != null) 0.1f else 0.04f))
+                        .background(buttonBg)
                 ) {
-                    Icon(Icons.Default.SkipPrevious, "Previous Station", tint = if (activeItem != null) WhitePen else WhitePen.copy(alpha = 0.3f))
+                    Icon(Icons.Default.SkipPrevious, "Previous Station", tint = buttonContentColor)
                 }
 
                 IconButton(
@@ -145,9 +146,9 @@ fun RadioRemoteController(
                         .weight(1f)
                         .height(48.dp)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(WhitePen.copy(alpha = if (activeItem != null) 0.1f else 0.04f))
+                        .background(buttonBg)
                 ) {
-                    Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "Play/Pause", tint = if (activeItem != null) ImperialGold else ImperialGold.copy(alpha = 0.3f))
+                    Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "Play/Pause", tint = if (activeItem != null) colors.accentGoldBright else colors.accentGoldBright.copy(alpha = 0.3f))
                 }
 
                 IconButton(
@@ -157,9 +158,9 @@ fun RadioRemoteController(
                         .weight(1f)
                         .height(48.dp)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(WhitePen.copy(alpha = if (activeItem != null) 0.1f else 0.04f))
+                        .background(buttonBg)
                 ) {
-                    Icon(Icons.Default.SkipNext, "Next Station", tint = if (activeItem != null) WhitePen else WhitePen.copy(alpha = 0.3f))
+                    Icon(Icons.Default.SkipNext, "Next Station", tint = buttonContentColor)
                 }
             }
 
@@ -177,9 +178,9 @@ fun RadioRemoteController(
                         .weight(1f)
                         .height(48.dp)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(WhitePen.copy(alpha = if (activeItem != null) 0.1f else 0.04f))
+                        .background(buttonBg)
                 ) {
-                    Icon(Icons.Default.Remove, "Volume Down", tint = if (activeItem != null) WhitePen else WhitePen.copy(alpha = 0.3f))
+                    Icon(Icons.Default.Remove, "Volume Down", tint = buttonContentColor)
                 }
 
                 IconButton(
@@ -194,9 +195,9 @@ fun RadioRemoteController(
                         .weight(1f)
                         .height(48.dp)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(WhitePen.copy(alpha = if (activeItem != null) 0.1f else 0.04f))
+                        .background(buttonBg)
                 ) {
-                    Icon(if (isMuted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp, "Mute", tint = if (activeItem != null) WhitePen else WhitePen.copy(alpha = 0.3f))
+                    Icon(if (isMuted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp, "Mute", tint = buttonContentColor)
                 }
 
                 IconButton(
@@ -206,9 +207,9 @@ fun RadioRemoteController(
                         .weight(1f)
                         .height(48.dp)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(WhitePen.copy(alpha = if (activeItem != null) 0.1f else 0.04f))
+                        .background(buttonBg)
                 ) {
-                    Icon(Icons.Default.Add, "Volume Up", tint = if (activeItem != null) WhitePen else WhitePen.copy(alpha = 0.3f))
+                    Icon(Icons.Default.Add, "Volume Up", tint = buttonContentColor)
                 }
             }
 
@@ -223,16 +224,17 @@ fun RadioRemoteController(
                     .height(50.dp),
                 shape = RoundedCornerShape(10.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = ImperialGold,
-                    disabledContainerColor = ImperialGold.copy(alpha = 0.3f)
+                    containerColor = colors.accentGoldBright,
+                    disabledContainerColor = colors.accentGoldBright.copy(alpha = 0.3f)
                 )
             ) {
-                Icon(Icons.Default.GraphicEq, contentDescription = null, tint = BlackPen, modifier = Modifier.size(20.dp))
+                val ctaTint = if (activeItem != null) colors.onAccentGold else colors.onAccentGold.copy(alpha = 0.5f)
+                Icon(Icons.Default.GraphicEq, contentDescription = null, tint = ctaTint, modifier = Modifier.size(20.dp))
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "Stream to Room",
                     style = sfTypography.titleSmall,
-                    color = if (activeItem != null) BlackPen else BlackPen.copy(alpha = 0.5f),
+                    color = ctaTint,
                     fontWeight = FontWeight.Bold
                 )
             }

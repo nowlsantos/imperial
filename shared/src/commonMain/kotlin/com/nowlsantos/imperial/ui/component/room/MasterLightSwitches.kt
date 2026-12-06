@@ -23,10 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nowlsantos.imperial.ui.component.widget.debouncedClick
 import com.nowlsantos.imperial.ui.theme.ConciergeMotion
-import com.nowlsantos.imperial.ui.theme.ImperialGold
-import com.nowlsantos.imperial.ui.theme.MenuCardSurface
-import com.nowlsantos.imperial.ui.theme.MenuCloseButtonBackground
-import com.nowlsantos.imperial.ui.theme.WhitePen
+import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.sfTypography
 
 /**
@@ -38,8 +35,9 @@ fun RoomControlCard(
     isHighlighted: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val colors = ImperialTheme.colors
     val borderColor by animateColorAsState(
-        targetValue = if (isHighlighted) ImperialGold else WhitePen.copy(alpha = 0.08f),
+        targetValue = if (isHighlighted) colors.accentGoldBright else colors.borderSubtle,
         animationSpec = ConciergeMotion.smoothTween(260),
         label = "roomCardBorder"
     )
@@ -47,7 +45,7 @@ fun RoomControlCard(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
-        color = MenuCardSurface,
+        color = colors.cardSurface,
         border = BorderStroke(
             width = if (isHighlighted) 1.5.dp else 0.8.dp,
             color = borderColor
@@ -63,7 +61,7 @@ fun RoomControlCard(
 }
 
 /**
- * Shared ON/OFF pill button matching the Imperial dark-luxury theme.
+ * Shared ON/OFF pill button matching the Imperial theme.
  */
 @Composable
 fun RoomTogglePillButton(
@@ -71,18 +69,19 @@ fun RoomTogglePillButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = ImperialTheme.colors
     val containerColor by animateColorAsState(
-        targetValue = if (isOn) ImperialGold.copy(alpha = 0.22f) else MenuCloseButtonBackground,
+        targetValue = if (isOn) colors.accentGoldBright.copy(alpha = 0.20f) else colors.controlSurfaceInactive,
         animationSpec = ConciergeMotion.smoothTween(220),
         label = "pillBg"
     )
     val borderColor by animateColorAsState(
-        targetValue = if (isOn) ImperialGold else WhitePen.copy(alpha = 0.14f),
+        targetValue = if (isOn) colors.accentGoldBright else colors.borderSubtle,
         animationSpec = ConciergeMotion.smoothTween(220),
         label = "pillBorder"
     )
     val labelColor by animateColorAsState(
-        targetValue = if (isOn) ImperialGold else WhitePen.copy(alpha = 0.9f),
+        targetValue = if (isOn) colors.accentGoldBright else colors.textPrimary.copy(alpha = 0.9f),
         animationSpec = ConciergeMotion.smoothTween(220),
         label = "pillLabel"
     )
@@ -123,6 +122,7 @@ fun RoomToggleRowCard(
     modifier: Modifier = Modifier,
     isHighlighted: Boolean = false
 ) {
+    val colors = ImperialTheme.colors
     RoomControlCard(
         modifier = modifier,
         isHighlighted = isHighlighted
@@ -135,7 +135,7 @@ fun RoomToggleRowCard(
             Text(
                 text = title,
                 style = sfTypography.titleMedium,
-                color = WhitePen,
+                color = colors.textPrimary,
                 fontWeight = FontWeight.Normal,
                 fontSize = 15.sp
             )

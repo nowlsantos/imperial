@@ -16,11 +16,10 @@ import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.nowlsantos.imperial.ui.theme.GoldPen
-import com.nowlsantos.imperial.ui.theme.ImperialCharcoal
-import com.nowlsantos.imperial.ui.theme.WhitePen
+import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.sfTypography
 import com.nowlsantos.imperial.utils.getCardImageResource
+import com.nowlsantos.imperial.utils.iconColorFilter
 import com.nowlsantos.common.DocumentNode
 
 /**
@@ -33,6 +32,7 @@ fun MasterCard(
     node: DocumentNode,
     onClick: () -> Unit
 ) {
+    val colors = ImperialTheme.colors
     Surface(
         modifier = Modifier
             .fillMaxSize()
@@ -43,8 +43,8 @@ fun MasterCard(
                 onClick = onClick
             ),
         shape = RoundedCornerShape(16.dp),
-        color = ImperialCharcoal.copy(alpha = 0.80f),
-        border = BorderStroke(1.dp, WhitePen.copy(alpha = 0.25f)),
+        color = colors.cardSurface,
+        border = BorderStroke(1.dp, colors.borderSubtle),
     ) {
         Column(
             modifier = Modifier.fillMaxSize(),
@@ -58,7 +58,8 @@ fun MasterCard(
                 painter = painterResource(imageResId),
                 contentDescription = node.name,
                 modifier = Modifier.size(70.dp),
-                contentScale = ContentScale.Fit
+                contentScale = ContentScale.Fit,
+                colorFilter = iconColorFilter(imageResId, colors)
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -66,7 +67,7 @@ fun MasterCard(
             Text(
                 text = node.name,
                 style = sfTypography.titleLarge,
-                color = GoldPen,
+                color = colors.accentGoldBright,
                 textAlign = TextAlign.Center,
                 letterSpacing = 1.5.sp
             )

@@ -30,7 +30,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Mail
 import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.RoomService
@@ -41,6 +43,8 @@ import androidx.compose.material.icons.outlined.Tv
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -65,26 +69,23 @@ import com.nowlsantos.imperial.resources.menu_dining
 import com.nowlsantos.imperial.resources.menu_guest_services
 import com.nowlsantos.imperial.resources.menu_language
 import com.nowlsantos.imperial.resources.menu_messages
+import com.nowlsantos.imperial.resources.menu_mode
+import com.nowlsantos.imperial.resources.menu_mode_dark
+import com.nowlsantos.imperial.resources.menu_mode_light
 import com.nowlsantos.imperial.resources.menu_my_orders
 import com.nowlsantos.imperial.resources.menu_penchat
 import com.nowlsantos.imperial.resources.menu_room_control
 import com.nowlsantos.imperial.resources.menu_section_hotel
 import com.nowlsantos.imperial.resources.menu_section_language
 import com.nowlsantos.imperial.resources.menu_section_my_stay
+import com.nowlsantos.imperial.resources.menu_section_settings
 import com.nowlsantos.imperial.resources.menu_shopping
 import com.nowlsantos.imperial.resources.menu_spa_wellness
 import com.nowlsantos.imperial.resources.menu_title
 import com.nowlsantos.imperial.resources.menu_tv_remote
 import com.nowlsantos.imperial.ui.component.findNodeOrSynthetic
-import com.nowlsantos.imperial.ui.theme.BlackPen
 import com.nowlsantos.imperial.ui.theme.ConciergeMotion
-import com.nowlsantos.imperial.ui.theme.GoldPen
-import com.nowlsantos.imperial.ui.theme.MenuCardSurface
-import com.nowlsantos.imperial.ui.theme.MenuCloseButtonBackground
-import com.nowlsantos.imperial.ui.theme.MenuIconBadgeBackground
-import com.nowlsantos.imperial.ui.theme.MenuSectionHeaderGrey
-import com.nowlsantos.imperial.ui.theme.MenuSheetBackground
-import com.nowlsantos.imperial.ui.theme.WhitePen
+import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.sfTypography
 import org.jetbrains.compose.resources.stringResource
 
@@ -94,13 +95,16 @@ fun HamburgerMenuSheet(
     nodes: List<DocumentNode>,
     activeLanguage: String,
     activeOrdersCount: Int = 0,
+    isDarkMode: Boolean = true,
     scrollEvent: ScrollEvent? = null,
     onScrollStatusChanged: (canScrollDown: Boolean, canScrollUp: Boolean) -> Unit = { _, _ -> },
     onDismiss: () -> Unit,
     onHomeClick: () -> Unit,
     onNodeClick: (DocumentNode) -> Unit,
-    onOpenModal: (TopBarDialogType) -> Unit
+    onOpenModal: (TopBarDialogType) -> Unit,
+    onThemeToggle: () -> Unit = {}
 ) {
+    val colors = ImperialTheme.colors
     val languageCode = remember(activeLanguage) {
         when {
             activeLanguage.contains("Chinese", ignoreCase = true) -> "ZH"
@@ -155,7 +159,7 @@ fun HamburgerMenuSheet(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(BlackPen.copy(alpha = 0.65f))
+                .background(colors.scrimBackdrop)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -180,7 +184,7 @@ fun HamburgerMenuSheet(
                         onClick = {}
                     ),
                 shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-                color = MenuSheetBackground
+                color = colors.sheetBackground
             ) {
                     Column(
                         modifier = Modifier
@@ -196,7 +200,7 @@ fun HamburgerMenuSheet(
                                 .align(Alignment.CenterHorizontally)
                                 .size(width = 38.dp, height = 4.dp)
                                 .clip(RoundedCornerShape(2.dp))
-                                .background(WhitePen.copy(alpha = 0.35f))
+                                .background(colors.textPrimary.copy(alpha = 0.25f))
                         )
 
                         Spacer(modifier = Modifier.height(14.dp))
@@ -210,7 +214,7 @@ fun HamburgerMenuSheet(
                             Text(
                                 text = stringResource(Res.string.menu_title),
                                 style = sfTypography.titleLarge,
-                                color = WhitePen,
+                                color = colors.textPrimary,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 20.sp
                             )
@@ -220,13 +224,13 @@ fun HamburgerMenuSheet(
                                     .size(34.dp)
                                     .clickable(onClick = onDismiss),
                                 shape = CircleShape,
-                                color = MenuCloseButtonBackground
+                                color = colors.closeButtonBackground
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
                                         imageVector = Icons.Default.Close,
                                         contentDescription = stringResource(Res.string.close_label),
-                                        tint = WhitePen,
+                                        tint = colors.textPrimary,
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }
@@ -319,6 +323,19 @@ fun HamburgerMenuSheet(
                                 )
                             }
 
+                            // SETTINGS
+                            MenuSection(title = stringResource(Res.string.menu_section_settings)) {
+                                MenuSwitchRowItem(
+                                    icon = if (isDarkMode) Icons.Outlined.DarkMode else Icons.Outlined.LightMode,
+                                    label = stringResource(Res.string.menu_mode),
+                                    valueText = stringResource(
+                                        if (isDarkMode) Res.string.menu_mode_dark else Res.string.menu_mode_light
+                                    ),
+                                    checked = isDarkMode,
+                                    onCheckedChange = { onThemeToggle() }
+                                )
+                            }
+
                             Spacer(modifier = Modifier.height(16.dp))
                         }
                     }
@@ -332,11 +349,12 @@ private fun MenuSection(
     title: String,
     content: @Composable () -> Unit
 ) {
+    val colors = ImperialTheme.colors
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
             text = title,
             style = sfTypography.labelMedium,
-            color = MenuSectionHeaderGrey,
+            color = colors.textMuted,
             letterSpacing = 1.sp,
             fontSize = 12.sp,
             modifier = Modifier.padding(start = 4.dp, bottom = 10.dp)
@@ -345,7 +363,7 @@ private fun MenuSection(
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(12.dp),
-            color = MenuCardSurface
+            color = colors.cardSurface
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 content()
@@ -361,6 +379,7 @@ private fun MenuRowItem(
     trailingText: String? = null,
     onClick: () -> Unit
 ) {
+    val colors = ImperialTheme.colors
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -371,13 +390,13 @@ private fun MenuRowItem(
         Surface(
             modifier = Modifier.size(34.dp),
             shape = RoundedCornerShape(8.dp),
-            color = MenuIconBadgeBackground
+            color = colors.iconBadgeBackground
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = icon,
                     contentDescription = label,
-                    tint = GoldPen,
+                    tint = colors.accentGold,
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -388,7 +407,7 @@ private fun MenuRowItem(
         Text(
             text = label,
             style = sfTypography.bodyLarge,
-            color = WhitePen,
+            color = colors.textPrimary,
             fontWeight = FontWeight.Normal,
             modifier = Modifier.weight(1f)
         )
@@ -397,7 +416,7 @@ private fun MenuRowItem(
             Text(
                 text = trailingText,
                 style = sfTypography.bodyMedium,
-                color = WhitePen.copy(alpha = 0.65f),
+                color = colors.textSecondary,
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier.padding(end = 8.dp)
             )
@@ -406,8 +425,72 @@ private fun MenuRowItem(
         Icon(
             imageVector = Icons.Default.ChevronRight,
             contentDescription = null,
-            tint = WhitePen.copy(alpha = 0.55f),
+            tint = colors.textMuted,
             modifier = Modifier.size(18.dp)
+        )
+    }
+}
+
+@Composable
+private fun MenuSwitchRowItem(
+    icon: ImageVector,
+    label: String,
+    valueText: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    val colors = ImperialTheme.colors
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onCheckedChange(!checked) }
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Surface(
+            modifier = Modifier.size(34.dp),
+            shape = RoundedCornerShape(8.dp),
+            color = colors.iconBadgeBackground
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = label,
+                    tint = colors.accentGold,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.width(14.dp))
+
+        Text(
+            text = label,
+            style = sfTypography.bodyLarge,
+            color = colors.textPrimary,
+            fontWeight = FontWeight.Normal,
+            modifier = Modifier.weight(1f)
+        )
+
+        Text(
+            text = valueText,
+            style = sfTypography.bodyMedium,
+            color = colors.textSecondary,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.padding(end = 10.dp)
+        )
+
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = colors.accentGold,
+                checkedTrackColor = colors.accentGoldBright.copy(alpha = 0.25f),
+                checkedBorderColor = colors.accentGoldBright,
+                uncheckedThumbColor = colors.textPrimary.copy(alpha = 0.85f),
+                uncheckedTrackColor = colors.closeButtonBackground,
+                uncheckedBorderColor = colors.borderSubtle
+            )
         )
     }
 }
@@ -417,6 +500,6 @@ private fun MenuSectionDivider() {
     HorizontalDivider(
         modifier = Modifier.padding(horizontal = 16.dp),
         thickness = 0.5.dp,
-        color = WhitePen.copy(alpha = 0.08f)
+        color = ImperialTheme.colors.dividerSubtle
     )
 }

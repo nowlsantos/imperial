@@ -26,9 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.nowlsantos.common.DocumentNode
 import com.nowlsantos.imperial.platform.formatDecimal2
-import com.nowlsantos.imperial.ui.theme.BlackPen
-import com.nowlsantos.imperial.ui.theme.ImperialGold
-import com.nowlsantos.imperial.ui.theme.WhitePen
+import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.sfTypography
 
 /**
@@ -77,6 +75,7 @@ fun CheckboxSelectionGroupCard(
         onToggleExpand = onToggleExpand
     ) {
         group.children.forEachIndexed { idx, option ->
+            val colors = ImperialTheme.colors
             val optTrim = option.name.trim()
             val isChecked = checkedList.any { it.equals(optTrim, ignoreCase = true) }
             val canToggleOn = maxSelections == null || checkedCount < maxSelections
@@ -102,14 +101,14 @@ fun CheckboxSelectionGroupCard(
                         .border(
                             width = 2.dp,
                             color = when {
-                                isChecked -> ImperialGold
-                                canToggleOn -> Color.White.copy(alpha = 0.35f)
-                                else -> Color.White.copy(alpha = 0.14f)
+                                isChecked -> colors.accentGoldBright
+                                canToggleOn -> colors.textPrimary.copy(alpha = 0.35f)
+                                else -> colors.textPrimary.copy(alpha = 0.14f)
                             },
                             shape = RoundedCornerShape(4.dp)
                         )
                         .background(
-                            color = if (isChecked) ImperialGold else Color.Transparent,
+                            color = if (isChecked) colors.accentGoldBright else Color.Transparent,
                             shape = RoundedCornerShape(4.dp)
                         ),
                     contentAlignment = Alignment.Center
@@ -118,7 +117,7 @@ fun CheckboxSelectionGroupCard(
                         Icon(
                             imageVector = Icons.Default.Check,
                             contentDescription = null,
-                            tint = BlackPen,
+                            tint = colors.onAccentGold,
                             modifier = Modifier.size(14.dp)
                         )
                     }
@@ -131,9 +130,9 @@ fun CheckboxSelectionGroupCard(
                         text = option.name,
                         style = sfTypography.bodyLarge,
                         color = when {
-                            isChecked -> WhitePen
-                            canToggleOn -> WhitePen.copy(alpha = 0.78f)
-                            else -> WhitePen.copy(alpha = 0.35f)
+                            isChecked -> colors.textPrimary
+                            canToggleOn -> colors.textPrimary.copy(alpha = 0.78f)
+                            else -> colors.textMuted
                         },
                         fontWeight = if (isChecked) FontWeight.SemiBold else FontWeight.Normal
                     )
@@ -141,7 +140,7 @@ fun CheckboxSelectionGroupCard(
                         Text(
                             text = option.content,
                             style = sfTypography.bodySmall,
-                            color = WhitePen.copy(alpha = 0.48f),
+                            color = colors.textSecondary,
                             modifier = Modifier.padding(top = 2.dp)
                         )
                     }
@@ -153,7 +152,7 @@ fun CheckboxSelectionGroupCard(
                     Text(
                         text = "+€${formatDecimal2(optionPrice)}",
                         style = sfTypography.bodyMedium,
-                        color = ImperialGold,
+                        color = colors.accentGoldBright,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1
                     )

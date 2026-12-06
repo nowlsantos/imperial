@@ -10,10 +10,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.nowlsantos.imperial.ui.theme.ImperialGold
+import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.sfTypography
 
 /**
@@ -27,6 +26,7 @@ fun ServiceActionWidget(
     status: String?,
     iconType: String = "SERVICE"
 ) {
+    val colors = ImperialTheme.colors
     val icon = when {
         iconType.uppercase().contains("SPA") || iconType.uppercase().contains("MASSAGE") || iconType.uppercase().contains("FACIAL") || iconType.uppercase().contains("WELLNESS")
             -> Icons.Default.Spa
@@ -51,7 +51,7 @@ fun ServiceActionWidget(
     ) {
         Surface(
             shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+            color = colors.cardSurface,
             modifier = Modifier.size(180.dp)
         ) {
             Box(contentAlignment = Alignment.Center) {
@@ -59,7 +59,7 @@ fun ServiceActionWidget(
                     imageVector = icon,
                     contentDescription = null,
                     modifier = Modifier.size(72.dp),
-                    tint = ImperialGold
+                    tint = colors.accentGoldBright
                 )
             }
         }
@@ -69,7 +69,7 @@ fun ServiceActionWidget(
         Text(
             text = title.uppercase(),
             style = sfTypography.titleLarge,
-            color = ImperialGold,
+            color = colors.accentGoldBright,
             letterSpacing = 2.sp
         )
 
@@ -78,7 +78,7 @@ fun ServiceActionWidget(
             Text(
                 text = subtitle,
                 style = sfTypography.bodyLarge,
-                color = Color.White
+                color = colors.textPrimary
             )
         }
 
@@ -86,13 +86,13 @@ fun ServiceActionWidget(
             Spacer(modifier = Modifier.height(16.dp))
             Surface(
                 shape = RoundedCornerShape(8.dp),
-                color = ImperialGold.copy(alpha = 0.2f),
-                border = BorderStroke(1.dp, ImperialGold.copy(alpha = 0.4f))
+                color = colors.accentGoldBright.copy(alpha = 0.2f),
+                border = BorderStroke(1.dp, colors.accentGoldBright.copy(alpha = 0.4f))
             ) {
                 Text(
                     text = status.uppercase(),
                     style = sfTypography.labelMedium,
-                    color = ImperialGold,
+                    color = colors.accentGoldBright,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                 )
             }

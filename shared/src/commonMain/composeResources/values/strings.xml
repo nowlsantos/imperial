@@ -21,9 +21,13 @@
     <string name="menu_section_my_stay">MY STAY</string>
     <string name="menu_section_language">LANGUAGE</string>
     <string name="menu_section_hotel">HOTEL</string>
+    <string name="menu_section_settings">SETTINGS</string>
     <string name="menu_messages">Messages</string>
     <string name="menu_my_orders">My Orders</string>
     <string name="menu_language">Language</string>
+    <string name="menu_mode">Mode</string>
+    <string name="menu_mode_dark">Dark</string>
+    <string name="menu_mode_light">Light</string>
     <string name="menu_back_to_main">Back to Main Menu</string>
     <string name="menu_room_control">Room Control</string>
     <string name="menu_tv_remote">TV Remote</string>

@@ -8,7 +8,9 @@ import com.nowlsantos.imperial.domain.order.SelectionOrderCalculator
 import com.nowlsantos.imperial.domain.sync.BrainConnectionWatchdog
 import com.nowlsantos.imperial.domain.sync.SyncResult
 import com.nowlsantos.imperial.platform.currentTimeMillis
+import com.nowlsantos.imperial.platform.getPlatformBooleanPreference
 import com.nowlsantos.imperial.platform.ioDispatcher
+import com.nowlsantos.imperial.platform.setPlatformBooleanPreference
 import com.nowlsantos.imperial.presentation.coordinator.GeminiLiveActionCoordinator
 import com.nowlsantos.imperial.repository.ConciergeRepository
 import com.nowlsantos.imperial.resources.Res
@@ -62,7 +64,12 @@ class ConciergeViewModel(
     initialRootTree: DocumentNode? = null
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(ConciergeUiState(isLoading = initialRootTree == null))
+    private val _uiState = MutableStateFlow(
+        ConciergeUiState(
+            isLoading = initialRootTree == null,
+            isDarkMode = getPlatformBooleanPreference(THEME_PREF_KEY, defaultValue = true)
+        )
+    )
     val uiState: StateFlow<ConciergeUiState> = _uiState.asStateFlow()
 
     private val _uiEffect = MutableSharedFlow<ConciergeUiEffect>(extraBufferCapacity = 16)
@@ -283,7 +290,14 @@ class ConciergeViewModel(
         Logger.d("UI EVENT: $event")
         when (event) {
             is ConciergeUiEvent.OnMicClicked -> toggleListening()
-            is ConciergeUiEvent.OnThemeToggled -> _uiState.update { it.copy(isDarkMode = !it.isDarkMode) }
+            is ConciergeUiEvent.OnThemeToggled -> {
+                var newDarkMode = true
+                _uiState.update {
+                    newDarkMode = !it.isDarkMode
+                    it.copy(isDarkMode = newDarkMode)
+                }
+                setPlatformBooleanPreference(THEME_PREF_KEY, newDarkMode)
+            }
             is ConciergeUiEvent.OnBackClicked -> navigateBackLocally()
             is ConciergeUiEvent.OnHomeClicked -> navigateHomeLocally()
             is ConciergeUiEvent.OnNodeSelected -> {
@@ -464,5 +478,9 @@ class ConciergeViewModel(
 
     internal fun findPathToNode(targetName: String, root: DocumentNode): List<DocumentNode>? {
         return navigationEngine.findPathToNode(targetName, root)
+    }
+
+    companion object {
+        const val THEME_PREF_KEY = "is_dark_mode"
     }
 }

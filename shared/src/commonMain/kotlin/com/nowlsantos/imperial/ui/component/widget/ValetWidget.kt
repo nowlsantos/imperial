@@ -17,9 +17,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nowlsantos.imperial.resources.Res
 import com.nowlsantos.imperial.resources.valet_icon
-import com.nowlsantos.imperial.ui.theme.GoldPen
+import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.IndicatorBlue
 import com.nowlsantos.imperial.ui.theme.sfTypography
+import com.nowlsantos.imperial.utils.iconColorFilter
 import org.jetbrains.compose.resources.painterResource
 
 @Composable
@@ -27,8 +28,9 @@ fun ValetWidget(
     isActive: Boolean = false,
     onClick: () -> Unit = {}
 ) {
+    val colors = ImperialTheme.colors
     val activeColorAnimation by animateColorAsState(
-        targetValue = if (isActive) IndicatorBlue else GoldPen.copy(alpha = 0.85f),
+        targetValue = if (isActive) IndicatorBlue else colors.accentGoldBright,
         animationSpec = tween(300),
         label = "valetColor"
     )
@@ -43,7 +45,7 @@ fun ValetWidget(
             contentDescription = "Valet Icon",
             modifier = Modifier,
             contentScale = ContentScale.Fit,
-            colorFilter = if (isActive) ColorFilter.tint(activeColorAnimation) else null
+            colorFilter = if (isActive) ColorFilter.tint(activeColorAnimation) else iconColorFilter(Res.drawable.valet_icon, colors)
         )
 
         Text(

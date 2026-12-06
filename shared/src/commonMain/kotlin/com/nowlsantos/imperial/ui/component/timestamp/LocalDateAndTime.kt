@@ -16,7 +16,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.nowlsantos.imperial.platform.getCurrentLocalDateFormatted
 import com.nowlsantos.imperial.platform.getCurrentLocalTimeFormatted
-import com.nowlsantos.imperial.ui.theme.WhitePen
+import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.sfTypography
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
@@ -36,6 +36,7 @@ fun LocalDateAndTime(
         }
     }
 
+    val colors = ImperialTheme.colors
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally
@@ -43,7 +44,7 @@ fun LocalDateAndTime(
         Text(
             text = timeText,
             style = sfTypography.headlineMedium,
-            color = WhitePen,
+            color = colors.textPrimary,
             fontWeight = FontWeight.Normal
         )
 
@@ -52,7 +53,7 @@ fun LocalDateAndTime(
         Text(
             text = dateText,
             style = sfTypography.titleSmall,
-            color = WhitePen.copy(alpha = 0.85f)
+            color = colors.textSecondary
         )
     }
 }

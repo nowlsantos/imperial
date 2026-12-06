@@ -34,7 +34,7 @@ import com.nowlsantos.imperial.presentation.OrderState
 import com.nowlsantos.imperial.presentation.PlacedOrder
 import com.nowlsantos.imperial.presentation.ScrollEvent
 import com.nowlsantos.imperial.ui.theme.ConciergeMotion
-import com.nowlsantos.imperial.ui.theme.ImperialGold
+import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.RedPen
 import com.nowlsantos.imperial.ui.theme.WhitePen
 import com.nowlsantos.imperial.ui.theme.sfTypography
@@ -80,6 +80,7 @@ fun MyOrdersModal(
     }
 
     val orderedHistory = pastOrders.asReversed()
+    val colors = ImperialTheme.colors
 
     Column(
         modifier = Modifier
@@ -90,7 +91,7 @@ fun MyOrdersModal(
         Text(
             text = "My Orders",
             style = sfTypography.headlineMedium,
-            color = ImperialGold,
+            color = colors.accentGoldBright,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(bottom = 18.dp)
         )
@@ -102,14 +103,14 @@ fun MyOrdersModal(
             ) {
                 orderedHistory.forEach { order ->
                     val isCancelled = order.state == OrderState.CANCELLED
-                    val accentColor = if (isCancelled) RedPen.copy(alpha = 0.85f) else ImperialGold
+                    val accentColor = if (isCancelled) RedPen.copy(alpha = 0.85f) else colors.accentGoldBright
 
                     Surface(
                         shape = RoundedCornerShape(16.dp),
-                        color = WhitePen.copy(alpha = 0.05f),
+                        color = colors.pillBackground,
                         border = BorderStroke(
                             1.dp,
-                            if (isCancelled) RedPen.copy(alpha = 0.35f) else ImperialGold.copy(alpha = 0.32f)
+                            if (isCancelled) RedPen.copy(alpha = 0.35f) else colors.accentGoldBright.copy(alpha = 0.35f)
                         ),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -154,7 +155,7 @@ fun MyOrdersModal(
 
                             if (order.basePrice > 0.0 || order.items.isNotEmpty()) {
                                 Spacer(modifier = Modifier.height(10.dp))
-                                HorizontalDivider(color = WhitePen.copy(alpha = 0.08f))
+                                HorizontalDivider(color = colors.dividerSubtle)
                                 Spacer(modifier = Modifier.height(8.dp))
                             }
 
@@ -172,12 +173,12 @@ fun MyOrdersModal(
                                             .weight(1f)
                                             .padding(end = 8.dp),
                                         style = sfTypography.bodyMedium,
-                                        color = WhitePen.copy(alpha = 0.9f)
+                                        color = colors.textPrimary.copy(alpha = 0.9f)
                                     )
                                     Text(
                                         text = "€${formatDecimal2(order.basePrice)}",
                                         style = sfTypography.labelLarge,
-                                        color = WhitePen.copy(alpha = 0.75f),
+                                        color = colors.textSecondary,
                                         maxLines = 1
                                     )
                                 }
@@ -197,12 +198,12 @@ fun MyOrdersModal(
                                             .weight(1f)
                                             .padding(end = 8.dp),
                                         style = sfTypography.bodyMedium,
-                                        color = WhitePen.copy(alpha = 0.9f)
+                                        color = colors.textPrimary.copy(alpha = 0.9f)
                                     )
                                     Text(
                                         text = if (itemPrice > 0) "€${formatDecimal2(itemPrice)}" else "INCLUDED",
                                         style = sfTypography.labelLarge,
-                                        color = if (itemPrice > 0) WhitePen.copy(alpha = 0.75f) else WhitePen.copy(alpha = 0.55f),
+                                        color = if (itemPrice > 0) colors.textSecondary else colors.textMuted,
                                         maxLines = 1
                                     )
                                 }
@@ -234,14 +235,14 @@ fun MyOrdersModal(
             Text(
                 text = "There are no active orders at this time.",
                 style = sfTypography.titleMedium,
-                color = ImperialGold.copy(alpha = 0.9f),
+                color = colors.accentGoldBright.copy(alpha = 0.9f),
                 textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = "Place an order from In-Room Dining or with Aris to track it here.",
                 style = sfTypography.bodyMedium,
-                color = WhitePen.copy(alpha = 0.6f),
+                color = colors.textSecondary,
                 textAlign = TextAlign.Center
             )
         }

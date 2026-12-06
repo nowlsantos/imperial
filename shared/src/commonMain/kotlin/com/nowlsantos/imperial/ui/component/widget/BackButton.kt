@@ -11,26 +11,26 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.nowlsantos.imperial.ui.theme.GoldPen
-import com.nowlsantos.imperial.ui.theme.WhitePen
+import com.nowlsantos.imperial.ui.theme.ImperialTheme
 
 @Composable
 fun BackButton(
     onClick: () -> Unit,
 ) {
+    val colors = ImperialTheme.colors
     Surface(
         modifier = Modifier
             .size(50.dp)
             .debouncedClick(debounceTimeMs = 250L, onClick = onClick),
         shape = CircleShape,
-        color = WhitePen.copy(alpha = 0.15f),
-        contentColor = WhitePen,
+        color = colors.closeButtonBackground,
+        contentColor = colors.textPrimary,
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                 contentDescription = "Back",
-                tint = GoldPen,
+                tint = colors.accentGoldBright,
                 modifier = Modifier.size(40.dp)
             )
         }

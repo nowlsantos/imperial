@@ -18,8 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.nowlsantos.imperial.ui.theme.BlackPen
-import com.nowlsantos.imperial.ui.theme.ImperialGold
+import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.RedPen
 import com.nowlsantos.imperial.ui.theme.WhitePen
 import com.nowlsantos.imperial.ui.theme.sfTypography
@@ -39,12 +38,13 @@ fun TvRemoteController(
 ) {
     var isMuted by remember { mutableStateOf(false) }
     val iconSize = 50.dp
+    val colors = ImperialTheme.colors
 
     Card(
         //modifier = Modifier.width(360.dp),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = WhitePen.copy(alpha = 0.05f)),
-        border = BorderStroke(1.dp, WhitePen.copy(alpha = 0.1f))
+        colors = CardDefaults.cardColors(containerColor = colors.cardSurface),
+        border = BorderStroke(1.dp, colors.borderSubtle)
     ) {
         Column(
             modifier = Modifier
@@ -61,7 +61,7 @@ fun TvRemoteController(
                 Text(
                     text = if (activeItem != null) "LIVE IPTV BROADCAST" else "TV CONTROLLER",
                     style = sfTypography.labelLarge,
-                    color = WhitePen.copy(alpha = 0.6f),
+                    color = colors.textSecondary,
                     letterSpacing = 1.sp
                 )
                 if (activeItem != null) {
@@ -85,7 +85,7 @@ fun TvRemoteController(
             Text(
                 text = activeItem?.name ?: "Select a TV Channel",
                 style = sfTypography.titleMedium,
-                color = ImperialGold,
+                color = colors.accentGoldBright,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -98,7 +98,7 @@ fun TvRemoteController(
                     .fillMaxWidth()
                     .height(220.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(WhitePen.copy(alpha = 0.08f)),
+                    .background(colors.mediaArtworkBacking),
                 contentAlignment = Alignment.Center
             ) {
                 val heroImageRes = if (activeItem != null) {
@@ -122,6 +122,8 @@ fun TvRemoteController(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                val buttonBg = if (activeItem != null) colors.controlSurfaceInactive else colors.pillBackground
+                val buttonContentColor = if (activeItem != null) colors.textPrimary else colors.textMuted
                 IconButton(
                     enabled = activeItem != null,
                     onClick = { activeItem?.let { onMediaControlClick(nodeName, "ChannelDown", it.name) } },
@@ -129,12 +131,12 @@ fun TvRemoteController(
                         .weight(1f)
                         .height(iconSize)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(WhitePen.copy(alpha = if (activeItem != null) 0.1f else 0.04f))
+                        .background(buttonBg)
                 ) {
                     Text(
                         text = "CH -",
                         style = sfTypography.labelLarge,
-                        color = if (activeItem != null) WhitePen else WhitePen.copy(alpha = 0.3f),
+                        color = buttonContentColor,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -146,9 +148,9 @@ fun TvRemoteController(
                         .weight(1f)
                         .height(iconSize)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(WhitePen.copy(alpha = if (activeItem != null) 0.1f else 0.04f))
+                        .background(buttonBg)
                 ) {
-                    Icon(Icons.Default.Info, "TV Guide / EPG", tint = if (activeItem != null) ImperialGold else ImperialGold.copy(alpha = 0.3f))
+                    Icon(Icons.Default.Info, "TV Guide / EPG", tint = if (activeItem != null) colors.accentGoldBright else colors.accentGoldBright.copy(alpha = 0.3f))
                 }
 
                 IconButton(
@@ -158,12 +160,12 @@ fun TvRemoteController(
                         .weight(1f)
                         .height(iconSize)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(WhitePen.copy(alpha = if (activeItem != null) 0.1f else 0.04f))
+                        .background(buttonBg)
                 ) {
                     Text(
                         text = "CH +",
                         style = sfTypography.labelLarge,
-                        color = if (activeItem != null) WhitePen else WhitePen.copy(alpha = 0.3f),
+                        color = buttonContentColor,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -176,18 +178,20 @@ fun TvRemoteController(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                val iconSize = 60.dp
+                val volIconSize = 60.dp
+                val buttonBg = if (activeItem != null) colors.controlSurfaceInactive else colors.pillBackground
+                val buttonContentColor = if (activeItem != null) colors.textPrimary else colors.textMuted
 
                 IconButton(
                     enabled = activeItem != null,
                     onClick = { activeItem?.let { onMediaControlClick(nodeName, "VolumeDown", it.name) } },
                     modifier = Modifier
                         .weight(1f)
-                        .height(iconSize)
+                        .height(volIconSize)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(WhitePen.copy(alpha = if (activeItem != null) 0.1f else 0.04f))
+                        .background(buttonBg)
                 ) {
-                    Icon(Icons.Default.Remove, "Volume Down", tint = if (activeItem != null) WhitePen else WhitePen.copy(alpha = 0.3f))
+                    Icon(Icons.Default.Remove, "Volume Down", tint = buttonContentColor)
                 }
 
                 IconButton(
@@ -200,11 +204,11 @@ fun TvRemoteController(
                     },
                     modifier = Modifier
                         .weight(1f)
-                        .height(iconSize)
+                        .height(volIconSize)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(WhitePen.copy(alpha = if (activeItem != null) 0.1f else 0.04f))
+                        .background(buttonBg)
                 ) {
-                    Icon(if (isMuted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp, "Mute", tint = if (activeItem != null) WhitePen else WhitePen.copy(alpha = 0.3f))
+                    Icon(if (isMuted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp, "Mute", tint = buttonContentColor)
                 }
 
                 IconButton(
@@ -212,11 +216,11 @@ fun TvRemoteController(
                     onClick = { activeItem?.let { onMediaControlClick(nodeName, "VolumeUp", it.name) } },
                     modifier = Modifier
                         .weight(1f)
-                        .height(iconSize)
+                        .height(volIconSize)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(WhitePen.copy(alpha = if (activeItem != null) 0.1f else 0.04f))
+                        .background(buttonBg)
                 ) {
-                    Icon(Icons.Default.Add, "Volume Up", tint = if (activeItem != null) WhitePen else WhitePen.copy(alpha = 0.3f))
+                    Icon(Icons.Default.Add, "Volume Up", tint = buttonContentColor)
                 }
             }
 
@@ -231,16 +235,17 @@ fun TvRemoteController(
                     .height(50.dp),
                 shape = RoundedCornerShape(10.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = ImperialGold,
-                    disabledContainerColor = ImperialGold.copy(alpha = 0.3f)
+                    containerColor = colors.accentGoldBright,
+                    disabledContainerColor = colors.accentGoldBright.copy(alpha = 0.3f)
                 )
             ) {
-                Icon(Icons.Default.Tv, contentDescription = null, tint = BlackPen, modifier = Modifier.size(20.dp))
+                val ctaTint = if (activeItem != null) colors.onAccentGold else colors.onAccentGold.copy(alpha = 0.5f)
+                Icon(Icons.Default.Tv, contentDescription = null, tint = ctaTint, modifier = Modifier.size(20.dp))
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "Cast Channel to TV",
                     style = sfTypography.titleSmall,
-                    color = if (activeItem != null) BlackPen else BlackPen.copy(alpha = 0.5f),
+                    color = ctaTint,
                     fontWeight = FontWeight.Bold
                 )
             }

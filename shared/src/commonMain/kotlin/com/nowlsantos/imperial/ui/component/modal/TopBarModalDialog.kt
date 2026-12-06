@@ -22,8 +22,7 @@ import com.nowlsantos.imperial.resources.Res
 import com.nowlsantos.imperial.resources.close_label
 import com.nowlsantos.imperial.ui.theme.BlackPen
 import com.nowlsantos.imperial.ui.theme.ConciergeMotion
-import com.nowlsantos.imperial.ui.theme.ModalCardDark
-import com.nowlsantos.imperial.ui.theme.WhitePen
+import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.sfTypography
 import org.jetbrains.compose.resources.stringResource
 
@@ -61,10 +60,11 @@ fun TopBarModalDialog(
         enter = fadeIn(ConciergeMotion.smoothTween(ConciergeMotion.MODAL_ENTER_MS)),
         exit = fadeOut(ConciergeMotion.smoothTween(ConciergeMotion.MODAL_EXIT_MS))
     ) {
+        val colors = ImperialTheme.colors
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(BlackPen.copy(alpha = 0.85f))
+                .background(BlackPen.copy(alpha = if (colors.isDark) 0.85f else 0.50f))
                 .clickable { onDismiss() },
             contentAlignment = Alignment.Center
         ) {
@@ -85,8 +85,8 @@ fun TopBarModalDialog(
                     )
                     .clickable(enabled = false) {}, // Consume clicks on card so backdrop click dismisses
                 shape = RoundedCornerShape(20.dp),
-                color = ModalCardDark,
-                border = BorderStroke(1.dp, WhitePen.copy(alpha = 0.12f))
+                color = colors.modalBackground,
+                border = BorderStroke(1.dp, colors.borderSubtle)
             ) {
                 Column(
                     modifier = Modifier
@@ -123,7 +123,7 @@ fun TopBarModalDialog(
                     Surface(
                         shape = RoundedCornerShape(24.dp),
                         color = Color.Transparent,
-                        border = BorderStroke(1.dp, WhitePen.copy(alpha = 0.3f)),
+                        border = BorderStroke(1.dp, colors.borderSubtle),
                         modifier = Modifier
                             .padding(top = 16.dp)
                             .clickable { onDismiss() }
@@ -135,7 +135,7 @@ fun TopBarModalDialog(
                             Text(
                                 text = stringResource(Res.string.close_label),
                                 style = sfTypography.titleLarge,
-                                color = WhitePen
+                                color = colors.textPrimary
                             )
                         }
                     }

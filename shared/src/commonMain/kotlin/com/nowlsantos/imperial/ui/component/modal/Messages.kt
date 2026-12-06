@@ -8,11 +8,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.nowlsantos.imperial.ui.theme.ImperialGold
+import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.sfTypography
 
 @Composable
 fun MessagesModal() {
+    val colors = ImperialTheme.colors
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -20,7 +21,7 @@ fun MessagesModal() {
         Text(
             text = "Messages",
             style = sfTypography.headlineMedium,
-            color = ImperialGold,
+            color = colors.accentGoldBright,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(bottom = 60.dp)
         )
@@ -28,7 +29,7 @@ fun MessagesModal() {
         Text(
             text = "There are no messages in your inbox.",
             style = sfTypography.bodyLarge,
-            color = ImperialGold.copy(alpha = 0.85f),
+            color = colors.accentGoldBright.copy(alpha = 0.85f),
             fontSize = 18.sp
         )
     }

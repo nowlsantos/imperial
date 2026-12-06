@@ -18,8 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nowlsantos.imperial.presentation.ScrollEvent
 import com.nowlsantos.imperial.ui.theme.ConciergeMotion
-import com.nowlsantos.imperial.ui.theme.ImperialGold
-import com.nowlsantos.imperial.ui.theme.WhitePen
+import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.sfTypography
 
 data class LanguageItem(
@@ -75,6 +74,7 @@ fun LanguagesModal(
         }
     }
 
+    val colors = ImperialTheme.colors
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -84,7 +84,7 @@ fun LanguagesModal(
         Text(
             text = "Languages",
             style = sfTypography.headlineMedium,
-            color = ImperialGold,
+            color = colors.accentGoldBright,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(bottom = 20.dp)
         )
@@ -118,7 +118,7 @@ fun LanguagesModal(
                         color = Color.Transparent,
                         border = BorderStroke(
                             width = 2.dp,
-                            color = if (isSelected) ImperialGold else WhitePen.copy(alpha = 0.4f)
+                            color = if (isSelected) colors.accentGoldBright else colors.textPrimary.copy(alpha = 0.4f)
                         ),
                         modifier = Modifier.size(22.dp)
                     ) {}
@@ -126,7 +126,7 @@ fun LanguagesModal(
                     if (isSelected) {
                         Surface(
                             shape = CircleShape,
-                            color = ImperialGold,
+                            color = colors.accentGoldBright,
                             modifier = Modifier.size(10.dp)
                         ) {}
                     }
@@ -143,7 +143,7 @@ fun LanguagesModal(
                 Text(
                     text = lang.name,
                     style = sfTypography.titleMedium,
-                    color = if (isSelected) ImperialGold else WhitePen,
+                    color = if (isSelected) colors.accentGoldBright else colors.textPrimary,
                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
                 )
             }

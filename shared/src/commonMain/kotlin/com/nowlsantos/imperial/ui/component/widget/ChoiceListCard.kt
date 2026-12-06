@@ -15,10 +15,11 @@ import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.nowlsantos.imperial.ui.theme.ImperialCharcoal
-import com.nowlsantos.imperial.ui.theme.WhitePen
+import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.sfTypography
 import com.nowlsantos.imperial.utils.getCardImageResource
+import com.nowlsantos.imperial.utils.iconColorFilter
+import com.nowlsantos.imperial.utils.resolveExactPhotoDrawable
 import com.nowlsantos.common.DocumentNode
 
 /**
@@ -31,26 +32,28 @@ fun ChoiceListCard(
     node: DocumentNode,
     onClick: () -> Unit
 ) {
+    val colors = ImperialTheme.colors
     Surface(
         modifier = Modifier
             .fillMaxSize()
             .debouncedClick(debounceTimeMs = 250L, onClick = onClick),
         shape = RoundedCornerShape(16.dp),
-        color = ImperialCharcoal.copy(alpha = 0.80f),
-        border = BorderStroke(1.dp, WhitePen.copy(alpha = 0.25f)),
-        //onClick = onClick,
+        color = colors.cardSurface,
+        border = BorderStroke(1.dp, colors.borderSubtle),
     ) {
         Box(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.BottomCenter
         ) {
             // Retrieve image resource ID dynamically from node.imageAsset, node.iconName, or node.name
-            val imageResId = getCardImageResource(node)
+            val exactPhoto = resolveExactPhotoDrawable(node.imageAsset)
+            val imageResId = exactPhoto ?: getCardImageResource(node)
 
             Image(
                 painter = painterResource(imageResId),
                 contentDescription = node.name,
                 contentScale = ContentScale.Crop,
+                colorFilter = if (exactPhoto == null) iconColorFilter(imageResId, colors) else null,
                 modifier = Modifier.fillMaxSize()
             )
 
@@ -58,13 +61,13 @@ fun ChoiceListCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(50.dp)
-                    .background(ImperialCharcoal.copy(alpha = 0.8f)),
+                    .background(colors.photoOverlayScrim),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = node.name,
                     style = sfTypography.titleLarge,
-                    color = WhitePen,
+                    color = colors.photoOverlayText,
                     textAlign = TextAlign.Center,
                     letterSpacing = 1.sp
                 )

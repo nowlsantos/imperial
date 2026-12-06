@@ -15,6 +15,7 @@ import platform.Foundation.NSLocale
 import platform.Foundation.NSRecursiveLock
 import platform.Foundation.NSString
 import platform.Foundation.NSTimeZone
+import platform.Foundation.NSUserDefaults
 import platform.Foundation.create
 import platform.Foundation.currentLocale
 import platform.Foundation.decomposedStringWithCanonicalMapping
@@ -90,4 +91,17 @@ actual fun showPlatformToast(message: String) {
 
 actual fun exitPlatformApp() {
     // iOS Human Interface Guidelines forbid programmatic app termination.
+}
+
+actual fun getPlatformBooleanPreference(key: String, defaultValue: Boolean): Boolean {
+    val defaults = NSUserDefaults.standardUserDefaults
+    return if (defaults.objectForKey(key) == null) {
+        defaultValue
+    } else {
+        defaults.boolForKey(key)
+    }
+}
+
+actual fun setPlatformBooleanPreference(key: String, value: Boolean) {
+    NSUserDefaults.standardUserDefaults.setBool(value, forKey = key)
 }

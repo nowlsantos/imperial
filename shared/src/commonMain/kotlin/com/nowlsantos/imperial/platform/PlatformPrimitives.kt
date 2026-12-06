@@ -38,6 +38,10 @@ expect fun showPlatformToast(message: String)
 
 expect fun exitPlatformApp()
 
+expect fun getPlatformBooleanPreference(key: String, defaultValue: Boolean): Boolean
+
+expect fun setPlatformBooleanPreference(key: String, value: Boolean)
+
 fun randomUuid(): String = Uuid.random().toString()
 
 fun formatDecimal2(value: Double): String {

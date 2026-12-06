@@ -16,9 +16,10 @@ import androidx.compose.ui.layout.ContentScale
 import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.nowlsantos.imperial.ui.theme.WhitePen
+import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.sfTypography
 import com.nowlsantos.imperial.utils.getMediaDrawable
+import com.nowlsantos.imperial.utils.iconColorFilter
 
 @Composable
 fun ZoneItem(
@@ -26,6 +27,7 @@ fun ZoneItem(
     label: String,
     onClick: () -> Unit
 ) {
+    val colors = ImperialTheme.colors
     Column(modifier = Modifier
         .fillMaxHeight()
         .clickable { onClick() },
@@ -37,6 +39,7 @@ fun ZoneItem(
             painter = painterResource(drawableRes),
             contentDescription = label,
             contentScale = ContentScale.Fit,
+            colorFilter = iconColorFilter(drawableRes, colors),
             modifier = Modifier.size(35.dp)
         )
 
@@ -45,7 +48,7 @@ fun ZoneItem(
         Text(
             text = label,
             style = sfTypography.titleSmall,
-            color = WhitePen,
+            color = colors.textPrimary,
             fontWeight = FontWeight.Medium
         )
     }

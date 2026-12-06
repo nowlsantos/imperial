@@ -75,9 +75,7 @@ import com.nowlsantos.imperial.ui.component.room.RoomControlDashboardView
 import com.nowlsantos.imperial.ui.component.selection.SelectionView
 import com.nowlsantos.imperial.ui.component.widget.ArisVoiceIndicator
 import com.nowlsantos.imperial.ui.theme.ConciergeMotion
-import com.nowlsantos.imperial.ui.theme.GoldPen
-import com.nowlsantos.imperial.ui.theme.PhoneBackgroundDark
-import com.nowlsantos.imperial.ui.theme.WhitePen
+import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.sfTypography
 import org.jetbrains.compose.resources.stringResource
 
@@ -85,6 +83,7 @@ import org.jetbrains.compose.resources.stringResource
 fun ConciergeScreen(
     viewModel: ConciergeViewModel
 ) {
+    val colors = ImperialTheme.colors
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val currentNode = uiState.currentNode
     val detailNode = currentNode?.takeIf { it.uiTemplate == UiTemplate.DETAIL_VIEW }
@@ -141,7 +140,7 @@ fun ConciergeScreen(
 
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
-            containerColor = PhoneBackgroundDark,
+            containerColor = colors.background,
             modifier = Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(insets = WindowInsets.safeDrawing),
@@ -151,7 +150,7 @@ fun ConciergeScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(56.dp),
-                        color = PhoneBackgroundDark
+                        color = colors.background
                     ) {
                         Row(
                             modifier = Modifier
@@ -177,7 +176,7 @@ fun ConciergeScreen(
                                         Icon(
                                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                             contentDescription = stringResource(Res.string.back_label),
-                                            tint = WhitePen
+                                            tint = colors.textPrimary
                                         )
                                     }
                                 }
@@ -204,7 +203,7 @@ fun ConciergeScreen(
                                 Text(
                                     text = titleText,
                                     modifier = Modifier.fillMaxWidth(),
-                                    color = GoldPen,
+                                    color = colors.accentGold,
                                     fontFamily = sfTypography.titleMedium.fontFamily,
                                     fontWeight = FontWeight.Normal,
                                     fontSize = if (mainHubMode) 18.sp else 17.sp,
@@ -225,7 +224,7 @@ fun ConciergeScreen(
                                     Icon(
                                         imageVector = Icons.Default.Menu,
                                         contentDescription = stringResource(Res.string.open_menu_label),
-                                        tint = WhitePen,
+                                        tint = colors.textPrimary,
                                         modifier = Modifier.size(26.dp)
                                     )
                                 }
@@ -239,7 +238,7 @@ fun ConciergeScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
-                    .background(PhoneBackgroundDark)
+                    .background(colors.background)
             ) {
                 AnimatedContent(
                     targetState = uiState.isLoading || currentNode == null,
@@ -258,14 +257,14 @@ fun ConciergeScreen(
                             verticalArrangement = Arrangement.Center
                         ) {
                             CircularProgressIndicator(
-                                color = GoldPen,
+                                color = colors.accentGold,
                                 modifier = Modifier.size(56.dp)
                             )
                             Spacer(modifier = Modifier.height(24.dp))
                             Text(
                                 text = stringResource(Res.string.connecting_residence),
                                 style = sfTypography.titleMedium,
-                                color = GoldPen.copy(alpha = 0.9f),
+                                color = colors.accentGold.copy(alpha = 0.9f),
                                 fontWeight = FontWeight.Medium,
                                 letterSpacing = 1.2.sp,
                                 textAlign = TextAlign.Center,
@@ -310,7 +309,7 @@ fun ConciergeScreen(
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .background(PhoneBackgroundDark)
+                                    .background(colors.background)
                             ) {
                                 RibbonHub(
                                     nodes = node.children,
@@ -335,7 +334,7 @@ fun ConciergeScreen(
                             Column(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .background(PhoneBackgroundDark)
+                                    .background(colors.background)
                             ) {
                                 Box(
                                     modifier = Modifier
@@ -485,12 +484,12 @@ fun ConciergeScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(64.dp),
-                                    color = PhoneBackgroundDark.copy(alpha = 0.96f)
+                                    color = colors.scrimBottomBar
                                 ) {
                                     Column(modifier = Modifier.fillMaxSize()) {
                                         HorizontalDivider(
                                             thickness = 0.5.dp,
-                                            color = WhitePen.copy(alpha = 0.1f)
+                                            color = colors.dividerSubtle
                                         )
                                         Row(
                                             modifier = Modifier
@@ -512,14 +511,14 @@ fun ConciergeScreen(
                                             Surface(
                                                 modifier = Modifier.size(42.dp),
                                                 shape = CircleShape,
-                                                color = WhitePen.copy(alpha = 0.12f),
+                                                color = colors.textPrimary.copy(alpha = 0.12f),
                                                 onClick = { viewModel.onEvent(ConciergeUiEvent.OnHomeClicked) }
                                             ) {
                                                 Box(contentAlignment = Alignment.Center) {
                                                     Icon(
                                                         imageVector = Icons.Default.Home,
                                                         contentDescription = stringResource(Res.string.menu_back_to_main),
-                                                        tint = GoldPen,
+                                                        tint = colors.accentGold,
                                                         modifier = Modifier.size(22.dp)
                                                     )
                                                 }
@@ -563,6 +562,7 @@ fun ConciergeScreen(
             nodes = rootChildren,
             activeLanguage = uiState.selections["Language"] ?: "English (Default)",
             activeOrdersCount = uiState.pastOrders.count { it.state == OrderState.CONFIRMED },
+            isDarkMode = uiState.isDarkMode,
             scrollEvent = if (isMenuTopOverlay) uiState.scrollEvent else null,
             onScrollStatusChanged = { canDown, canUp ->
                 if (isMenuTopOverlay) {
@@ -572,7 +572,8 @@ fun ConciergeScreen(
             onDismiss = { viewModel.onEvent(ConciergeUiEvent.OnMenuToggled(false)) },
             onHomeClick = { viewModel.onEvent(ConciergeUiEvent.OnHomeClicked) },
             onNodeClick = { viewModel.onEvent(ConciergeUiEvent.OnNodeSelected(it)) },
-            onOpenModal = { viewModel.onEvent(ConciergeUiEvent.OnTopBarDialogChanged(it)) }
+            onOpenModal = { viewModel.onEvent(ConciergeUiEvent.OnTopBarDialogChanged(it)) },
+            onThemeToggle = { viewModel.onEvent(ConciergeUiEvent.OnThemeToggled) }
         )
 
         // 4. TopBar Modal Dialog (Languages, My Orders, Messages / Penchat)

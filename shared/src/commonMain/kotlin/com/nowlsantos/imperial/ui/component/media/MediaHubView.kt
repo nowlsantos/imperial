@@ -56,9 +56,7 @@ import com.nowlsantos.imperial.resources.Res
 import com.nowlsantos.imperial.resources.tv_filter_label
 import com.nowlsantos.imperial.resources.tv_no_channels
 import com.nowlsantos.imperial.ui.theme.ConciergeMotion
-import com.nowlsantos.imperial.ui.theme.GoldPen
-import com.nowlsantos.imperial.ui.theme.MenuCardSurface
-import com.nowlsantos.imperial.ui.theme.WhitePen
+import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.sfTypography
 import com.nowlsantos.imperial.utils.Logger
 import org.jetbrains.compose.resources.stringResource
@@ -190,6 +188,7 @@ fun MediaHubView(
         "$baseFilterLabel: $selectedFilter"
     }
 
+    val colors = ImperialTheme.colors
     Column(
         modifier = Modifier.fillMaxSize()
     ) {
@@ -206,13 +205,13 @@ fun MediaHubView(
                         .height(48.dp)
                         .clickable { isFilterDropdownExpanded = true },
                     shape = RoundedCornerShape(10.dp),
-                    color = MenuCardSurface,
+                    color = colors.cardSurface,
                     border = BorderStroke(
                         width = 0.5.dp,
                         color = if (!selectedFilter.equals("All", ignoreCase = true)) {
-                            GoldPen.copy(alpha = 0.5f)
+                            colors.accentGoldBright.copy(alpha = 0.5f)
                         } else {
-                            WhitePen.copy(alpha = 0.08f)
+                            colors.borderSubtle
                         }
                     )
                 ) {
@@ -226,7 +225,7 @@ fun MediaHubView(
                         Text(
                             text = filterDisplayLabel,
                             style = sfTypography.bodyLarge,
-                            color = WhitePen.copy(alpha = 0.9f),
+                            color = colors.textPrimary.copy(alpha = 0.9f),
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Normal
                         )
@@ -240,7 +239,7 @@ fun MediaHubView(
                         Icon(
                             imageVector = Icons.Default.KeyboardArrowDown,
                             contentDescription = baseFilterLabel,
-                            tint = WhitePen.copy(alpha = 0.6f),
+                            tint = colors.textSecondary,
                             modifier = Modifier
                                 .size(20.dp)
                                 .rotate(chevronRotation)
@@ -251,7 +250,7 @@ fun MediaHubView(
                 DropdownMenu(
                     expanded = isFilterDropdownExpanded,
                     onDismissRequest = { isFilterDropdownExpanded = false },
-                    containerColor = MenuCardSurface,
+                    containerColor = colors.cardSurface,
                     modifier = Modifier.fillMaxWidth(0.9f)
                 ) {
                     filterCategories.forEach { category ->
@@ -261,7 +260,7 @@ fun MediaHubView(
                                 Text(
                                     text = category,
                                     style = sfTypography.bodyLarge,
-                                    color = if (isSelected) GoldPen else WhitePen,
+                                    color = if (isSelected) colors.accentGoldBright else colors.textPrimary,
                                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
                                 )
                             },
@@ -270,7 +269,7 @@ fun MediaHubView(
                                     Icon(
                                         imageVector = Icons.Default.Check,
                                         contentDescription = null,
-                                        tint = GoldPen,
+                                        tint = colors.accentGoldBright,
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }
@@ -308,7 +307,7 @@ fun MediaHubView(
                     Text(
                         text = stringResource(Res.string.tv_no_channels),
                         style = sfTypography.bodyLarge,
-                        color = WhitePen.copy(alpha = 0.6f),
+                        color = colors.textSecondary,
                         textAlign = TextAlign.Center
                     )
                 }

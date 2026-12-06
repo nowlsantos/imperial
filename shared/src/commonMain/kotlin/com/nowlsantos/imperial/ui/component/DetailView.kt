@@ -17,7 +17,7 @@ import com.nowlsantos.imperial.ui.component.widget.RoomControlWidget
 import com.nowlsantos.imperial.ui.component.widget.ServiceActionWidget
 import com.nowlsantos.imperial.ui.component.widget.SmartText
 import com.nowlsantos.imperial.ui.theme.ConciergeMotion
-import com.nowlsantos.imperial.ui.theme.ImperialGold
+import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.sfTypography
 import com.nowlsantos.imperial.utils.LoadImage
 import com.nowlsantos.imperial.utils.Logger
@@ -79,7 +79,7 @@ fun DetailView(
                 Text(
                     text = node.name,
                     style = sfTypography.headlineMedium,
-                    color = ImperialGold,
+                    color = ImperialTheme.colors.accentGoldBright,
                     letterSpacing = 1.sp,
                 )
                 Spacer(modifier = Modifier.height(24.dp))

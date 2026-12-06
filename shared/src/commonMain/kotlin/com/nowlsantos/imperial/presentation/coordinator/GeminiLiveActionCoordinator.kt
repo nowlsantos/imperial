@@ -4,7 +4,9 @@ import com.nowlsantos.imperial.domain.intent.ActionIntentProcessor
 import com.nowlsantos.imperial.domain.navigation.NodeNavigationEngine
 import com.nowlsantos.imperial.domain.order.SelectionGroupState
 import com.nowlsantos.imperial.domain.order.SelectionOrderCalculator
+import com.nowlsantos.imperial.platform.setPlatformBooleanPreference
 import com.nowlsantos.imperial.presentation.ActionDefaultText
+import com.nowlsantos.imperial.presentation.ConciergeViewModel
 import com.nowlsantos.imperial.presentation.ActionStatus
 import com.nowlsantos.imperial.presentation.ArisFeedback
 import com.nowlsantos.imperial.presentation.ConciergeUiEffect
@@ -726,6 +728,7 @@ class GeminiLiveActionCoordinator(
         }
 
         geminiLiveManager.onSetTheme = { isDark ->
+            setPlatformBooleanPreference(ConciergeViewModel.THEME_PREF_KEY, isDark)
             updateState { state ->
                 val isSpeakingNow = geminiLiveManager.state.value == GeminiLiveState.Speaking
                 val isListeningNow = geminiLiveManager.state.value == GeminiLiveState.Listening

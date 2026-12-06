@@ -45,7 +45,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -54,10 +53,8 @@ import com.nowlsantos.common.DocumentNode
 import com.nowlsantos.imperial.domain.order.SelectionOrderCalculator
 import com.nowlsantos.imperial.platform.formatDecimal2
 import com.nowlsantos.imperial.presentation.ScrollEvent
-import com.nowlsantos.imperial.ui.theme.BlackPen
 import com.nowlsantos.imperial.ui.theme.ConciergeMotion
-import com.nowlsantos.imperial.ui.theme.GoldPen
-import com.nowlsantos.imperial.ui.theme.WhitePen
+import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.sfTypography
 import com.nowlsantos.imperial.utils.Logger
 
@@ -79,6 +76,7 @@ fun OrderSummaryView(
 ) {
     Logger.d("OrderSummaryView rendering node '${node.name}' (isConfirmed=$isConfirmed)", "ORDER_SUMMARY_VIEW")
 
+    val colors = ImperialTheme.colors
     val calculated = remember(node, selections) {
         SelectionOrderCalculator.calculateOrderSummary(node, selections)
     }
@@ -107,9 +105,9 @@ fun OrderSummaryView(
             modifier = cardModifier,
             shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(
-                containerColor = Color.White.copy(alpha = 0.05f)
+                containerColor = colors.cardSurface
             ),
-            border = BorderStroke(1.dp, GoldPen.copy(alpha = 0.25f))
+            border = BorderStroke(1.dp, colors.accentGold.copy(alpha = 0.25f))
         ) {
             AnimatedContent(
                 targetState = isConfirmed,
@@ -138,13 +136,13 @@ fun OrderSummaryView(
                         Box(
                             modifier = Modifier
                                 .size(64.dp)
-                                .background(GoldPen, CircleShape),
+                                .background(colors.accentGoldBright, CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Check,
                                 contentDescription = "Confirmed",
-                                tint = BlackPen,
+                                tint = colors.onAccentGold,
                                 modifier = Modifier.size(34.dp)
                             )
                         }
@@ -154,7 +152,7 @@ fun OrderSummaryView(
                         Text(
                             text = "ORDER DISPATCHED TO KITCHEN",
                             style = sfTypography.titleLarge,
-                            color = GoldPen,
+                            color = colors.accentGoldBright,
                             letterSpacing = 1.5.sp,
                             fontWeight = FontWeight.SemiBold,
                             textAlign = TextAlign.Center
@@ -165,13 +163,13 @@ fun OrderSummaryView(
                         Text(
                             text = "Your order has been transmitted directly to our executive chef. Estimated delivery time to your residence is 20 minutes.",
                             style = sfTypography.bodyMedium,
-                            color = WhitePen.copy(alpha = 0.85f),
+                            color = colors.textPrimary.copy(alpha = 0.85f),
                             textAlign = TextAlign.Center
                         )
 
                         Spacer(modifier = Modifier.height(24.dp))
 
-                        HorizontalDivider(color = Color.White.copy(alpha = 0.15f))
+                        HorizontalDivider(color = colors.dividerSubtle)
 
                         Spacer(modifier = Modifier.height(16.dp))
 
@@ -183,12 +181,12 @@ fun OrderSummaryView(
                             Text(
                                 text = "ORDER TOTAL",
                                 style = sfTypography.titleSmall,
-                                color = WhitePen.copy(alpha = 0.65f)
+                                color = colors.textSecondary
                             )
                             Text(
                                 text = "€${formatDecimal2(total)}",
                                 style = sfTypography.titleLarge,
-                                color = GoldPen,
+                                color = colors.accentGoldBright,
                                 fontWeight = FontWeight.Bold
                             )
                         }
@@ -201,12 +199,12 @@ fun OrderSummaryView(
                                 .fillMaxWidth()
                                 .height(48.dp),
                             shape = RoundedCornerShape(12.dp),
-                            border = BorderStroke(1.dp, GoldPen.copy(alpha = 0.65f))
+                            border = BorderStroke(1.dp, colors.accentGold.copy(alpha = 0.65f))
                         ) {
                             Text(
                                 text = "VIEW MY ORDERS",
                                 style = sfTypography.titleSmall,
-                                color = GoldPen,
+                                color = colors.accentGoldBright,
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
@@ -219,12 +217,12 @@ fun OrderSummaryView(
                                 .fillMaxWidth()
                                 .height(52.dp),
                             shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = GoldPen)
+                            colors = ButtonDefaults.buttonColors(containerColor = colors.accentGoldBright)
                         ) {
                             Text(
                                 text = "RETURN TO HOME",
                                 style = sfTypography.titleSmall,
-                                color = BlackPen,
+                                color = colors.onAccentGold,
                                 fontWeight = FontWeight.Bold
                             )
                         }
@@ -273,7 +271,7 @@ fun OrderSummaryView(
                         Text(
                             text = "ORDER SUMMARY",
                             style = sfTypography.titleLarge,
-                            color = GoldPen,
+                            color = colors.accentGoldBright,
                             letterSpacing = 2.5.sp,
                             fontWeight = FontWeight.SemiBold,
                             textAlign = TextAlign.Center
@@ -283,7 +281,7 @@ fun OrderSummaryView(
                             text = orderTitle.uppercase(),
                             modifier = Modifier.padding(top = 6.dp),
                             style = sfTypography.labelLarge,
-                            color = WhitePen.copy(alpha = 0.55f),
+                            color = colors.textSecondary,
                             textAlign = TextAlign.Center
                         )
 
@@ -301,7 +299,7 @@ fun OrderSummaryView(
                                 Text(
                                     text = "$orderTitle Package",
                                     style = sfTypography.bodyLarge,
-                                    color = WhitePen,
+                                    color = colors.textPrimary,
                                     fontWeight = FontWeight.SemiBold,
                                     modifier = Modifier.weight(1f)
                                 )
@@ -309,11 +307,11 @@ fun OrderSummaryView(
                                 Text(
                                     text = "€${formatDecimal2(baseSetPrice)}",
                                     style = sfTypography.bodyLarge,
-                                    color = GoldPen,
+                                    color = colors.accentGoldBright,
                                     fontWeight = FontWeight.Bold
                                 )
                             }
-                            HorizontalDivider(color = Color.White.copy(alpha = 0.2f))
+                            HorizontalDivider(color = colors.borderSubtle)
                         }
 
                         // Itemized Selections
@@ -328,19 +326,19 @@ fun OrderSummaryView(
                                 Text(
                                     text = "• $name",
                                     style = sfTypography.bodyMedium,
-                                    color = WhitePen.copy(alpha = 0.85f),
+                                    color = colors.textPrimary.copy(alpha = 0.85f),
                                     modifier = Modifier.weight(1f)
                                 )
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Text(
                                     text = if (extraPrice > 0) "+€${formatDecimal2(extraPrice)}" else "INCLUDED",
                                     style = sfTypography.labelLarge,
-                                    color = if (extraPrice > 0) GoldPen else WhitePen.copy(alpha = 0.5f),
+                                    color = if (extraPrice > 0) colors.accentGoldBright else colors.textMuted,
                                     fontWeight = FontWeight.Medium,
                                     maxLines = 1
                                 )
                             }
-                            HorizontalDivider(color = Color.White.copy(alpha = 0.06f))
+                            HorizontalDivider(color = colors.dividerSubtle)
                         }
 
                         Spacer(modifier = Modifier.height(20.dp))
@@ -353,13 +351,13 @@ fun OrderSummaryView(
                             Text(
                                 text = "TOTAL",
                                 style = sfTypography.titleMedium,
-                                color = GoldPen,
+                                color = colors.accentGoldBright,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
                                 text = "€${formatDecimal2(total)}",
                                 style = sfTypography.headlineSmall,
-                                color = WhitePen,
+                                color = colors.textPrimary,
                                 fontWeight = FontWeight.Bold
                             )
                         }
@@ -372,12 +370,12 @@ fun OrderSummaryView(
                                 .fillMaxWidth()
                                 .height(54.dp),
                             shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = GoldPen)
+                            colors = ButtonDefaults.buttonColors(containerColor = colors.accentGoldBright)
                         ) {
                             Text(
                                 text = "CONFIRM & PLACE ORDER",
                                 style = sfTypography.titleSmall,
-                                color = BlackPen,
+                                color = colors.onAccentGold,
                                 fontWeight = FontWeight.Bold
                             )
                         }

@@ -49,7 +49,7 @@ val IndicatorBlue = WaterDrop
 val IndicatorRed = RedPen
 val IndicatorMuted = GreyPen
 
-// Phone MainScreen & Menu Sheet Surfaces
+// Phone MainScreen & Menu Sheet Surfaces (Dark)
 val PhoneBackgroundDark = Color(0xFF121212)
 val PhoneCardGradientTop = Color(0xFF292826)
 val PhoneCardGradientMid = Color(0xFF171615)
@@ -60,3 +60,19 @@ val MenuIconBadgeBackground = Color(0xFF323234)
 val MenuCloseButtonBackground = Color(0xFF2B2B2D)
 val MenuSectionHeaderGrey = Color(0xFF8E8E93)
 val ModalCardDark = Color(0xFF161719)
+
+// Phone MainScreen & Menu Sheet Surfaces (Light - Warm Ivory & Bronze Gold)
+val PhoneBackgroundLight = Color(0xFFF5F3EE)
+val PhoneCardLightTop = Color(0xFFFFFFFF)
+val PhoneCardLightMid = Color(0xFFFAF8F4)
+val PhoneCardLightBottom = Color(0xFFF2EFE8)
+val MenuSheetBackgroundLight = Color(0xFFF6F4EE)
+val MenuCardSurfaceLight = Color(0xFFFFFFFF)
+val MenuIconBadgeLight = Color(0xFFEDE8DF)
+val MenuCloseButtonLight = Color(0xFFE6E1D7)
+val MenuSectionHeaderLight = Color(0xFF6E6A63)
+val ModalCardLight = Color(0xFFFAF8F4)
+val InkCharcoal = Color(0xFF1A1917)
+val BronzeGoldPen = Color(0xFF9C7D46)
+val DeepImperialGold = Color(0xFF8C6B32)
+val MediaArtworkDarkBacking = Color(0xFF232220)

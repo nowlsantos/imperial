@@ -29,7 +29,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -37,8 +36,7 @@ import androidx.compose.ui.unit.sp
 import com.nowlsantos.imperial.resources.Res
 import com.nowlsantos.imperial.resources.required_field
 import com.nowlsantos.imperial.ui.theme.ConciergeMotion
-import com.nowlsantos.imperial.ui.theme.ImperialGold
-import com.nowlsantos.imperial.ui.theme.WhitePen
+import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.sfTypography
 import org.jetbrains.compose.resources.stringResource
 
@@ -58,17 +56,18 @@ fun SelectionGroupCard(
     onToggleExpand: () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val colors = ImperialTheme.colors
     val borderColor = when {
-        isSatisfied -> ImperialGold.copy(alpha = 0.5f)
-        isRequired -> ImperialGold.copy(alpha = 0.35f)
-        else -> Color.White.copy(alpha = 0.12f)
+        isSatisfied -> colors.accentGoldBright.copy(alpha = 0.55f)
+        isRequired -> colors.accentGoldBright.copy(alpha = 0.40f)
+        else -> colors.borderSubtle
     }
     val borderWidth = if (!isSatisfied && isRequired) 1.5.dp else 1.dp
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        color = Color.White.copy(alpha = 0.05f),
+        color = colors.cardSurface,
         border = BorderStroke(width = borderWidth, color = borderColor)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -92,7 +91,7 @@ fun SelectionGroupCard(
                     Text(
                         text = title,
                         style = sfTypography.titleMedium,
-                        color = WhitePen,
+                        color = colors.textPrimary,
                         fontWeight = FontWeight.Normal,
                         letterSpacing = 0.3.sp,
                         maxLines = 2,
@@ -110,9 +109,9 @@ fun SelectionGroupCard(
                             text = activeSubtitle,
                             style = sfTypography.labelMedium,
                             color = if (!isExpanded && !selectedSummary.isNullOrBlank()) {
-                                ImperialGold
+                                colors.accentGoldBright
                             } else {
-                                WhitePen.copy(alpha = 0.55f)
+                                colors.textSecondary
                             },
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
@@ -124,7 +123,7 @@ fun SelectionGroupCard(
                     isSatisfied -> {
                         Surface(
                             shape = RoundedCornerShape(8.dp),
-                            color = ImperialGold.copy(alpha = 0.16f)
+                            color = colors.accentGoldBright.copy(alpha = 0.16f)
                         ) {
                             Box(
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -133,7 +132,7 @@ fun SelectionGroupCard(
                                 Icon(
                                     imageVector = Icons.Default.Check,
                                     contentDescription = null,
-                                    tint = ImperialGold,
+                                    tint = colors.accentGoldBright,
                                     modifier = Modifier.size(14.dp)
                                 )
                             }
@@ -143,12 +142,12 @@ fun SelectionGroupCard(
                     isRequired -> {
                         Surface(
                             shape = RoundedCornerShape(8.dp),
-                            color = ImperialGold.copy(alpha = 0.12f)
+                            color = colors.accentGoldBright.copy(alpha = 0.12f)
                         ) {
                             Text(
                                 text = stringResource(Res.string.required_field),
                                 style = sfTypography.labelSmall,
-                                color = ImperialGold,
+                                color = colors.accentGoldBright,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                             )
@@ -159,7 +158,7 @@ fun SelectionGroupCard(
                         Text(
                             text = "OPTIONAL",
                             style = sfTypography.labelSmall,
-                            color = WhitePen.copy(alpha = 0.4f),
+                            color = colors.textMuted,
                             fontWeight = FontWeight.Medium
                         )
                     }
@@ -173,7 +172,7 @@ fun SelectionGroupCard(
                             Icons.Default.KeyboardArrowDown
                         },
                         contentDescription = null,
-                        tint = WhitePen.copy(alpha = 0.65f),
+                        tint = colors.textSecondary,
                         modifier = Modifier.size(22.dp)
                     )
                 }
@@ -193,7 +192,7 @@ fun SelectionGroupCard(
                 ) {
                     if (isCollapsible) {
                         HorizontalDivider(
-                            color = Color.White.copy(alpha = 0.08f),
+                            color = colors.dividerSubtle,
                             modifier = Modifier.padding(bottom = 8.dp)
                         )
                     }
@@ -207,7 +206,7 @@ fun SelectionGroupCard(
 @Composable
 internal fun OptionRowDivider() {
     HorizontalDivider(
-        color = Color.White.copy(alpha = 0.06f),
+        color = ImperialTheme.colors.dividerSubtle,
         modifier = Modifier.padding(vertical = 2.dp)
     )
 }

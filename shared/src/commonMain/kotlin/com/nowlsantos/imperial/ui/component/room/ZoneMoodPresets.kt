@@ -18,8 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nowlsantos.imperial.ui.component.widget.debouncedClick
-import com.nowlsantos.imperial.ui.theme.ImperialGold
-import com.nowlsantos.imperial.ui.theme.WhitePen
+import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.sfTypography
 
 /**
@@ -38,6 +37,7 @@ fun ZoneMoodPresets(
         Triple("Lounge", "Warm ambient glow & fresh air", Icons.Default.Celebration)
     )
 
+    val colors = ImperialTheme.colors
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -51,7 +51,7 @@ fun ZoneMoodPresets(
             Text(
                 text = "PRESET SCENES",
                 style = sfTypography.titleMedium,
-                color = ImperialGold,
+                color = colors.accentGoldBright,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.sp
             )
@@ -59,7 +59,7 @@ fun ZoneMoodPresets(
             Text(
                 text = "Quick Ambience",
                 style = sfTypography.labelMedium,
-                color = WhitePen.copy(alpha = 0.5f)
+                color = colors.textMuted
             )
         }
 
@@ -67,10 +67,10 @@ fun ZoneMoodPresets(
             val isSelected = selectedMood.equals(title, ignoreCase = true)
             Surface(
                 shape = RoundedCornerShape(8.dp),
-                color = if (isSelected) ImperialGold.copy(alpha = 0.2f) else WhitePen.copy(alpha = 0.05f),
+                color = if (isSelected) colors.accentGoldBright.copy(alpha = 0.18f) else colors.pillBackground,
                 border = BorderStroke(
                     width = 1.dp,
-                    color = if (isSelected) ImperialGold else WhitePen.copy(alpha = 0.12f)
+                    color = if (isSelected) colors.accentGoldBright else colors.borderSubtle
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -86,7 +86,7 @@ fun ZoneMoodPresets(
                     Icon(
                         imageVector = icon,
                         contentDescription = title,
-                        tint = if (isSelected) ImperialGold else WhitePen.copy(alpha = 0.7f),
+                        tint = if (isSelected) colors.accentGoldBright else colors.textSecondary,
                         modifier = Modifier.size(26.dp)
                     )
                     Spacer(modifier = Modifier.width(12.dp))
@@ -94,13 +94,13 @@ fun ZoneMoodPresets(
                         Text(
                             text = title,
                             style = sfTypography.titleSmall,
-                            color = if (isSelected) ImperialGold else WhitePen,
+                            color = if (isSelected) colors.accentGoldBright else colors.textPrimary,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold
                         )
                         Text(
                             text = subtitle,
                             style = sfTypography.labelMedium,
-                            color = WhitePen.copy(alpha = 0.45f),
+                            color = colors.textMuted,
                             maxLines = 1
                         )
                     }

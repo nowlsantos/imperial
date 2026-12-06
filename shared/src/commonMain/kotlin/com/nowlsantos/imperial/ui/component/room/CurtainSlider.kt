@@ -27,12 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.nowlsantos.imperial.ui.theme.GoldPen
-import com.nowlsantos.imperial.ui.theme.GreyPen
-import com.nowlsantos.imperial.ui.theme.ImperialCharcoal
-import com.nowlsantos.imperial.ui.theme.ImperialGold
-import com.nowlsantos.imperial.ui.theme.ImperialGreyCard
-import com.nowlsantos.imperial.ui.theme.WhitePen
+import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.sfTypography
 
 enum class CurtainThumbStyle {
@@ -77,6 +72,7 @@ fun CurtainSlider(
 
     val startInteractionSource = remember { MutableInteractionSource() }
     val endInteractionSource = remember { MutableInteractionSource() }
+    val colors = ImperialTheme.colors
 
     RoomControlCard(
         modifier = modifier,
@@ -86,7 +82,7 @@ fun CurtainSlider(
             Text(
                 text = "Curtains",
                 style = sfTypography.titleMedium,
-                color = WhitePen,
+                color = colors.textPrimary,
                 fontWeight = FontWeight.Normal,
                 fontSize = 15.sp
             )
@@ -110,20 +106,20 @@ fun CurtainSlider(
                 },
                 valueRange = 0f..1f,
                 colors = SliderDefaults.colors(
-                    thumbColor = GreyPen,
-                    activeTickColor = GreyPen,
-                    activeTrackColor = GoldPen,
-                    inactiveTrackColor = WhitePen.copy(alpha = 0.2f)
+                    thumbColor = colors.textSecondary,
+                    activeTickColor = colors.textSecondary,
+                    activeTrackColor = colors.accentGoldBright,
+                    inactiveTrackColor = colors.controlTrackInactive
                 ),
                 track = { rangeSliderState ->
                     SliderDefaults.Track(
                         rangeSliderState = rangeSliderState,
                         modifier = Modifier.height(5.dp),
                         colors = SliderDefaults.colors(
-                            activeTrackColor = GoldPen,
-                            inactiveTrackColor = ImperialCharcoal,
-                            activeTickColor = ImperialGold,
-                            inactiveTickColor = ImperialGreyCard
+                            activeTrackColor = colors.accentGoldBright,
+                            inactiveTrackColor = colors.controlTrackInactive,
+                            activeTickColor = colors.accentGold,
+                            inactiveTickColor = colors.controlSurfaceInactive
                         ),
                         drawStopIndicator = {}
                     )
@@ -138,13 +134,13 @@ fun CurtainSlider(
                 Text(
                     text = "Left: $leftPct%",
                     style = sfTypography.bodySmall,
-                    color = WhitePen.copy(alpha = 0.72f),
+                    color = colors.textSecondary,
                     fontSize = 13.sp
                 )
                 Text(
                     text = "Right: $rightPct%",
                     style = sfTypography.bodySmall,
-                    color = WhitePen.copy(alpha = 0.72f),
+                    color = colors.textSecondary,
                     fontSize = 13.sp
                 )
             }
@@ -157,13 +153,14 @@ private fun CurtainThumb(
     style: CurtainThumbStyle,
     interactionSource: MutableInteractionSource
 ) {
+    val colors = ImperialTheme.colors
     when (style) {
         CurtainThumbStyle.VERTICAL_HANDLE -> {
             Box(
                 modifier = Modifier
                     .size(width = 8.dp, height = 24.dp)
                     .clip(RoundedCornerShape(4.dp))
-                    .background(GoldPen)
+                    .background(colors.accentGoldBright)
             )
         }
         CurtainThumbStyle.SOFT_SQUARE -> {
@@ -171,14 +168,14 @@ private fun CurtainThumb(
                 modifier = Modifier
                     .size(20.dp)
                     .clip(RoundedCornerShape(6.dp))
-                    .background(GoldPen)
+                    .background(colors.accentGoldBright)
             )
         }
         CurtainThumbStyle.CLASSIC_ROUND -> {
             SliderDefaults.Thumb(
                 interactionSource = interactionSource,
                 thumbSize = DpSize(20.dp, 20.dp),
-                colors = SliderDefaults.colors(thumbColor = GreyPen)
+                colors = SliderDefaults.colors(thumbColor = colors.textSecondary)
             )
         }
     }

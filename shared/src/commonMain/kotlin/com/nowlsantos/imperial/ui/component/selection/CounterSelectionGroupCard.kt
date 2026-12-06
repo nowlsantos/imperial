@@ -20,14 +20,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.nowlsantos.common.DocumentNode
 import com.nowlsantos.imperial.platform.formatDecimal2
-import com.nowlsantos.imperial.ui.theme.ImperialGold
-import com.nowlsantos.imperial.ui.theme.WhitePen
+import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.sfTypography
 
 /**
@@ -88,6 +86,7 @@ fun CounterSelectionGroupCard(
         onToggleExpand = onToggleExpand
     ) {
         group.children.forEachIndexed { idx, option ->
+            val colors = ImperialTheme.colors
             val optNameLower = option.name.lowercase().trim()
             val currentQty = countMap[optNameLower] ?: 0
             val canIncrement = currentQty < maxLimit
@@ -103,14 +102,14 @@ fun CounterSelectionGroupCard(
                     Text(
                         text = option.name,
                         style = sfTypography.bodyLarge,
-                        color = if (currentQty > 0) WhitePen else WhitePen.copy(alpha = 0.78f),
+                        color = if (currentQty > 0) colors.textPrimary else colors.textPrimary.copy(alpha = 0.78f),
                         fontWeight = if (currentQty > 0) FontWeight.SemiBold else FontWeight.Normal
                     )
                     if (option.content.isNotBlank()) {
                         Text(
                             text = option.content,
                             style = sfTypography.bodySmall,
-                            color = WhitePen.copy(alpha = 0.48f),
+                            color = colors.textSecondary,
                             modifier = Modifier.padding(top = 2.dp)
                         )
                     }
@@ -119,7 +118,7 @@ fun CounterSelectionGroupCard(
                         Text(
                             text = "+€${formatDecimal2(optionPrice)} / portion",
                             style = sfTypography.labelMedium,
-                            color = ImperialGold,
+                            color = colors.accentGoldBright,
                             fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.padding(top = 2.dp)
                         )
@@ -138,8 +137,8 @@ fun CounterSelectionGroupCard(
                             .size(34.dp)
                             .clip(CircleShape)
                             .background(
-                                if (currentQty > 0) Color.White.copy(alpha = 0.18f)
-                                else Color.White.copy(alpha = 0.07f)
+                                if (currentQty > 0) colors.controlSurfaceInactive
+                                else colors.pillBackground
                             )
                             .clickable(enabled = currentQty > 0) {
                                 val newQty = currentQty - 1
@@ -158,7 +157,7 @@ fun CounterSelectionGroupCard(
                         Text(
                             text = "−",
                             style = sfTypography.titleMedium,
-                            color = if (currentQty > 0) WhitePen else WhitePen.copy(alpha = 0.3f),
+                            color = if (currentQty > 0) colors.textPrimary else colors.textMuted,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -166,7 +165,7 @@ fun CounterSelectionGroupCard(
                     Text(
                         text = "$currentQty",
                         style = sfTypography.titleMedium,
-                        color = if (currentQty > 0) ImperialGold else WhitePen.copy(alpha = 0.6f),
+                        color = if (currentQty > 0) colors.accentGoldBright else colors.textSecondary,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.widthIn(min = 24.dp)
@@ -177,8 +176,8 @@ fun CounterSelectionGroupCard(
                             .size(34.dp)
                             .clip(CircleShape)
                             .background(
-                                if (canIncrement) ImperialGold.copy(alpha = 0.24f)
-                                else Color.White.copy(alpha = 0.07f)
+                                if (canIncrement) colors.accentGoldBright.copy(alpha = 0.20f)
+                                else colors.pillBackground
                             )
                             .clickable(enabled = canIncrement) {
                                 val newQty = currentQty + 1
@@ -197,7 +196,7 @@ fun CounterSelectionGroupCard(
                         Text(
                             text = "+",
                             style = sfTypography.titleMedium,
-                            color = if (canIncrement) ImperialGold else WhitePen.copy(alpha = 0.3f),
+                            color = if (canIncrement) colors.accentGoldBright else colors.textMuted,
                             fontWeight = FontWeight.Bold
                         )
                     }

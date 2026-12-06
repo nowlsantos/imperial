@@ -57,13 +57,12 @@ import com.nowlsantos.imperial.ui.component.widget.ServiceActionWidget
 import com.nowlsantos.imperial.ui.component.widget.SmartText
 import com.nowlsantos.imperial.ui.theme.BlackPen
 import com.nowlsantos.imperial.ui.theme.ConciergeMotion
-import com.nowlsantos.imperial.ui.theme.GoldPen
-import com.nowlsantos.imperial.ui.theme.MenuCardSurface
+import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.MenuCloseButtonBackground
-import com.nowlsantos.imperial.ui.theme.MenuSheetBackground
 import com.nowlsantos.imperial.ui.theme.Transparent
 import com.nowlsantos.imperial.ui.theme.WhitePen
 import com.nowlsantos.imperial.ui.theme.sfTypography
+import com.nowlsantos.imperial.utils.iconColorFilter
 import com.nowlsantos.imperial.utils.resolveDrawableByName
 import com.nowlsantos.imperial.utils.resolveExactPhotoDrawable
 import org.jetbrains.compose.resources.painterResource
@@ -96,11 +95,12 @@ fun DetailBottomSheet(
         exit = fadeOut(ConciergeMotion.smoothTween(ConciergeMotion.SHEET_EXIT_MS))
     ) {
         val activeNode = renderedNode ?: return@AnimatedVisibility
+        val colors = ImperialTheme.colors
 
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
-                .background(BlackPen.copy(alpha = 0.65f))
+                .background(colors.scrimBackdrop)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -157,7 +157,7 @@ fun DetailBottomSheet(
                         onClick = {}
                     ),
                 shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
-                color = MenuSheetBackground
+                color = colors.sheetBackground
             ) {
                 Box(
                     modifier = Modifier
@@ -189,13 +189,14 @@ fun DetailBottomSheet(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(162.dp)
-                                    .background(MenuCardSurface),
+                                    .background(colors.cardSurface),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Image(
                                     painter = painterResource(fallbackRes),
                                     contentDescription = activeNode.name,
                                     contentScale = ContentScale.Fit,
+                                    colorFilter = iconColorFilter(fallbackRes, colors),
                                     modifier = Modifier.size(72.dp)
                                 )
                             }
@@ -247,7 +248,7 @@ fun DetailBottomSheet(
                             Text(
                                 text = activeNode.name,
                                 style = sfTypography.titleMedium,
-                                color = GoldPen,
+                                color = colors.accentGoldBright,
                                 fontWeight = FontWeight.Normal,
                                 letterSpacing = 0.5.sp
                             )
@@ -256,7 +257,7 @@ fun DetailBottomSheet(
                                 Spacer(modifier = Modifier.height(14.dp))
                                 SmartText(
                                     text = activeNode.content,
-                                    color = WhitePen.copy(alpha = 0.88f),
+                                    color = colors.textPrimary.copy(alpha = 0.88f),
                                     bodyStyle = sfTypography.bodyLarge,
                                     listStyle = sfTypography.labelSmall
                                 )
@@ -264,20 +265,23 @@ fun DetailBottomSheet(
                         }
                     }
 
-                    // Top scrim + overlaid drag handle and Close button over bleeding hero image
+                    // Top scrim + overlaid drag handle and Close button
+                    val topOverlayBg = if (photoDrawable != null) {
+                        Brush.verticalGradient(
+                            listOf(
+                                BlackPen.copy(alpha = 0.52f),
+                                Transparent
+                            )
+                        )
+                    } else {
+                        Brush.verticalGradient(listOf(Transparent, Transparent))
+                    }
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(72.dp)
                             .align(Alignment.TopCenter)
-                            .background(
-                                Brush.verticalGradient(
-                                    listOf(
-                                        BlackPen.copy(alpha = 0.52f),
-                                        Transparent
-                                    )
-                                )
-                            )
+                            .background(topOverlayBg)
                     ) {
                         Box(
                             modifier = Modifier
@@ -285,7 +289,10 @@ fun DetailBottomSheet(
                                 .padding(top = 10.dp)
                                 .size(width = 38.dp, height = 4.dp)
                                 .clip(RoundedCornerShape(2.dp))
-                                .background(WhitePen.copy(alpha = 0.65f))
+                                .background(
+                                    if (photoDrawable != null) WhitePen.copy(alpha = 0.65f)
+                                    else colors.textPrimary.copy(alpha = 0.25f)
+                                )
                         )
 
                         Surface(
@@ -294,15 +301,20 @@ fun DetailBottomSheet(
                                 .padding(top = 14.dp, end = 16.dp)
                                 .size(34.dp),
                             shape = CircleShape,
-                            color = MenuCloseButtonBackground.copy(alpha = 0.85f),
-                            border = BorderStroke(0.5.dp, WhitePen.copy(alpha = 0.25f)),
+                            color = if (photoDrawable != null) MenuCloseButtonBackground.copy(alpha = 0.85f)
+                            else colors.closeButtonBackground,
+                            border = BorderStroke(
+                                0.5.dp,
+                                if (photoDrawable != null) WhitePen.copy(alpha = 0.25f)
+                                else colors.borderSubtle
+                            ),
                             onClick = onDismiss
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     imageVector = Icons.Default.Close,
                                     contentDescription = stringResource(Res.string.close_label),
-                                    tint = WhitePen,
+                                    tint = if (photoDrawable != null) WhitePen else colors.textPrimary,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }

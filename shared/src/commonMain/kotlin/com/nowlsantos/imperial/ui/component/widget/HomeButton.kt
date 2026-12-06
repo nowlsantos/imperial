@@ -12,26 +12,27 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.nowlsantos.imperial.ui.theme.WhitePen
+import com.nowlsantos.imperial.ui.theme.ImperialTheme
 
 @Composable
 fun HomeButton(
     onClick: () -> Unit
 ) {
+    val colors = ImperialTheme.colors
     Surface(
         modifier = Modifier
             .size(70.dp)
             .padding(end = 8.dp, bottom = 8.dp)
             .debouncedClick(debounceTimeMs = 250L, onClick = onClick),
         shape = CircleShape,
-        color = WhitePen.copy(alpha = 0.5f),
-        contentColor = WhitePen,
+        color = colors.closeButtonBackground,
+        contentColor = colors.textPrimary,
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
                 imageVector = Icons.Default.Home,
                 contentDescription = "Home",
-                tint = WhitePen,
+                tint = colors.textPrimary,
                 modifier = Modifier.size(40.dp)
             )
         }

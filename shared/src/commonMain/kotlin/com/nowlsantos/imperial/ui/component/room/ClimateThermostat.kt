@@ -60,12 +60,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.rememberUpdatedState
 import com.nowlsantos.imperial.ui.component.widget.debouncedClick
-import com.nowlsantos.imperial.ui.theme.BlackPen
 import com.nowlsantos.imperial.ui.theme.ConciergeMotion
-import com.nowlsantos.imperial.ui.theme.GoldPen
-import com.nowlsantos.imperial.ui.theme.ImperialGold
-import com.nowlsantos.imperial.ui.theme.MenuCloseButtonBackground
-import com.nowlsantos.imperial.ui.theme.WhitePen
+import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.sfTypography
 import kotlin.math.PI
 import kotlin.math.atan2
@@ -121,14 +117,15 @@ fun ClimateThermostat(
 
     val currentActiveTempC by rememberUpdatedState(activeTempC)
     val currentOnTempChange by rememberUpdatedState(onTempChange)
+    val colors = ImperialTheme.colors
 
     val arcAccentColor by animateColorAsState(
-        targetValue = if (state.isPowerOn) GoldPen else WhitePen.copy(alpha = 0.35f),
+        targetValue = if (state.isPowerOn) colors.accentGoldBright else colors.textPrimary.copy(alpha = 0.35f),
         animationSpec = ConciergeMotion.smoothTween(240),
         label = "thermostatArcColor"
     )
     val thumbFillColor by animateColorAsState(
-        targetValue = if (state.isPowerOn) ImperialGold else WhitePen.copy(alpha = 0.85f),
+        targetValue = if (state.isPowerOn) colors.accentGoldBright else colors.textPrimary.copy(alpha = 0.85f),
         animationSpec = ConciergeMotion.smoothTween(240),
         label = "thermostatThumbColor"
     )
@@ -216,7 +213,7 @@ fun ClimateThermostat(
 
                 // Background circular track
                 drawArc(
-                    color = WhitePen.copy(alpha = 0.14f),
+                    color = colors.controlTrackInactive,
                     startAngle = 135f,
                     sweepAngle = 270f,
                     useCenter = false,
@@ -249,7 +246,7 @@ fun ClimateThermostat(
                     center = Offset(thumbX, thumbY)
                 )
                 drawCircle(
-                    color = BlackPen.copy(alpha = 0.75f),
+                    color = colors.knobCenterSurface,
                     radius = 4.5.dp.toPx(),
                     center = Offset(thumbX, thumbY)
                 )
@@ -279,9 +276,9 @@ fun ClimateThermostat(
                         imageVector = Icons.Default.Add,
                         contentDescription = "Increase Temperature",
                         tint = if (activeTempC < 30) {
-                            if (state.isPowerOn) ImperialGold else WhitePen.copy(alpha = 0.85f)
+                            if (state.isPowerOn) colors.accentGoldBright else colors.textPrimary.copy(alpha = 0.85f)
                         } else {
-                            WhitePen.copy(alpha = 0.25f)
+                            colors.textPrimary.copy(alpha = 0.25f)
                         },
                         modifier = Modifier.size(22.dp)
                     )
@@ -308,7 +305,7 @@ fun ClimateThermostat(
                         text = animatedText,
                         style = sfTypography.headlineLarge,
                         fontSize = 36.sp,
-                        color = if (state.isPowerOn) WhitePen else WhitePen.copy(alpha = 0.75f),
+                        color = if (state.isPowerOn) colors.textPrimary else colors.textSecondary,
                         fontWeight = FontWeight.Medium
                     )
                 }
@@ -332,9 +329,9 @@ fun ClimateThermostat(
                         imageVector = Icons.Default.Remove,
                         contentDescription = "Decrease Temperature",
                         tint = if (activeTempC > 16) {
-                            if (state.isPowerOn) ImperialGold else WhitePen.copy(alpha = 0.85f)
+                            if (state.isPowerOn) colors.accentGoldBright else colors.textPrimary.copy(alpha = 0.85f)
                         } else {
-                            WhitePen.copy(alpha = 0.25f)
+                            colors.textPrimary.copy(alpha = 0.25f)
                         },
                         modifier = Modifier.size(22.dp)
                     )
@@ -353,8 +350,8 @@ fun ClimateThermostat(
             ) {
                 Surface(
                     shape = RoundedCornerShape(10.dp),
-                    color = MenuCloseButtonBackground,
-                    border = BorderStroke(1.dp, WhitePen.copy(alpha = 0.12f)),
+                    color = colors.controlSurfaceInactive,
+                    border = BorderStroke(1.dp, colors.borderSubtle),
                     modifier = Modifier
                         .weight(1f)
                         .height(42.dp)
@@ -367,18 +364,18 @@ fun ClimateThermostat(
                             text = buildAnnotatedString {
                                 withStyle(
                                     SpanStyle(
-                                        color = if (state.isCelsius) ImperialGold else WhitePen.copy(alpha = 0.55f),
+                                        color = if (state.isCelsius) colors.accentGoldBright else colors.textMuted,
                                         fontWeight = if (state.isCelsius) FontWeight.SemiBold else FontWeight.Normal
                                     )
                                 ) {
                                     append("°C")
                                 }
-                                withStyle(SpanStyle(color = WhitePen.copy(alpha = 0.45f))) {
+                                withStyle(SpanStyle(color = colors.textMuted)) {
                                     append(" / ")
                                 }
                                 withStyle(
                                     SpanStyle(
-                                        color = if (!state.isCelsius) ImperialGold else WhitePen.copy(alpha = 0.55f),
+                                        color = if (!state.isCelsius) colors.accentGoldBright else colors.textMuted,
                                         fontWeight = if (!state.isCelsius) FontWeight.SemiBold else FontWeight.Normal
                                     )
                                 ) {
@@ -392,17 +389,17 @@ fun ClimateThermostat(
                 }
 
                 val powerBg by animateColorAsState(
-                    targetValue = if (state.isPowerOn) ImperialGold.copy(alpha = 0.22f) else MenuCloseButtonBackground,
+                    targetValue = if (state.isPowerOn) colors.accentGoldBright.copy(alpha = 0.20f) else colors.controlSurfaceInactive,
                     animationSpec = ConciergeMotion.smoothTween(220),
                     label = "acPowerBg"
                 )
                 val powerBorder by animateColorAsState(
-                    targetValue = if (state.isPowerOn) ImperialGold else WhitePen.copy(alpha = 0.12f),
+                    targetValue = if (state.isPowerOn) colors.accentGoldBright else colors.borderSubtle,
                     animationSpec = ConciergeMotion.smoothTween(220),
                     label = "acPowerBorder"
                 )
                 val powerTextColor by animateColorAsState(
-                    targetValue = if (state.isPowerOn) ImperialGold else WhitePen.copy(alpha = 0.9f),
+                    targetValue = if (state.isPowerOn) colors.accentGoldBright else colors.textPrimary.copy(alpha = 0.9f),
                     animationSpec = ConciergeMotion.smoothTween(220),
                     label = "acPowerText"
                 )

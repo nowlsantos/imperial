@@ -8,8 +8,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.nowlsantos.imperial.ui.theme.LightPen
-import com.nowlsantos.imperial.ui.theme.ImperialGold
+import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.sfTypography
 
 /**
@@ -18,11 +17,12 @@ import com.nowlsantos.imperial.ui.theme.sfTypography
 @Composable
 fun SmartText(
     text: String,
-    color: Color = LightPen,
+    color: Color = ImperialTheme.colors.textPrimary,
     bodyStyle: TextStyle = sfTypography.titleMedium,
     listStyle: TextStyle = sfTypography.labelLarge
 ) {
     val lines = text.split("\n")
+    val bulletColor = ImperialTheme.colors.accentGoldBright
     
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         lines.forEach { line ->
@@ -38,7 +38,7 @@ fun SmartText(
                 Row(modifier = Modifier.padding(start = 12.dp)) {
                     Text(
                         text = if (isBullet) "•" else trimmed.takeWhile { it != '.' && it != ')' } + ".",
-                        color = ImperialGold,
+                        color = bulletColor,
                         style = listStyle,
                         fontWeight = FontWeight.Bold
                     )

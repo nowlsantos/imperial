@@ -18,13 +18,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.nowlsantos.common.DocumentNode
 import com.nowlsantos.imperial.platform.formatDecimal2
-import com.nowlsantos.imperial.ui.theme.ImperialGold
-import com.nowlsantos.imperial.ui.theme.WhitePen
+import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.sfTypography
 
 /**
@@ -57,6 +55,7 @@ fun RadioSelectionGroupCard(
         onToggleExpand = onToggleExpand
     ) {
         group.children.forEachIndexed { idx, option ->
+            val colors = ImperialTheme.colors
             val isSelected = selectedOption?.trim().equals(option.name.trim(), ignoreCase = true)
 
             Row(
@@ -75,7 +74,7 @@ fun RadioSelectionGroupCard(
                         .size(20.dp)
                         .border(
                             width = 2.dp,
-                            color = if (isSelected) ImperialGold else Color.White.copy(alpha = 0.35f),
+                            color = if (isSelected) colors.accentGoldBright else colors.textPrimary.copy(alpha = 0.35f),
                             shape = CircleShape
                         )
                         .padding(4.dp),
@@ -85,7 +84,7 @@ fun RadioSelectionGroupCard(
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .background(ImperialGold, CircleShape)
+                                .background(colors.accentGoldBright, CircleShape)
                         )
                     }
                 }
@@ -96,14 +95,14 @@ fun RadioSelectionGroupCard(
                     Text(
                         text = option.name,
                         style = sfTypography.bodyLarge,
-                        color = if (isSelected) WhitePen else WhitePen.copy(alpha = 0.78f),
+                        color = if (isSelected) colors.textPrimary else colors.textPrimary.copy(alpha = 0.78f),
                         fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
                     )
                     if (option.content.isNotBlank()) {
                         Text(
                             text = option.content,
                             style = sfTypography.bodySmall,
-                            color = WhitePen.copy(alpha = 0.48f),
+                            color = colors.textSecondary,
                             modifier = Modifier.padding(top = 2.dp)
                         )
                     }
@@ -115,7 +114,7 @@ fun RadioSelectionGroupCard(
                     Text(
                         text = "+€${formatDecimal2(optionPrice)}",
                         style = sfTypography.bodyMedium,
-                        color = ImperialGold,
+                        color = colors.accentGoldBright,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1
                     )

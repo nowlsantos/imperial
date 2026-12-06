@@ -21,9 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.nowlsantos.common.DocumentNode
 import com.nowlsantos.imperial.ui.component.widget.debouncedClick
 import com.nowlsantos.imperial.ui.theme.ConciergeMotion
-import com.nowlsantos.imperial.ui.theme.GoldPen
-import com.nowlsantos.imperial.ui.theme.MenuCardSurface
-import com.nowlsantos.imperial.ui.theme.WhitePen
+import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.utils.getMediaDrawable
 import org.jetbrains.compose.resources.painterResource
 
@@ -33,13 +31,18 @@ fun MediaChannelCard(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
+    val colors = ImperialTheme.colors
     val containerColor by animateColorAsState(
-        targetValue = if (isSelected) GoldPen.copy(alpha = 0.18f) else MenuCardSurface,
+        targetValue = if (isSelected && colors.isDark) {
+            colors.accentGold.copy(alpha = 0.18f)
+        } else {
+            colors.mediaArtworkBacking
+        },
         animationSpec = ConciergeMotion.smoothTween(),
         label = "channelCardBg"
     )
     val borderColor by animateColorAsState(
-        targetValue = if (isSelected) GoldPen else WhitePen.copy(alpha = 0.08f),
+        targetValue = if (isSelected) colors.accentGoldBright else colors.borderSubtle,
         animationSpec = ConciergeMotion.smoothTween(),
         label = "channelCardBorderColor"
     )
