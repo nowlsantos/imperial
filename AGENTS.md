@@ -17,7 +17,7 @@ The agent MUST NEVER change, modify, alter, overwrite, or refactor any UI enhanc
 ---
 
 ## 2. Tech Stack & Ecosystem Standards
-- **Platforms / IDEs:** Kotlin Multiplatform (Android + iOS) in Android Studio & Xcode; Android targeting API level 37 (minSdk 29), iOS (`iosArm64`, `iosSimulatorArm64`).
+- **Platforms / IDEs:** Kotlin Multiplatform (Android + iOS) in Android Studio & Xcode; Android targeting API level 37 (minSdk 28), iOS (`iosArm64`, `iosSimulatorArm64`).
 - **Language:** Kotlin (`2.4.21`, strict null safety, `-Xexpect-actual-classes`, explicit API mode where applicable).
 - **Frontend UI:** Compose Multiplatform (`1.12.2`) with Material 3 (`1.9.0`) & Compose Resources (`com.nowlsantos.imperial.resources.Res`), adhering strictly to Unidirectional Data Flow (UDF).
 - **Networking & Realtime AI:** Ktor Client (`3.5.2`) with WebSockets, Content Negotiation (`kotlinx.serialization.json`), `OkHttp` engine (Android), and `Darwin` engine (iOS) connecting to Gemini Live & Gemini REST endpoints.

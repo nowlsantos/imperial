@@ -346,11 +346,7 @@ private fun SelectionGroupsLazyList(
             items = calculated.groupStates,
             key = { "${it.index}_${it.storageKey}" }
         ) { state ->
-            val isExpanded = if (isCollapsible) {
-                state.index in expandedGroupIndices
-            } else {
-                true
-            }
+            val isExpanded = !isCollapsible || state.index in expandedGroupIndices
             val onToggleExpand = { onToggleGroupExpand(state.index) }
             val resolvedTitle = when (state.titleKind) {
                 GroupTitleKind.COUNTER_DEFAULT -> stringResource(Res.string.selection_additional_items)

@@ -31,7 +31,7 @@ It combines a shared Compose Multiplatform UI, bidirectional real-time audio str
 
 | Layer | Technology / Details |
 | :--- | :--- |
-| **Targets** | Android (`minSdk 29`, `compileSdk 37`, `targetSdk 37`) & iOS (`iosArm64`, `iosSimulatorArm64`) |
+| **Targets** | Android (`minSdk 28`, `compileSdk 37`, `targetSdk 37`) & iOS (`iosArm64`, `iosSimulatorArm64`) |
 | **Language** | Kotlin `2.4.21` |
 | **Build System** | Gradle `9.8.1`, Android Gradle Plugin `9.5.3` (`com.android.kotlin.multiplatform.library`) |
 | **UI** | Compose Multiplatform `1.12.2`, Material 3 `1.9.0`, Compose Resources (`com.nowlsantos.imperial.resources.Res`) |
@@ -94,7 +94,7 @@ imperial/
 
 ### 1. Prerequisites
 - **Android Studio** (supporting AGP `9.5.3` / Kotlin `2.4.21`) and **JDK 17+**
-- **Android SDK** with API Level 37 installed (`minSdk 29`)
+- **Android SDK** with API Level 37 installed (`minSdk 28`)
 - **macOS + Xcode** (required only for compiling and running the iOS app / `iosSimulatorArm64Test`)
 
 ### 2. Configure Gemini API Key
