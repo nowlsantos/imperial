@@ -60,7 +60,7 @@ import com.nowlsantos.imperial.resources.hub_shopping
 import com.nowlsantos.imperial.resources.hub_spa_wellness
 import com.nowlsantos.imperial.resources.hub_tv_remote
 import com.nowlsantos.imperial.resources.microphone
-import com.nowlsantos.imperial.resources.top_penchat_icon
+import com.nowlsantos.imperial.resources.penchat
 import com.nowlsantos.imperial.ui.component.widget.AudioWaveformBars
 import com.nowlsantos.imperial.ui.component.widget.VoiceIndicatorState
 import com.nowlsantos.imperial.ui.component.widget.debouncedClick
@@ -234,7 +234,7 @@ fun ImperialDashboardHub(
             ) {
                 PhoneHubCard(
                     title = stringResource(Res.string.hub_penchat),
-                    iconRes = Res.drawable.top_penchat_icon,
+                    iconRes = Res.drawable.penchat,
                     modifier = Modifier.weight(1f).fillMaxHeight(),
                     onClick = onPenchatClick
                 )
@@ -297,7 +297,7 @@ private fun PhoneHubCard(
                     painter = painterResource(iconRes),
                     contentDescription = title,
                     modifier = Modifier
-                        .sizeIn(maxWidth = 72.dp, maxHeight = 72.dp)
+                        .sizeIn(maxWidth = 86.dp, maxHeight = 86.dp)
                         .fillMaxSize(),
                     contentScale = ContentScale.Fit
                 )
