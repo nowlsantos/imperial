@@ -83,7 +83,12 @@ actual class AudioPlaybackEngine actual constructor(
             player.volume = 1.0f
             engine.mainMixerNode.outputVolume = 1.0f
             engine.prepare()
-            engine.startAndReturnError(null)
+            val started = engine.startAndReturnError(null)
+            if (!started) {
+                Logger.e("iOS AVAudioEngine failed to start playback", null, "AUDIO_PLAYBACK")
+                engine.stop()
+                return@platformSynchronized
+            }
             player.play()
 
             audioEngine = engine
@@ -135,8 +140,13 @@ actual class AudioPlaybackEngine actual constructor(
     }
 
     private fun scheduleChunk(chunk: ByteArray) {
-        val format = pcmFormat ?: return
-        val player = playerNode ?: return
+        val (format, player) = platformSynchronized(lock) {
+            val activeFormat = pcmFormat ?: return@platformSynchronized null
+            val activePlayer = playerNode ?: return@platformSynchronized null
+            if (audioEngine == null) return@platformSynchronized null
+            activeFormat to activePlayer
+        } ?: return
+
         val frameCount = (chunk.size / 2).toUInt()
         if (frameCount == 0u) return
 
@@ -147,18 +157,18 @@ actual class AudioPlaybackEngine actual constructor(
             memcpy(dst, pinned.addressOf(0), (frameCount.toInt() * 2).toULong())
         }
 
-        if (_playbackState.value != PlaybackState.Playing) {
-            platformSynchronized(lock) {
+        platformSynchronized(lock) {
+            if (playerNode !== player) return@platformSynchronized
+            if (_playbackState.value != PlaybackState.Playing) {
                 if (!player.playing) {
                     player.play()
                 }
+                _playbackState.value = PlaybackState.Playing
             }
-            _playbackState.value = PlaybackState.Playing
-        }
-
-        pendingBuffers.fetchAndAdd(1)
-        player.scheduleBuffer(buffer) {
-            pendingBuffers.fetchAndAdd(-1)
+            pendingBuffers.fetchAndAdd(1)
+            player.scheduleBuffer(buffer) {
+                pendingBuffers.fetchAndAdd(-1)
+            }
         }
     }
 

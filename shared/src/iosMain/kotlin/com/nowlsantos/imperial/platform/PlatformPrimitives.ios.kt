@@ -5,6 +5,7 @@ import io.ktor.client.engine.darwin.Darwin
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import platform.AVFAudio.AVAudioSession
 import platform.Foundation.NSDate
 import platform.Foundation.NSRecursiveLock
 import platform.Foundation.NSString
@@ -12,6 +13,8 @@ import platform.Foundation.NSUserDefaults
 import platform.Foundation.create
 import platform.Foundation.decomposedStringWithCanonicalMapping
 import platform.Foundation.timeIntervalSince1970
+import platform.darwin.dispatch_async
+import platform.darwin.dispatch_get_main_queue
 
 actual fun currentTimeMillis(): Long =
     (NSDate().timeIntervalSince1970 * 1000.0).toLong()
@@ -47,6 +50,14 @@ actual fun platformLog(level: String, tag: String, message: String, throwable: T
 
 actual fun showPlatformToast(message: String) {
     println("[TOAST] $message")
+}
+
+actual fun requestRecordAudioPermission(onResult: (Boolean) -> Unit) {
+    AVAudioSession.sharedInstance().requestRecordPermission { granted ->
+        dispatch_async(dispatch_get_main_queue()) {
+            onResult(granted)
+        }
+    }
 }
 
 actual fun exitPlatformApp() {

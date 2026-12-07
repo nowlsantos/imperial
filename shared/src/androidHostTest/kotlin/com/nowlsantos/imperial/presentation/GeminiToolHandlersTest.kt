@@ -6,6 +6,7 @@ import com.nowlsantos.imperial.repository.ConciergeRepository
 import com.nowlsantos.imperial.speech.GeminiLiveManager
 import com.nowlsantos.common.DocumentNode
 import com.nowlsantos.common.UiTemplate
+import com.nowlsantos.imperial.ui.component.modal.TopBarDialogType
 import kotlinx.serialization.json.JsonPrimitive
 import io.mockk.mockk
 import kotlinx.coroutines.CoroutineScope
@@ -630,5 +631,102 @@ class GeminiToolHandlersTest {
         viewModel.onEvent(ConciergeUiEvent.OnNodeSelected(otherNode))
         assertNull(viewModel.uiState.value.expandedSelectionGroups)
         assertNull(viewModel.uiState.value.focusedSelectionGroup)
+    }
+
+    @Test
+    fun close_modal_dismisses_topBarDialog_menu_and_detailBottomSheet_in_priority_order() = runBlocking {
+        val detailNode = DocumentNode(
+            name = "Spa Etiquette",
+            content = "Arrive 15 minutes early.",
+            uiTemplate = UiTemplate.DETAIL_VIEW
+        )
+        val parentNode = DocumentNode(
+            name = "Spa and Wellness",
+            content = "",
+            uiTemplate = UiTemplate.CHOICE_LIST,
+            children = listOf(detailNode)
+        )
+        val flow = uiStateFlow()
+        flow.value = flow.value.copy(
+            currentNode = detailNode,
+            navStack = listOf(TestTreeFixture.rootHome, parentNode, detailNode),
+            isMenuOpen = true,
+            activeTopBarDialog = TopBarDialogType.LANGUAGE
+        )
+
+        // 1. Closes topmost TopBarModalDialog first
+        val firstFeedback = geminiLiveManager.onCloseModal!!.invoke()
+        assertTrue(firstFeedback.contains("Status: SUCCESS"))
+        assertEquals(TopBarDialogType.NONE, viewModel.uiState.value.activeTopBarDialog)
+        assertTrue(viewModel.uiState.value.isMenuOpen)
+        assertEquals("Spa Etiquette", viewModel.uiState.value.currentNode?.name)
+
+        // 2. Next closes HamburgerMenuSheet
+        val secondFeedback = geminiLiveManager.onCloseModal!!.invoke()
+        assertTrue(secondFeedback.contains("Status: SUCCESS"))
+        assertFalse(viewModel.uiState.value.isMenuOpen)
+        assertEquals("Spa Etiquette", viewModel.uiState.value.currentNode?.name)
+
+        // 3. Next closes DetailBottomSheet by popping back to parent node
+        val thirdFeedback = geminiLiveManager.onCloseModal!!.invoke()
+        assertTrue(thirdFeedback.contains("Status: SUCCESS"))
+        assertTrue(thirdFeedback.contains("Spa Etiquette"))
+        assertEquals("Spa and Wellness", viewModel.uiState.value.currentNode?.name)
+        assertEquals(listOf(TestTreeFixture.rootHome, parentNode), viewModel.uiState.value.navStack)
+
+        // 4. When nothing modal/sheet is open, returns NOT_APPLICABLE without leaving parent screen
+        val fourthFeedback = geminiLiveManager.onCloseModal!!.invoke()
+        assertTrue(fourthFeedback.contains("NOT_APPLICABLE"))
+        assertEquals("Spa and Wellness", viewModel.uiState.value.currentNode?.name)
+    }
+
+    @Test
+    fun navigate_to_back_and_close_dismiss_detailBottomSheet() = runBlocking {
+        val detailNode = DocumentNode(
+            name = "The Royal Parks",
+            content = "Historic parkland.",
+            uiTemplate = UiTemplate.DETAIL_VIEW
+        )
+        val parentNode = DocumentNode(
+            name = "Our City",
+            content = "",
+            uiTemplate = UiTemplate.CHOICE_LIST,
+            children = listOf(detailNode)
+        )
+        val flow = uiStateFlow()
+        flow.value = flow.value.copy(
+            currentNode = detailNode,
+            navStack = listOf(TestTreeFixture.rootHome, parentNode, detailNode)
+        )
+
+        val closeFeedback = geminiLiveManager.onNavigate!!.invoke("close this")
+        assertTrue(closeFeedback.contains("Status: SUCCESS"))
+        assertEquals("Our City", viewModel.uiState.value.currentNode?.name)
+        assertEquals(listOf(TestTreeFixture.rootHome, parentNode), viewModel.uiState.value.navStack)
+
+        val backFeedback = geminiLiveManager.onNavigate!!.invoke("go back")
+        assertTrue(backFeedback.contains("Status: SUCCESS"))
+        assertEquals(TestTreeFixture.rootHome.name, viewModel.uiState.value.currentNode?.name)
+        assertEquals(listOf(TestTreeFixture.rootHome), viewModel.uiState.value.navStack)
+    }
+
+    @Test
+    fun scrollEvent_clearsOnNavigation_and_scrollStatusUpdateSkipsContextInjection() = runBlocking {
+        val diningNode = DocumentNode(
+            name = "Dining",
+            content = "Fine dining",
+            uiTemplate = UiTemplate.CHOICE_LIST
+        )
+
+        val scrollFeedback = geminiLiveManager.onScrollPage!!.invoke("DOWN")
+        assertTrue(scrollFeedback.contains("Status: SUCCESS"))
+        assertNotNull(viewModel.uiState.value.scrollEvent)
+
+        viewModel.onScrollStatusChanged(TestTreeFixture.rootHome, canDown = false, canUp = true)
+        assertFalse(viewModel.uiState.value.canScrollDown)
+        assertTrue(viewModel.uiState.value.canScrollUp)
+
+        viewModel.onEvent(ConciergeUiEvent.OnNodeSelected(diningNode))
+        assertNull(viewModel.uiState.value.scrollEvent)
     }
 }

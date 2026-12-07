@@ -41,6 +41,7 @@ actual class AudioCaptureEngine(
     private val isCapturing = AtomicBoolean(false)
     private val isMuted = AtomicBoolean(false)
 
+    @Volatile
     private var audioRecord: AudioRecord? = null
     private var aec: AcousticEchoCanceler? = null
     private var ns: NoiseSuppressor? = null

@@ -164,8 +164,9 @@ fun MediaHubView(
     }
 
     // Real-time Scroll Ability Detection
-    val canScrollDown by remember { derivedStateOf { lazyGridState.canScrollForward } }
-    val canScrollUp by remember { derivedStateOf { lazyGridState.canScrollBackward } }
+    val canScrollDown by remember(lazyGridState) { derivedStateOf { lazyGridState.canScrollForward } }
+    val canScrollUp by remember(lazyGridState) { derivedStateOf { lazyGridState.canScrollBackward } }
+    var lastHandledScrollId by remember { mutableStateOf(scrollEvent?.id) }
 
     LaunchedEffect(canScrollDown, canScrollUp) {
         onScrollStatusChanged(canScrollDown, canScrollUp)
@@ -177,6 +178,8 @@ fun MediaHubView(
     // Voice-Controlled Smooth Silky Scroll Animations (800ms FastOutSlowInEasing Glide)
     LaunchedEffect(scrollEvent) {
         scrollEvent?.let { event ->
+            if (event.id == lastHandledScrollId) return@let
+            lastHandledScrollId = event.id
             when (event.direction) {
                 "DOWN" -> {
                     lazyGridState.animateScrollBy(

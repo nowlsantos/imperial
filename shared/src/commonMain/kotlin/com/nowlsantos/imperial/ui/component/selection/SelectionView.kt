@@ -132,8 +132,9 @@ fun SelectionView(
     }
 
     // Real-time Scroll Ability Detection
-    val canScrollDown by remember { derivedStateOf { lazyListState.canScrollForward } }
-    val canScrollUp by remember { derivedStateOf { lazyListState.canScrollBackward } }
+    val canScrollDown by remember(lazyListState) { derivedStateOf { lazyListState.canScrollForward } }
+    val canScrollUp by remember(lazyListState) { derivedStateOf { lazyListState.canScrollBackward } }
+    var lastHandledScrollId by remember { mutableStateOf(scrollEvent?.id) }
 
     LaunchedEffect(canScrollDown, canScrollUp) {
         onScrollStatusChanged(canScrollDown, canScrollUp)
@@ -142,6 +143,8 @@ fun SelectionView(
     // Voice-Controlled Smooth Scroll Animations
     LaunchedEffect(scrollEvent) {
         scrollEvent?.let { event ->
+            if (event.id == lastHandledScrollId) return@let
+            lastHandledScrollId = event.id
             val scrollSpec = ConciergeMotion.smoothTween<Float>(ConciergeMotion.SCROLL_GLIDE_MS)
             when (event.direction) {
                 "DOWN" -> lazyListState.animateScrollBy(500f, animationSpec = scrollSpec)

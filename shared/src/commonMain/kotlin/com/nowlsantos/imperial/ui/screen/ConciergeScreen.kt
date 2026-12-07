@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Home
@@ -32,6 +33,10 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,6 +44,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,8 +56,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nowlsantos.common.ActionIntent
 import com.nowlsantos.common.ActionType
 import com.nowlsantos.common.UiTemplate
-import com.nowlsantos.imperial.platform.showPlatformToast
 import com.nowlsantos.imperial.presentation.ConciergeUiEvent
+import kotlinx.coroutines.launch
 import com.nowlsantos.imperial.presentation.ConciergeViewModel
 import com.nowlsantos.imperial.presentation.OrderState
 import com.nowlsantos.imperial.resources.Res
@@ -132,10 +138,19 @@ fun ConciergeScreen(
         null
     }
 
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
+
     LaunchedEffect(uiState.error) {
         uiState.error?.let { errorMsg ->
-            showPlatformToast(errorMsg)
             viewModel.onEvent(ConciergeUiEvent.OnErrorDismissed)
+            coroutineScope.launch {
+                snackbarHostState.currentSnackbarData?.dismiss()
+                snackbarHostState.showSnackbar(
+                    message = errorMsg,
+                    duration = SnackbarDuration.Short
+                )
+            }
         }
     }
 
@@ -146,6 +161,16 @@ fun ConciergeScreen(
     ) {
         Scaffold(
             containerColor = colors.background,
+            snackbarHost = {
+                SnackbarHost(hostState = snackbarHostState) { data ->
+                    Snackbar(
+                        snackbarData = data,
+                        containerColor = colors.cardSurface,
+                        contentColor = colors.textPrimary,
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                }
+            },
             modifier = Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(insets = WindowInsets.safeDrawing),

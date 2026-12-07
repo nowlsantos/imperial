@@ -102,7 +102,7 @@ private class KtorLiveSessionTransport(
     private val sessionScope = CoroutineScope(SupervisorJob() + ioDispatcher)
     private val sendMutex = Mutex()
     private val setupCompleteDeferred = CompletableDeferred<Unit>()
-    private val eventChannel = Channel<LiveServerEvent>(capacity = Channel.UNLIMITED)
+    private val eventChannel = Channel<LiveServerEvent>(capacity = 256)
     private val closed = AtomicBoolean(false)
 
     override val events: Flow<LiveServerEvent> = eventChannel.receiveAsFlow()

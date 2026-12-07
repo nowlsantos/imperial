@@ -1,6 +1,10 @@
 package com.nowlsantos.imperial.ui.component.modal
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -11,18 +15,18 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.layout.layout
+import kotlin.math.roundToInt
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -89,68 +93,108 @@ fun DetailBottomSheet(
     if (node != null) {
         renderedNode = node
     }
+    val isVisible = node != null
 
     AnimatedVisibility(
-        visible = node != null,
-        enter = fadeIn(ConciergeMotion.smoothTween(ConciergeMotion.FADE_IN_MS)),
-        exit = fadeOut(ConciergeMotion.smoothTween(ConciergeMotion.SHEET_EXIT_MS))
+        visible = isVisible,
+        enter = EnterTransition.None,
+        exit = ExitTransition.None
     ) {
         val activeNode = renderedNode ?: return@AnimatedVisibility
         val colors = ImperialTheme.colors
+        val scrollState = key(activeNode.name) { rememberScrollState() }
 
-        BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(colors.scrimBackdrop)
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = onDismiss
-                ),
-            contentAlignment = Alignment.BottomCenter
-        ) {
-            val maxSheetHeight = maxHeight * 0.88f
-            val scrollState = key(activeNode.name) { rememberScrollState() }
+        LaunchedEffect(activeNode.name) {
+            scrollState.scrollTo(0)
+        }
 
-            LaunchedEffect(activeNode.name) {
-                scrollState.scrollTo(0)
-            }
+        val canScrollDown by remember(scrollState) { derivedStateOf { scrollState.canScrollForward } }
+        val canScrollUp by remember(scrollState) { derivedStateOf { scrollState.canScrollBackward } }
+        var lastHandledScrollId by remember { mutableStateOf(scrollEvent?.id) }
 
-            val canScrollDown by remember { derivedStateOf { scrollState.canScrollForward } }
-            val canScrollUp by remember { derivedStateOf { scrollState.canScrollBackward } }
+        LaunchedEffect(canScrollDown, canScrollUp) {
+            onScrollStatusChanged(canScrollDown, canScrollUp)
+        }
 
-            LaunchedEffect(canScrollDown, canScrollUp) {
-                onScrollStatusChanged(canScrollDown, canScrollUp)
-            }
-
-            LaunchedEffect(scrollEvent) {
-                scrollEvent?.let { event ->
-                    val scrollSpec = ConciergeMotion.smoothTween<Float>(ConciergeMotion.SCROLL_GLIDE_MS)
-                    when (event.direction) {
-                        "DOWN" -> scrollState.animateScrollTo(
-                            (scrollState.value + 500).coerceAtMost(scrollState.maxValue),
-                            animationSpec = scrollSpec
-                        )
-                        "UP" -> scrollState.animateScrollTo(
-                            (scrollState.value - 500).coerceAtLeast(0),
-                            animationSpec = scrollSpec
-                        )
-                        "TOP" -> scrollState.animateScrollTo(0, animationSpec = scrollSpec)
-                        "BOTTOM" -> scrollState.animateScrollTo(scrollState.maxValue, animationSpec = scrollSpec)
-                    }
+        LaunchedEffect(scrollEvent) {
+            scrollEvent?.let { event ->
+                if (event.id == lastHandledScrollId) return@let
+                lastHandledScrollId = event.id
+                val scrollSpec = ConciergeMotion.smoothTween<Float>(ConciergeMotion.SCROLL_GLIDE_MS)
+                when (event.direction) {
+                    "DOWN" -> scrollState.animateScrollTo(
+                        (scrollState.value + 500).coerceAtMost(scrollState.maxValue),
+                        animationSpec = scrollSpec
+                    )
+                    "UP" -> scrollState.animateScrollTo(
+                        (scrollState.value - 500).coerceAtLeast(0),
+                        animationSpec = scrollSpec
+                    )
+                    "TOP" -> scrollState.animateScrollTo(0, animationSpec = scrollSpec)
+                    "BOTTOM" -> scrollState.animateScrollTo(scrollState.maxValue, animationSpec = scrollSpec)
                 }
             }
+        }
+
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.BottomCenter
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .animateEnterExit(
+                        enter = fadeIn(
+                            tween(
+                                durationMillis = ConciergeMotion.DETAIL_SHEET_ENTER_MS,
+                                easing = LinearOutSlowInEasing
+                            )
+                        ),
+                        exit = fadeOut(
+                            tween(
+                                durationMillis = ConciergeMotion.DETAIL_SHEET_EXIT_MS,
+                                easing = ConciergeMotion.DetailSheetExitEasing
+                            )
+                        )
+                    )
+                    .background(colors.scrimBackdrop)
+                    .clickable(
+                        enabled = isVisible,
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = onDismiss
+                    )
+            )
 
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = 560.dp)
-                    .heightIn(max = maxSheetHeight)
+                    .layout { measurable, constraints ->
+                        val maxSheetPx = (constraints.maxHeight * 0.88f).roundToInt()
+                        val placeable = measurable.measure(
+                            constraints.copy(
+                                minHeight = 0,
+                                maxHeight = maxSheetPx.coerceAtMost(constraints.maxHeight)
+                            )
+                        )
+                        layout(placeable.width, placeable.height) {
+                            placeable.placeRelative(0, 0)
+                        }
+                    }
                     .animateEnterExit(
-                        enter = slideInVertically(ConciergeMotion.smoothTween(ConciergeMotion.SHEET_ENTER_MS)) { it } +
-                            fadeIn(ConciergeMotion.smoothTween(ConciergeMotion.FADE_IN_MS)),
-                        exit = slideOutVertically(ConciergeMotion.smoothTween(ConciergeMotion.SHEET_EXIT_MS)) { it } +
-                            fadeOut(ConciergeMotion.smoothTween(ConciergeMotion.FADE_OUT_MS))
+                        enter = slideInVertically(
+                            animationSpec = tween(
+                                durationMillis = ConciergeMotion.DETAIL_SHEET_ENTER_MS,
+                                easing = ConciergeMotion.DetailSheetEnterEasing
+                            )
+                        ) { fullHeight -> fullHeight },
+                        exit = slideOutVertically(
+                            animationSpec = tween(
+                                durationMillis = ConciergeMotion.DETAIL_SHEET_EXIT_MS,
+                                easing = ConciergeMotion.DetailSheetExitEasing
+                            )
+                        ) { fullHeight -> fullHeight }
                     )
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
@@ -303,8 +347,8 @@ fun DetailBottomSheet(
                         Surface(
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
-                                .padding(top = 14.dp, end = 16.dp)
-                                .size(34.dp),
+                                .padding(top = 12.dp, end = 14.dp)
+                                .size(48.dp),
                             shape = CircleShape,
                             color = if (photoDrawable != null) MenuCloseButtonBackground.copy(alpha = 0.85f)
                             else colors.closeButtonBackground,
@@ -313,6 +357,7 @@ fun DetailBottomSheet(
                                 if (photoDrawable != null) WhitePen.copy(alpha = 0.25f)
                                 else colors.borderSubtle
                             ),
+                            enabled = isVisible,
                             onClick = onDismiss
                         ) {
                             Box(contentAlignment = Alignment.Center) {
@@ -320,7 +365,7 @@ fun DetailBottomSheet(
                                     imageVector = Icons.Default.Close,
                                     contentDescription = stringResource(Res.string.close_label),
                                     tint = if (photoDrawable != null) WhitePen else colors.textPrimary,
-                                    modifier = Modifier.size(18.dp)
+                                    modifier = Modifier.size(24.dp)
                                 )
                             }
                         }

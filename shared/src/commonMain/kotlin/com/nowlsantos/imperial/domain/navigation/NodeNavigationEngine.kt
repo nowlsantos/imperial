@@ -17,6 +17,8 @@ class NodeNavigationEngine {
 
     private val PREFIX_REGEX = Regex("(?i)^(open|show|show me|take me to|navigate to|go to|open up|display|view|see|the|a|an|our|turn on|turn off|switch on|switch " +
             "off|adjust|play|pause|stop|control/return to)\\s+")
+    private val NON_ALNUM_SPACE_REGEX = Regex("[^a-z0-9\\s]")
+    private val MULTI_SPACE_REGEX = Regex("\\s+")
 
     private val GENERIC_STOPWORDS = setOf(
         "information", "info", "and", "the", "for", "about", "with", "from", "show", "open",
@@ -55,8 +57,8 @@ class NodeNavigationEngine {
             .replace("&", " and ")
             .replace("-", " ")
             .replace("_", " ")
-            .replace(Regex("[^a-z0-9\\s]"), "")
-            .replace(Regex("\\s+"), " ")
+            .replace(NON_ALNUM_SPACE_REGEX, "")
+            .replace(MULTI_SPACE_REGEX, " ")
             .trim()
         // 3. Filler & Prefix Stripping
         val stripped = cleaned.replace(PREFIX_REGEX, "").trim()

@@ -9,6 +9,7 @@ import com.nowlsantos.imperial.domain.sync.BrainConnectionWatchdog
 import com.nowlsantos.imperial.domain.sync.SyncResult
 import com.nowlsantos.imperial.platform.getPlatformBooleanPreference
 import com.nowlsantos.imperial.platform.ioDispatcher
+import com.nowlsantos.imperial.platform.requestRecordAudioPermission
 import com.nowlsantos.imperial.platform.setPlatformBooleanPreference
 import com.nowlsantos.imperial.presentation.coordinator.GeminiLiveActionCoordinator
 import com.nowlsantos.imperial.repository.ConciergeRepository
@@ -22,20 +23,14 @@ import com.nowlsantos.common.DocumentNode
 import com.nowlsantos.common.UiTemplate
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.concurrent.Volatile
 import kotlin.time.Duration.Companion.seconds
-
-sealed interface ConciergeUiEffect {
-    data class Scroll(val direction: String) : ConciergeUiEffect
-}
 
 class ConciergeViewModel(
     private val geminiLiveManager: GeminiLiveManager,
@@ -58,9 +53,6 @@ class ConciergeViewModel(
         )
     )
     val uiState: StateFlow<ConciergeUiState> = _uiState.asStateFlow()
-
-    private val _uiEffect = MutableSharedFlow<ConciergeUiEffect>(extraBufferCapacity = 16)
-    val uiEffect = _uiEffect.asSharedFlow()
 
     private var watchdogJob: Job? = null
     private var orderResetJob: Job? = null
@@ -92,8 +84,7 @@ class ConciergeViewModel(
             updateState = { transform -> _uiState.update(transform) },
             getState = { _uiState.value },
             getRootNode = { getRootNode() },
-            launchCoroutine = { block -> viewModelScope.launch { block() } },
-            emitEffect = { effect -> _uiEffect.tryEmit(effect) }
+            launchCoroutine = { block -> viewModelScope.launch { block() } }
         )
         observeGeminiState()
         startWatchdog()
@@ -104,17 +95,25 @@ class ConciergeViewModel(
         watchdogJob?.cancel()
         orderResetJob?.cancel()
         actionCoordinator.unbindCallbacks()
-        geminiLiveManager.stopSession()
+        geminiLiveManager.stopSession(reWarmup = false)
+    }
+
+    fun onAppBackgrounded() {
+        geminiLiveManager.stopSession(reWarmup = false)
+    }
+
+    fun onAppForegrounded() {
+        if (_uiState.value.currentNode != null) {
+            geminiLiveManager.warmupSession()
+        }
     }
 
     private fun getRootNode(): DocumentNode? {
         return rootTree ?: _uiState.value.navStack.firstOrNull() ?: _uiState.value.currentNode
     }
 
-    fun onScrollStatusChanged(node: DocumentNode?, canDown: Boolean, canUp: Boolean) {
+    fun onScrollStatusChanged(@Suppress("UNUSED_PARAMETER") node: DocumentNode?, canDown: Boolean, canUp: Boolean) {
         _uiState.update { it.copy(canScrollDown = canDown, canScrollUp = canUp) }
-        // Automated composable layout mounting is NOT a manual touch tap. Pass isTouch = false to prevent WebSocket context injection mid-turn.
-        actionCoordinator.notifyClientStateChanged(node, canScrollDown = canDown, canScrollUp = canUp)
     }
 
     fun processActionIntent(intent: ActionIntent): String {
@@ -154,28 +153,11 @@ class ConciergeViewModel(
     private fun startWatchdog() {
         watchdogJob?.cancel()
         watchdogJob = viewModelScope.launch(ioDispatcher) {
-            while (isActive) {
-                if (_uiState.value.currentNode == null && !isSyncInProgress) {
+            while (isActive && _uiState.value.currentNode == null) {
+                if (!isSyncInProgress) {
                     performInitialSync()
-                } else {
-                    watchdog.checkConnection()
-                        .onSuccess {
-                            _uiState.update {
-                                it.copy(
-                                    isServerConnected = true,
-                                    isLoading = isStartupLoading
-                                )
-                            }
-                        }
-                        .onFailure {
-                            _uiState.update {
-                                it.copy(
-                                    isServerConnected = false,
-                                    isLoading = false
-                                )
-                            }
-                        }
                 }
+                if (_uiState.value.currentNode != null) break
                 delay(15.seconds)
             }
         }
@@ -241,6 +223,7 @@ class ConciergeViewModel(
                     } else it.selections,
                     expandedSelectionGroups = if (isNavigatingToNewNode) null else it.expandedSelectionGroups,
                     focusedSelectionGroup = if (isNavigatingToNewNode) null else it.focusedSelectionGroup,
+                    scrollEvent = if (isNavigatingToNewNode) null else it.scrollEvent,
                     isOrderConfirmed = false,
                     isMenuOpen = false
                 ) }
@@ -310,7 +293,8 @@ class ConciergeViewModel(
                         navStack = it.navStack + summary,
                         isOrderConfirmed = false,
                         expandedSelectionGroups = null,
-                        focusedSelectionGroup = null
+                        focusedSelectionGroup = null,
+                        scrollEvent = null
                     ) }
                 }
             }
@@ -340,7 +324,8 @@ class ConciergeViewModel(
                                 selections = it.selections.filterKeys { k -> k.equals("Language", ignoreCase = true) },
                                 isOrderConfirmed = false,
                                 expandedSelectionGroups = null,
-                                focusedSelectionGroup = null
+                                focusedSelectionGroup = null,
+                                scrollEvent = null
                             ) }
                         }
                     }
@@ -366,7 +351,21 @@ class ConciergeViewModel(
             is GeminiLiveState.Connecting,
             is GeminiLiveState.Speaking -> geminiLiveManager.stopSession()
             is GeminiLiveState.Idle,
-            is GeminiLiveState.Error -> geminiLiveManager.startSession()
+            is GeminiLiveState.Error -> {
+                if (geminiLiveManager.hasRecordPermission()) {
+                    geminiLiveManager.startSession()
+                } else {
+                    requestRecordAudioPermission { granted ->
+                        if (granted) {
+                            geminiLiveManager.startSession()
+                        } else {
+                            _uiState.update {
+                                it.copy(error = "Microphone permission is required to speak with Aris.")
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -383,7 +382,8 @@ class ConciergeViewModel(
                 isOrderConfirmed = false,
                 isMenuOpen = false,
                 expandedSelectionGroups = null,
-                focusedSelectionGroup = null
+                focusedSelectionGroup = null,
+                scrollEvent = null
             ) }
             actionCoordinator.notifyClientStateChanged(_uiState.value.currentNode)
             speakLocal(ArisFeedback.navSuccess(previousNode.name, previousNode.content))
@@ -400,7 +400,8 @@ class ConciergeViewModel(
                 isOrderConfirmed = false,
                 isMenuOpen = false,
                 expandedSelectionGroups = null,
-                focusedSelectionGroup = null
+                focusedSelectionGroup = null,
+                scrollEvent = null
             ) }
             actionCoordinator.notifyClientStateChanged(_uiState.value.currentNode)
             speakLocal(ArisFeedback.returningHome())

@@ -14,11 +14,18 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalDensity
+import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
@@ -26,23 +33,36 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nowlsantos.imperial.platform.AndroidPlatformContext
+import com.nowlsantos.imperial.platform.getPlatformBooleanPreference
+import com.nowlsantos.imperial.platform.showPlatformToast
 import com.nowlsantos.imperial.presentation.ConciergeUiEvent
 import com.nowlsantos.imperial.presentation.ConciergeViewModel
+import com.nowlsantos.imperial.ui.component.modal.TopBarDialogType
 import com.nowlsantos.imperial.ui.component.widget.ShowExitDialog
 import com.nowlsantos.imperial.ui.screen.ConciergeScreen
 import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.utils.Logger
+import kotlinx.coroutines.delay
 import org.koin.androidx.viewmodel.ext.android.viewModel
+import kotlin.time.Duration.Companion.milliseconds
 
 class MainActivity : ComponentActivity() {
     private val viewModel: ConciergeViewModel by viewModel()
+    private var resumeTick by mutableIntStateOf(0)
+    private var pendingPermissionCallback: ((Boolean) -> Unit)? = null
 
     private val requestPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { isGranted: Boolean ->
+        val callback = pendingPermissionCallback
+        pendingPermissionCallback = null
         if (!isGranted) {
             Logger.w("RECORD_AUDIO permission denied by user.", "ARIS_PERMISSION")
+            if (callback != null && !ActivityCompat.shouldShowRequestPermissionRationale(this, Manifest.permission.RECORD_AUDIO)) {
+                showPlatformToast(getString(R.string.mic_permission_disabled_settings))
+            }
         }
+        callback?.invoke(isGranted)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -65,32 +85,83 @@ class MainActivity : ComponentActivity() {
 
         super.onCreate(savedInstanceState)
         AndroidPlatformContext.setCurrentActivity(this)
+        AndroidPlatformContext.setRecordPermissionRequester { callback ->
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                callback(true)
+            } else {
+                pendingPermissionCallback = callback
+                requestPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+            }
+        }
 
         checkAudioPermission()
         setupStationaryMode()
 
         setContent {
-            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-            var showExitDialog by remember { mutableStateOf(false) }
+            var activeDarkMode by remember {
+                mutableStateOf(
+                    getPlatformBooleanPreference(ConciergeViewModel.THEME_PREF_KEY, defaultValue = true)
+                )
+            }
 
-            SideEffect {
-                WindowCompat.getInsetsController(window, window.decorView).apply {
-                    isAppearanceLightStatusBars = !uiState.isDarkMode
-                    isAppearanceLightNavigationBars = !uiState.isDarkMode
+            val density = LocalDensity.current
+            val isImeVisible = WindowInsets.ime.getBottom(density) > 0
+            val isNavBarVisible = WindowInsets.navigationBars.getBottom(density) > 0
+
+            LaunchedEffect(isImeVisible) {
+                if (!isImeVisible) {
+                    hideSystemNavigationBar()
+                    delay(180.milliseconds)
+                    hideSystemNavigationBar()
                 }
             }
 
-            BackHandler {
-                showExitDialog = true
+            LaunchedEffect(isImeVisible, isNavBarVisible) {
+                if (!isImeVisible && isNavBarVisible && !isInMultiWindowMode) {
+                    delay(600.milliseconds)
+                    hideSystemNavigationBar()
+                }
             }
 
-            ImperialTheme(darkTheme = uiState.isDarkMode) {
-                ConciergeScreen(viewModel = viewModel)
+            SideEffect {
+                WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = !activeDarkMode
+                    isAppearanceLightNavigationBars = !activeDarkMode
+                }
+            }
 
-                if (showExitDialog) {
-                    ShowExitDialog(
-                        onDismiss = { showExitDialog = false }
-                    )
+            ImperialTheme(darkTheme = activeDarkMode) {
+                DistributionGate(
+                    resumeTick = resumeTick,
+                    onUnlocked = { hideSystemNavigationBar() }
+                ) {
+                    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+                    var showExitDialog by remember { mutableStateOf(false) }
+
+                    LaunchedEffect(uiState.isDarkMode) {
+                        activeDarkMode = uiState.isDarkMode
+                    }
+
+                    BackHandler {
+                        when {
+                            showExitDialog -> showExitDialog = false
+                            uiState.activeTopBarDialog != TopBarDialogType.NONE ->
+                                viewModel.onEvent(ConciergeUiEvent.OnTopBarDialogChanged(TopBarDialogType.NONE))
+                            uiState.isMenuOpen ->
+                                viewModel.onEvent(ConciergeUiEvent.OnMenuToggled(false))
+                            uiState.navStack.size > 1 ->
+                                viewModel.onEvent(ConciergeUiEvent.OnBackClicked)
+                            else -> showExitDialog = true
+                        }
+                    }
+
+                    ConciergeScreen(viewModel = viewModel)
+
+                    if (showExitDialog) {
+                        ShowExitDialog(
+                            onDismiss = { showExitDialog = false }
+                        )
+                    }
                 }
             }
         }
@@ -100,6 +171,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         AndroidPlatformContext.setCurrentActivity(this)
         hideSystemNavigationBar()
+        resumeTick++
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -119,7 +191,9 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         if (AndroidPlatformContext.getCurrentActivity() === this) {
             AndroidPlatformContext.setCurrentActivity(null)
+            AndroidPlatformContext.setRecordPermissionRequester(null)
         }
+        pendingPermissionCallback = null
         super.onDestroy()
     }
 
@@ -137,11 +211,22 @@ class MainActivity : ComponentActivity() {
             addAction(Intent.ACTION_POWER_CONNECTED)
             addAction(Intent.ACTION_POWER_DISCONNECTED)
         }
-        registerReceiver(powerConnectionReceiver, filter)
+        ContextCompat.registerReceiver(
+            this,
+            powerConnectionReceiver,
+            filter,
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
         updateStationaryWindowFlag()
+        if (isDistributionAuthorized(this)) {
+            viewModel.onAppForegrounded()
+        }
     }
 
     override fun onStop() {
+        if (!isChangingConfigurations && isDistributionAuthorized(this)) {
+            viewModel.onAppBackgrounded()
+        }
         super.onStop()
         try {
             unregisterReceiver(powerConnectionReceiver)
@@ -181,7 +266,7 @@ class MainActivity : ComponentActivity() {
         return when (keyCode) {
             KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
             KeyEvent.KEYCODE_HEADSETHOOK -> {
-                if (event?.repeatCount == 0) {
+                if (isDistributionAuthorized(this) && event?.repeatCount == 0) {
                     val now = System.currentTimeMillis()
                     if (now - lastKeyActionTimeMs >= 500L) {
                         lastKeyActionTimeMs = now

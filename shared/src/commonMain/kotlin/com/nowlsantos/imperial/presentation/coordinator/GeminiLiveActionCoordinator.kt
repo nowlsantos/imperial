@@ -9,7 +9,6 @@ import com.nowlsantos.imperial.presentation.ActionDefaultText
 import com.nowlsantos.imperial.presentation.ConciergeViewModel
 import com.nowlsantos.imperial.presentation.ActionStatus
 import com.nowlsantos.imperial.presentation.ArisFeedback
-import com.nowlsantos.imperial.presentation.ConciergeUiEffect
 import com.nowlsantos.imperial.presentation.ConciergeUiState
 import com.nowlsantos.imperial.presentation.DevicePowerState
 import com.nowlsantos.imperial.presentation.OrderState
@@ -83,6 +82,8 @@ class GeminiLiveActionCoordinator(
             val fanDisplay = fanLevels.getOrElse(roomSnapshot.fanSpeedIndex) { "OFF" }
             val curtainDisplay = "Left ${(roomSnapshot.curtainRange.start * 100f).roundToInt()}% - Right ${(roomSnapshot.curtainRange.endInclusive * 100f).roundToInt()}%"
             " Room Controls state: [Room Light=${if (roomSnapshot.roomLightOn) "ON ${roomSnapshot.brightnessPercent}%" else "OFF"}, Night Light=${if (roomSnapshot.nightLightOn) "ON" else "OFF"}, Thermostat=${if (roomSnapshot.thermostatPowerOn) "ON" else "OFF"} $tempDisplay, Fan Speed=$fanDisplay, Curtains=$curtainDisplay, Valet=${if (roomSnapshot.valetOn) "ON" else "OFF"}, Privacy Please=${if (roomSnapshot.privacyPleaseOn) "ON" else "OFF"}, Make Up Room=${if (roomSnapshot.makeUpRoomOn) "ON" else "OFF"}]."
+        } else if (currentNode?.uiTemplate == UiTemplate.DETAIL_VIEW) {
+            " A detail bottom sheet popup is currently open; call 'close_modal' if the guest asks to close or dismiss it."
         } else ""
 
         val contextSummary = "Active Screen: '$nodeName' (Template: ${currentNode?.uiTemplate ?: "RIBBON_HUB"}).$whitelistDetails"
@@ -93,8 +94,7 @@ class GeminiLiveActionCoordinator(
         updateState: ((ConciergeUiState) -> ConciergeUiState) -> Unit,
         getState: () -> ConciergeUiState,
         getRootNode: () -> DocumentNode?,
-        launchCoroutine: (suspend () -> Unit) -> kotlinx.coroutines.Job?,
-        emitEffect: ((ConciergeUiEffect) -> Unit)? = null
+        launchCoroutine: (suspend () -> Unit) -> kotlinx.coroutines.Job?
     ) {
         // Bind dynamic root node provider to extract master_tree.json navigation targets dynamically
         geminiLiveManager.getRootNode = getRootNode
@@ -102,11 +102,12 @@ class GeminiLiveActionCoordinator(
 
         fun processIntentImmediate(intent: ActionIntent): String {
             val root = getRootNode()
-            val current = getState()
-            val result = intentProcessor.processActionIntent(intent, current, root)
+            var feedback = ""
 
             // APPLY UI STATE UPDATE IMMEDIATELY (<1ms) FOR ZERO LATENCY!
             updateState { state ->
+                val result = intentProcessor.processActionIntent(intent, state, root)
+                feedback = result.feedback
                 val isSpeakingNow = geminiLiveManager.state.value == GeminiLiveState.Speaking
                 val isListeningNow = geminiLiveManager.state.value == GeminiLiveState.Listening
                 result.newState.copy(
@@ -114,7 +115,7 @@ class GeminiLiveActionCoordinator(
                     isListening = isListeningNow
                 )
             }
-            return result.feedback
+            return feedback
         }
 
         fun handleToggleSelectionGroup(groupName: String, expanded: Boolean): String {
@@ -258,7 +259,6 @@ class GeminiLiveActionCoordinator(
             if (isScrollAllowed) {
                 val event = ScrollEvent(direction = dir)
                 updateState { it.copy(scrollEvent = event) }
-                emitEffect?.invoke(ConciergeUiEffect.Scroll(direction = dir))
                 "Status: SUCCESS. Scrolled $dir."
             } else {
                 Logger.d("SCROLL REJECTED: Direction $dir disabled on active screen status [canScrollDown=${state.canScrollDown}, canScrollUp=${state.canScrollUp}]", "ACTION_INTENT")
@@ -391,6 +391,7 @@ class GeminiLiveActionCoordinator(
                     selections = updatedSelections,
                     expandedSelectionGroups = if (isAlreadyOnScreen) state.expandedSelectionGroups else null,
                     focusedSelectionGroup = if (isAlreadyOnScreen) state.focusedSelectionGroup else null,
+                    scrollEvent = if (isAlreadyOnScreen) state.scrollEvent else null,
                     actionParams = mapOf(
                         SystemStateKey.SUBTITLE.key to "$party Guests • $date",
                         SystemStateKey.SUBTITLE_TYPE.key to ServiceSubtitleType.GUESTS_DATETIME.value,
@@ -429,6 +430,7 @@ class GeminiLiveActionCoordinator(
                     selections = updatedSelections,
                     expandedSelectionGroups = if (isAlreadyOnScreen) state.expandedSelectionGroups else null,
                     focusedSelectionGroup = if (isAlreadyOnScreen) state.focusedSelectionGroup else null,
+                    scrollEvent = if (isAlreadyOnScreen) state.scrollEvent else null,
                     actionParams = mapOf(
                         SystemStateKey.SUBTITLE.key to "$party Guests • $dateTime",
                         SystemStateKey.SUBTITLE_TYPE.key to ServiceSubtitleType.GUESTS_DATETIME.value,
@@ -463,6 +465,7 @@ class GeminiLiveActionCoordinator(
                     selections = updatedSelections,
                     expandedSelectionGroups = if (isAlreadyOnScreen) currentState.expandedSelectionGroups else null,
                     focusedSelectionGroup = if (isAlreadyOnScreen) currentState.focusedSelectionGroup else null,
+                    scrollEvent = if (isAlreadyOnScreen) currentState.scrollEvent else null,
                     actionParams = mapOf(
                         SystemStateKey.SUBTITLE.key to "To $dest at $time",
                         SystemStateKey.SUBTITLE_TYPE.key to ServiceSubtitleType.TRANSPORT.value,
@@ -498,6 +501,7 @@ class GeminiLiveActionCoordinator(
                     selections = updatedSelections,
                     expandedSelectionGroups = if (isAlreadyOnScreen) currentState.expandedSelectionGroups else null,
                     focusedSelectionGroup = if (isAlreadyOnScreen) currentState.focusedSelectionGroup else null,
+                    scrollEvent = if (isAlreadyOnScreen) currentState.scrollEvent else null,
                     actionParams = mapOf(
                         SystemStateKey.SUBTITLE.key to "$party Guests at $time",
                         SystemStateKey.SUBTITLE_TYPE.key to ServiceSubtitleType.TABLE_RESERVATION.value,
@@ -565,17 +569,77 @@ class GeminiLiveActionCoordinator(
         }
 
         geminiLiveManager.onCloseModal = {
+            var feedback = ArisFeedback.noModalOpen()
             updateState { state ->
                 val isSpeakingNow = geminiLiveManager.state.value == GeminiLiveState.Speaking
                 val isListeningNow = geminiLiveManager.state.value == GeminiLiveState.Listening
-                state.copy(
-                    activeTopBarDialog = TopBarDialogType.NONE,
-                    isSpeaking = isSpeakingNow,
-                    isListening = isListeningNow,
-                    isStreaming = false
-                )
+                when {
+                    state.activeTopBarDialog != TopBarDialogType.NONE -> {
+                        feedback = ArisFeedback.modalClosed("Modal")
+                        state.copy(
+                            activeTopBarDialog = TopBarDialogType.NONE,
+                            isSpeaking = isSpeakingNow,
+                            isListening = isListeningNow,
+                            isStreaming = false
+                        )
+                    }
+                    state.isMenuOpen -> {
+                        feedback = ArisFeedback.modalClosed("Menu")
+                        state.copy(
+                            isMenuOpen = false,
+                            isSpeaking = isSpeakingNow,
+                            isListening = isListeningNow,
+                            isStreaming = false
+                        )
+                    }
+                    state.currentNode?.uiTemplate == UiTemplate.DETAIL_VIEW -> {
+                        val closedName = state.currentNode.name
+                        if (state.navStack.size > 1) {
+                            val updatedStack = state.navStack.dropLast(1)
+                            val previousNode = updatedStack.last()
+                            val isReturningToConfigurator = previousNode.uiTemplate == UiTemplate.SELECTION_VIEW
+                            feedback = ArisFeedback.modalClosed(closedName, previousNode.name)
+                            state.copy(
+                                currentNode = previousNode,
+                                navStack = updatedStack,
+                                selections = if (isReturningToConfigurator) {
+                                    state.selections
+                                } else {
+                                    state.selections.filterKeys { k -> k.equals("Language", ignoreCase = true) }
+                                },
+                                isOrderConfirmed = false,
+                                expandedSelectionGroups = null,
+                                focusedSelectionGroup = null,
+                                scrollEvent = null,
+                                isSpeaking = isSpeakingNow,
+                                isListening = isListeningNow,
+                                isStreaming = false
+                            )
+                        } else {
+                            val rootNode = getRootNode()
+                            if (rootNode != null) {
+                                feedback = ArisFeedback.modalClosed(closedName, rootNode.name)
+                                state.copy(
+                                    currentNode = rootNode,
+                                    navStack = listOf(rootNode),
+                                    selections = state.selections.filterKeys { k -> k.equals("Language", ignoreCase = true) },
+                                    isOrderConfirmed = false,
+                                    expandedSelectionGroups = null,
+                                    focusedSelectionGroup = null,
+                                    scrollEvent = null,
+                                    isSpeaking = isSpeakingNow,
+                                    isListening = isListeningNow,
+                                    isStreaming = false
+                                )
+                            } else {
+                                state
+                            }
+                        }
+                    }
+                    else -> state
+                }
             }
-            ArisFeedback.serviceInfo("Modal", "Closed modal")
+            feedback
         }
 
         geminiLiveManager.onToggleSelectionGroup = { groupName, expanded ->
@@ -686,6 +750,7 @@ class GeminiLiveActionCoordinator(
                         isOrderConfirmed = false,
                         expandedSelectionGroups = null,
                         focusedSelectionGroup = null,
+                        scrollEvent = null,
                         isSpeaking = isSpeakingNow,
                         isListening = isListeningNow,
                         isStreaming = false
@@ -720,20 +785,22 @@ class GeminiLiveActionCoordinator(
                 }
                 updateState { state ->
                     if (state.isOrderConfirmed) {
-                        getState().navStack.firstOrNull()?.let { root ->
+                        state.navStack.firstOrNull()?.let { root ->
                             state.copy(
                                 currentNode = root,
                                 navStack = listOf(root),
                                 selections = state.selections.filterKeys { k -> k.equals("Language", ignoreCase = true) },
                                 isOrderConfirmed = false,
                                 expandedSelectionGroups = null,
-                                focusedSelectionGroup = null
+                                focusedSelectionGroup = null,
+                                scrollEvent = null
                             )
                         } ?: state.copy(
                             selections = state.selections.filterKeys { k -> k.equals("Language", ignoreCase = true) },
                             isOrderConfirmed = false,
                             expandedSelectionGroups = null,
-                            focusedSelectionGroup = null
+                            focusedSelectionGroup = null,
+                            scrollEvent = null
                         )
                     } else state
                 }

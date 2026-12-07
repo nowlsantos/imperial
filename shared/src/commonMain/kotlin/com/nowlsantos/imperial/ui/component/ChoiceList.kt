@@ -13,7 +13,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -41,8 +43,9 @@ fun ChoiceList(
         lazyListState.scrollToItem(0)
     }
 
-    val canScrollDown by remember { derivedStateOf { lazyListState.canScrollForward } }
-    val canScrollUp by remember { derivedStateOf { lazyListState.canScrollBackward } }
+    val canScrollDown by remember(lazyListState) { derivedStateOf { lazyListState.canScrollForward } }
+    val canScrollUp by remember(lazyListState) { derivedStateOf { lazyListState.canScrollBackward } }
+    var lastHandledScrollId by remember { mutableStateOf(scrollEvent?.id) }
 
     LaunchedEffect(canScrollDown, canScrollUp) {
         onScrollStatusChanged(canScrollDown, canScrollUp)
@@ -51,6 +54,8 @@ fun ChoiceList(
     // Voice-Controlled Smooth Scroll Animations
     LaunchedEffect(scrollEvent) {
         scrollEvent?.let { event ->
+            if (event.id == lastHandledScrollId) return@let
+            lastHandledScrollId = event.id
             when (event.direction) {
                 "DOWN" -> {
                     val currentIndex = lazyListState.firstVisibleItemIndex

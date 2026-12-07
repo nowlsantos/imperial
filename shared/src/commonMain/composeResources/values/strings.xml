@@ -37,6 +37,7 @@
     <string name="hub_aris_listening">LISTENING...</string>
     <string name="hub_aris_thinking">THINKING...</string>
     <string name="hub_aris_speaking">ARIS SPEAKING...</string>
+    <string name="hub_speak_to_aris">SPEAK TO ARIS</string>
     <string name="close_label">Close</string>
     <string name="open_menu_label">Open Menu</string>
     <string name="back_label">Back</string>

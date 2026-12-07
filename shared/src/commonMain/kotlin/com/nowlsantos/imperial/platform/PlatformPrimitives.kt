@@ -24,6 +24,8 @@ expect fun platformLog(level: String, tag: String, message: String, throwable: T
 
 expect fun showPlatformToast(message: String)
 
+expect fun requestRecordAudioPermission(onResult: (Boolean) -> Unit)
+
 expect fun exitPlatformApp()
 
 expect fun getPlatformBooleanPreference(key: String, defaultValue: Boolean): Boolean

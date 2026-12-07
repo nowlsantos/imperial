@@ -108,6 +108,16 @@ internal object ArisFeedback {
         "Status: SUCCESS. Opened all option groups on this screen."
     fun selectionGroupsCollapsedAll() =
         "Status: SUCCESS. Collapsed all option groups on this screen."
+    fun modalClosed(closedName: String? = null, returnedTo: String? = null): String = when {
+        !closedName.isNullOrBlank() && !returnedTo.isNullOrBlank() ->
+            "Status: SUCCESS. Closed '$closedName' and returned to '$returnedTo'."
+        !closedName.isNullOrBlank() ->
+            "Status: SUCCESS. Closed '$closedName'."
+        else ->
+            "Status: SUCCESS. Closed modal."
+    }
+    fun noModalOpen() =
+        "Status: NOT_APPLICABLE. No modal, menu, or detail sheet is currently open."
 }
 
 internal enum class MediaCategory(

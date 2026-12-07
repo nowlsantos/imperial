@@ -323,7 +323,7 @@ object GeminiToolDeclarations {
         ),
         GeminiFunctionDeclaration(
             name = "close_modal",
-            description = "Close or dismiss any active top bar modal dialog, overlay, or popup currently open on screen (e.g. Messages, Penchat, Languages, My Orders)"
+            description = "Close or dismiss the active detail bottom sheet (DETAIL_VIEW), modal dialog, menu drawer, overlay, or popup currently open on screen (e.g. DetailBottomSheet, Menu, Messages, Penchat, Languages, My Orders) when the guest says 'Close', 'Close this', 'Close it', 'Go back', or 'Dismiss this'."
         ),
         GeminiFunctionDeclaration(
             name = "set_theme",

@@ -5,6 +5,8 @@
 
 package com.nowlsantos.imperial.hardware.capture
 
+import com.nowlsantos.imperial.platform.PlatformLock
+import com.nowlsantos.imperial.platform.platformSynchronized
 import com.nowlsantos.imperial.utils.Logger
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.get
@@ -41,6 +43,7 @@ actual class AudioCaptureEngine {
         const val CHUNK_SIZE = 3200
     }
 
+    private val captureLock = PlatformLock()
     private val isCapturing = AtomicBoolean(false)
     private val isMuted = AtomicBoolean(false)
     private var audioEngine: AVAudioEngine? = null
@@ -50,16 +53,26 @@ actual class AudioCaptureEngine {
     }
 
     actual fun startCaptureStream(): Flow<ByteArray> = callbackFlow {
-        val session = AVAudioSession.sharedInstance()
-        session.setCategory(
-            AVAudioSessionCategoryPlayAndRecord,
-            mode = AVAudioSessionModeDefault,
-            options = AVAudioSessionCategoryOptionDefaultToSpeaker or AVAudioSessionCategoryOptionAllowBluetooth,
-            error = null
-        )
-        session.setActive(true, error = null)
+        if (!hasRecordPermission()) {
+            Logger.e("iOS RECORD_AUDIO permission missing for capture stream", null, "AUDIO_CAPTURE")
+            close()
+            return@callbackFlow
+        }
 
-        val engine = AVAudioEngine()
+        val engine = platformSynchronized(captureLock) {
+            if (isCapturing.load() || audioEngine != null) {
+                stopCaptureInternal()
+            }
+            val session = AVAudioSession.sharedInstance()
+            session.setCategory(
+                AVAudioSessionCategoryPlayAndRecord,
+                mode = AVAudioSessionModeDefault,
+                options = AVAudioSessionCategoryOptionDefaultToSpeaker or AVAudioSessionCategoryOptionAllowBluetooth,
+                error = null
+            )
+            session.setActive(true, error = null)
+            AVAudioEngine().also { audioEngine = it }
+        }
         val inputNode = engine.inputNode
         val inputFormat = inputNode.outputFormatForBus(0u)
         val targetFormat = AVAudioFormat(
@@ -70,7 +83,8 @@ actual class AudioCaptureEngine {
         )
 
         val converter = AVAudioConverter(fromFormat = inputFormat, toFormat = targetFormat)
-        val pcmBuffer = mutableListOf<Byte>()
+        var pcmBuffer = ByteArray(CHUNK_SIZE * 4)
+        var pcmLength = 0
 
         inputNode.installTapOnBus(
             bus = 0u,
@@ -99,22 +113,36 @@ actual class AudioCaptureEngine {
             val int16Ptr = converted.int16ChannelData?.get(0)
             if (frames > 0 && int16Ptr != null) {
                 val byteCount = frames * 2
-                val chunk = ByteArray(byteCount)
-                chunk.usePinned { pinned ->
-                    memcpy(pinned.addressOf(0), int16Ptr, byteCount.toULong())
+                val needed = pcmLength + byteCount
+                if (needed > pcmBuffer.size) {
+                    pcmBuffer = pcmBuffer.copyOf(maxOf(pcmBuffer.size * 2, needed))
                 }
-                for (b in chunk) {
-                    pcmBuffer.add(b)
+                pcmBuffer.usePinned { pinned ->
+                    memcpy(pinned.addressOf(pcmLength), int16Ptr, byteCount.toULong())
                 }
-                while (pcmBuffer.size >= CHUNK_SIZE) {
-                    val out = ByteArray(CHUNK_SIZE) { idx -> pcmBuffer[idx] }
-                    repeat(CHUNK_SIZE) { pcmBuffer.removeAt(0) }
+                pcmLength += byteCount
+
+                var readOffset = 0
+                while (pcmLength - readOffset >= CHUNK_SIZE) {
+                    val out = pcmBuffer.copyOfRange(readOffset, readOffset + CHUNK_SIZE)
+                    readOffset += CHUNK_SIZE
                     trySend(out)
+                }
+                if (readOffset > 0) {
+                    val remaining = pcmLength - readOffset
+                    if (remaining > 0) {
+                        pcmBuffer.copyInto(
+                            destination = pcmBuffer,
+                            destinationOffset = 0,
+                            startIndex = readOffset,
+                            endIndex = pcmLength
+                        )
+                    }
+                    pcmLength = remaining
                 }
             }
         }
 
-        audioEngine = engine
         isCapturing.store(true)
         engine.prepare()
         val started = engine.startAndReturnError(null)
@@ -139,7 +167,7 @@ actual class AudioCaptureEngine {
         isMuted.store(false)
     }
 
-    actual fun stopCapture() {
+    private fun stopCaptureInternal() {
         isMuted.store(false)
         if (!isCapturing.compareAndSet(true, false) && audioEngine == null) return
         try {
@@ -149,6 +177,12 @@ actual class AudioCaptureEngine {
             Logger.d("iOS AudioCaptureEngine stopped cleanly", "AUDIO_CAPTURE")
         } catch (e: Exception) {
             Logger.e("Error stopping iOS AudioCaptureEngine: ${e.message}", e, "AUDIO_CAPTURE")
+        }
+    }
+
+    actual fun stopCapture() {
+        platformSynchronized(captureLock) {
+            stopCaptureInternal()
         }
     }
 }

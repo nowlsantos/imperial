@@ -2,9 +2,9 @@
 <resources>
 
     <style name="Theme.Imperial" parent="android:Theme.Material.NoActionBar">
-        <!-- Imperial Dark Charcoal Launch Window Background -->
-        <item name="android:windowBackground">#111418</item>
-        <item name="android:statusBarColor">#111418</item>
-        <item name="android:navigationBarColor">#111418</item>
+        <!-- Imperial Slate Launch Window Background with Monogram (API 28-30) -->
+        <item name="android:windowBackground">@drawable/launch_splash_background</item>
+        <item name="android:statusBarColor">#575962</item>
+        <item name="android:navigationBarColor">#575962</item>
     </style>
 </resources>

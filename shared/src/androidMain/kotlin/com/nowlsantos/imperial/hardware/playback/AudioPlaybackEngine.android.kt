@@ -1,9 +1,12 @@
 package com.nowlsantos.imperial.hardware.playback
 
+import android.content.Context
 import android.media.AudioAttributes
+import android.media.AudioFocusRequest
 import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioTrack
+import com.nowlsantos.imperial.platform.AndroidPlatformContext
 import com.nowlsantos.imperial.utils.Logger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -20,7 +23,7 @@ import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * AUDIO PLAYBACK ENGINE (Android)
- * Encapsulates Android AudioTrack (24kHz PCM 16-bit Mono).
+ * Encapsulates Android AudioTrack (24kHz PCM 16-bit Mono) with initialization guards and AudioFocus.
  */
 actual class AudioPlaybackEngine actual constructor(
     private val scope: CoroutineScope,
@@ -38,9 +41,93 @@ actual class AudioPlaybackEngine actual constructor(
     private val totalBytesWritten = AtomicLong(0L)
     private val baseHeadPosition = AtomicLong(0L)
 
+    @Volatile
+    private var audioFocusRequest: AudioFocusRequest? = null
+
+    private val audioFocusChangeListener = AudioManager.OnAudioFocusChangeListener { focusChange ->
+        when (focusChange) {
+            AudioManager.AUDIOFOCUS_LOSS -> {
+                Logger.w("AudioFocus lost permanently; interrupting playback.", "AUDIO_PLAYBACK")
+                interruptPlayback()
+            }
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
+                Logger.d("AudioFocus lost transiently; pausing playback.", "AUDIO_PLAYBACK")
+                synchronized(trackLock) {
+                    runCatching {
+                        audioTrack?.takeIf { it.playState == AudioTrack.PLAYSTATE_PLAYING }?.pause()
+                    }
+                }
+            }
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
+                synchronized(trackLock) {
+                    runCatching { audioTrack?.setVolume(0.25f) }
+                }
+            }
+            AudioManager.AUDIOFOCUS_GAIN -> {
+                synchronized(trackLock) {
+                    runCatching {
+                        audioTrack?.apply {
+                            setVolume(1.0f)
+                            if (state == AudioTrack.STATE_INITIALIZED &&
+                                playState != AudioTrack.PLAYSTATE_PLAYING &&
+                                _playbackState.value == PlaybackState.Playing
+                            ) {
+                                play()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun resolveAudioManager(): AudioManager? {
+        return AndroidPlatformContext.applicationContext
+            ?.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+    }
+
+    private fun requestAudioFocusLocked(attributes: AudioAttributes): Boolean {
+        val manager = resolveAudioManager() ?: return true
+        if (audioFocusRequest != null) return true
+        return try {
+            val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+                .setAudioAttributes(attributes)
+                .setOnAudioFocusChangeListener(audioFocusChangeListener)
+                .build()
+            val result = manager.requestAudioFocus(request)
+            if (result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+                audioFocusRequest = request
+                true
+            } else {
+                Logger.w("AudioFocus request denied (result=$result)", "AUDIO_PLAYBACK")
+                false
+            }
+        } catch (e: Exception) {
+            Logger.w("AudioFocus request failed: ${e.message}", "AUDIO_PLAYBACK")
+            true
+        }
+    }
+
+    private fun abandonAudioFocusLocked() {
+        val request = audioFocusRequest ?: return
+        audioFocusRequest = null
+        try {
+            resolveAudioManager()?.abandonAudioFocusRequest(request)
+        } catch (e: Exception) {
+            Logger.w("Failed to abandon AudioFocus: ${e.message}", "AUDIO_PLAYBACK")
+        }
+    }
+
     actual fun initAudioTrack() {
         synchronized(trackLock) {
             if (audioTrack != null) return
+
+            val attributes = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                .build()
+
+            requestAudioFocusLocked(attributes)
 
             val minBufferSize = AudioTrack.getMinBufferSize(
                 sampleRate,
@@ -48,25 +135,47 @@ actual class AudioPlaybackEngine actual constructor(
                 AudioFormat.ENCODING_PCM_16BIT
             )
 
-            val bufferSize = (minBufferSize * 4).coerceAtLeast(8192)
-
-            audioTrack = AudioTrack(
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_MEDIA)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                    .build(),
-                AudioFormat.Builder()
-                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                    .setSampleRate(sampleRate)
-                    .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
-                    .build(),
-                bufferSize,
-                AudioTrack.MODE_STREAM,
-                AudioManager.AUDIO_SESSION_ID_GENERATE
-            ).apply {
-                play()
+            val bufferSize = if (minBufferSize > 0) {
+                (minBufferSize * 4).coerceAtLeast(8192)
+            } else {
+                8192
             }
 
+            val createdTrack = try {
+                AudioTrack(
+                    attributes,
+                    AudioFormat.Builder()
+                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                        .setSampleRate(sampleRate)
+                        .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                        .build(),
+                    bufferSize,
+                    AudioTrack.MODE_STREAM,
+                    AudioManager.AUDIO_SESSION_ID_GENERATE
+                )
+            } catch (e: Exception) {
+                Logger.e("Failed to construct AudioTrack: ${e.message}", e, "AUDIO_PLAYBACK")
+                abandonAudioFocusLocked()
+                return
+            }
+
+            if (createdTrack.state != AudioTrack.STATE_INITIALIZED) {
+                Logger.e("AudioTrack failed to initialize (state=${createdTrack.state})", null, "AUDIO_PLAYBACK")
+                runCatching { createdTrack.release() }
+                abandonAudioFocusLocked()
+                return
+            }
+
+            try {
+                createdTrack.play()
+            } catch (e: IllegalStateException) {
+                Logger.e("AudioTrack.play() failed: ${e.message}", e, "AUDIO_PLAYBACK")
+                runCatching { createdTrack.release() }
+                abandonAudioFocusLocked()
+                return
+            }
+
+            audioTrack = createdTrack
             totalBytesWritten.set(0L)
             baseHeadPosition.set(0L)
             Logger.d("AudioPlaybackEngine initialized at $sampleRate Hz", "AUDIO_PLAYBACK")
@@ -96,18 +205,31 @@ actual class AudioPlaybackEngine actual constructor(
                     }
 
                     if (chunk != null && chunk.isNotEmpty()) {
-                        val track = audioTrack
-                        if (track != null) {
+                        val track = synchronized(trackLock) { audioTrack }
+                        if (track != null && track.state == AudioTrack.STATE_INITIALIZED) {
                             if (_playbackState.value != PlaybackState.Playing) {
-                                synchronized(trackLock) {
-                                    if (track.playState != AudioTrack.PLAYSTATE_PLAYING) {
-                                        track.play()
+                                val started = synchronized(trackLock) {
+                                    if (audioTrack !== track || track.state != AudioTrack.STATE_INITIALIZED) {
+                                        false
+                                    } else {
+                                        try {
+                                            if (track.playState != AudioTrack.PLAYSTATE_PLAYING) {
+                                                track.play()
+                                            }
+                                            baseHeadPosition.set(track.playbackHeadPosition.toLong() and 0xFFFFFFFFL)
+                                            totalBytesWritten.set(0L)
+                                            true
+                                        } catch (e: IllegalStateException) {
+                                            Logger.w("AudioTrack resume play() failed: ${e.message}", "AUDIO_PLAYBACK")
+                                            false
+                                        }
                                     }
-                                    baseHeadPosition.set(track.playbackHeadPosition.toLong() and 0xFFFFFFFFL)
-                                    totalBytesWritten.set(0L)
                                 }
+                                if (!started) continue
                                 _playbackState.value = PlaybackState.Playing
                             }
+
+                            if (!isActive || audioTrack !== track) break
 
                             val written = try {
                                 track.write(chunk, 0, chunk.size)
@@ -118,6 +240,8 @@ actual class AudioPlaybackEngine actual constructor(
                             if (written > 0) {
                                 totalBytesWritten.addAndGet(written.toLong())
                             }
+                        } else if (_playbackState.value != PlaybackState.Idle) {
+                            _playbackState.value = PlaybackState.Idle
                         }
                     } else {
                         if (_playbackState.value == PlaybackState.Playing || _playbackState.value == PlaybackState.Draining) {
@@ -140,11 +264,12 @@ actual class AudioPlaybackEngine actual constructor(
 
     private suspend fun drainHardwareBuffer() {
         try {
-            val track = audioTrack ?: return
             val totalFramesWritten: Long = totalBytesWritten.get() / 2L
             val startHead = baseHeadPosition.get()
             var currentHead: Long = synchronized(trackLock) {
-                if (audioTrack != null) track.playbackHeadPosition.toLong() and 0xFFFFFFFFL else totalFramesWritten + startHead
+                val activeTrack = audioTrack ?: return
+                if (activeTrack.playState != AudioTrack.PLAYSTATE_PLAYING) return
+                activeTrack.playbackHeadPosition.toLong() and 0xFFFFFFFFL
             }
             var playedFramesThisTurn: Long = (currentHead - startHead) and 0xFFFFFFFFL
 
@@ -189,7 +314,7 @@ actual class AudioPlaybackEngine actual constructor(
         synchronized(trackLock) {
             try {
                 audioTrack?.apply {
-                    if (playState == AudioTrack.PLAYSTATE_PLAYING) {
+                    if (state == AudioTrack.STATE_INITIALIZED && playState == AudioTrack.PLAYSTATE_PLAYING) {
                         pause()
                         flush()
                         play()
@@ -212,12 +337,15 @@ actual class AudioPlaybackEngine actual constructor(
         synchronized(trackLock) {
             try {
                 audioTrack?.apply {
-                    if (playState == AudioTrack.PLAYSTATE_PLAYING) {
+                    if (state == AudioTrack.STATE_INITIALIZED && playState == AudioTrack.PLAYSTATE_PLAYING) {
+                        pause()
+                        flush()
                         stop()
                     }
                     release()
                 }
                 audioTrack = null
+                abandonAudioFocusLocked()
                 totalBytesWritten.set(0L)
                 baseHeadPosition.set(0L)
                 _playbackState.value = PlaybackState.Idle

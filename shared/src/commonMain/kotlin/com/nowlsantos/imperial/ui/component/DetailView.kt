@@ -44,8 +44,9 @@ fun DetailView(
     }
 
     // Real-time Scroll Ability Detection
-    val canScrollDown by remember { derivedStateOf { scrollState.canScrollForward } }
-    val canScrollUp by remember { derivedStateOf { scrollState.canScrollBackward } }
+    val canScrollDown by remember(scrollState) { derivedStateOf { scrollState.canScrollForward } }
+    val canScrollUp by remember(scrollState) { derivedStateOf { scrollState.canScrollBackward } }
+    var lastHandledScrollId by remember { mutableStateOf(scrollEvent?.id) }
 
     LaunchedEffect(canScrollDown, canScrollUp) {
         onScrollStatusChanged(canScrollDown, canScrollUp)
@@ -54,6 +55,8 @@ fun DetailView(
     // Voice-Controlled Smooth Scroll Animations
     LaunchedEffect(scrollEvent) {
         scrollEvent?.let { event ->
+            if (event.id == lastHandledScrollId) return@let
+            lastHandledScrollId = event.id
             val scrollSpec = ConciergeMotion.smoothTween<Float>(ConciergeMotion.SCROLL_GLIDE_MS)
             when (event.direction) {
                 "DOWN" -> scrollState.animateScrollBy(500f, animationSpec = scrollSpec)

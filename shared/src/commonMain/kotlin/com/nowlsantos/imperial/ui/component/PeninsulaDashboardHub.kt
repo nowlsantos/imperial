@@ -50,6 +50,7 @@ import com.nowlsantos.imperial.presentation.ScrollEvent
 import com.nowlsantos.imperial.resources.Res
 import com.nowlsantos.imperial.resources.hub_aris_listening
 import com.nowlsantos.imperial.resources.hub_aris_speaking
+import com.nowlsantos.imperial.resources.hub_speak_to_aris
 import com.nowlsantos.imperial.resources.hub_aris_thinking
 import com.nowlsantos.imperial.resources.hub_dining
 import com.nowlsantos.imperial.resources.hub_guest_services
@@ -374,7 +375,7 @@ private fun ArisHubMicCard(
         isSpeaking -> stringResource(Res.string.hub_aris_speaking)
         isStreaming -> stringResource(Res.string.hub_aris_thinking)
         isListening -> stringResource(Res.string.hub_aris_listening)
-        else -> stringResource(Res.string.hub_aris_speaking)
+        else -> stringResource(Res.string.hub_speak_to_aris)
     }
 
     val isActive = indicatorState != VoiceIndicatorState.STANDBY

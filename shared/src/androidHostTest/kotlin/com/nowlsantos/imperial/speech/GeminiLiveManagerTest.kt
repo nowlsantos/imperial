@@ -11,6 +11,7 @@ import com.nowlsantos.imperial.speech.live.LiveServerEvent
 import com.nowlsantos.imperial.speech.live.LiveSessionTransport
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -41,6 +42,7 @@ class GeminiLiveManagerTest {
 
         @Volatile
         var closed = false
+        var sendToolResponseHook: (suspend () -> Unit)? = null
 
         override val events: Flow<LiveServerEvent> = inbound.receiveAsFlow()
         override val isConnected: Boolean
@@ -54,6 +56,7 @@ class GeminiLiveManagerTest {
         }
 
         override suspend fun sendToolResponse(responses: List<LiveFunctionResponse>) {
+            sendToolResponseHook?.invoke()
             sentToolResponses.add(responses)
         }
 
@@ -77,6 +80,7 @@ class GeminiLiveManagerTest {
         val managerScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         try {
             val captureEngine = mockk<AudioCaptureEngine>(relaxed = true)
+            every { captureEngine.hasRecordPermission() } returns true
             every { captureEngine.startCaptureStream() } returns emptyFlow()
 
             val playbackQueue = Channel<ByteArray?>(Channel.UNLIMITED)
@@ -159,6 +163,7 @@ class GeminiLiveManagerTest {
         val managerScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         try {
             val captureEngine = mockk<AudioCaptureEngine>(relaxed = true)
+            every { captureEngine.hasRecordPermission() } returns true
             every { captureEngine.startCaptureStream() } returns emptyFlow()
 
             val playbackQueue = Channel<ByteArray?>(Channel.UNLIMITED)
@@ -260,6 +265,7 @@ class GeminiLiveManagerTest {
         val managerScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         try {
             val captureEngine = mockk<AudioCaptureEngine>(relaxed = true)
+            every { captureEngine.hasRecordPermission() } returns true
             every { captureEngine.startCaptureStream() } returns emptyFlow()
 
             val playbackQueue = Channel<ByteArray?>(Channel.UNLIMITED)
@@ -345,6 +351,230 @@ class GeminiLiveManagerTest {
         } finally {
             managerScope.cancel()
             Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun standby_ignoresPreResponseTurnCompleteAndWaitsForSpokenConfirmationAcrossWatchdogTick() = runBlocking {
+        Dispatchers.setMain(Dispatchers.Unconfined)
+        val managerScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        try {
+            val captureEngine = mockk<AudioCaptureEngine>(relaxed = true)
+            every { captureEngine.hasRecordPermission() } returns true
+            every { captureEngine.startCaptureStream() } returns emptyFlow()
+
+            val playbackQueue = Channel<ByteArray?>(Channel.UNLIMITED)
+            val playbackState = MutableStateFlow<PlaybackState>(PlaybackState.Idle)
+            val playbackEngine = mockk<AudioPlaybackEngine>(relaxed = true)
+            every { playbackEngine.audioQueue } returns playbackQueue
+            every { playbackEngine.playbackState } returns playbackState
+
+            val fakeTransport = FakeTransport()
+            val fakeClient = GeminiLiveClient { fakeTransport }
+
+            val manager = GeminiLiveManager(
+                scope = managerScope,
+                audioCaptureEngine = captureEngine,
+                audioPlaybackEngine = playbackEngine,
+                liveClient = fakeClient
+            )
+            manager.onStandby = {
+                manager.requestStandbyAfterPlayback()
+            }
+
+            // Simulate Gemini emitting turnComplete=true for the toolCall turn WHILE sendToolResponse is in flight
+            fakeTransport.sendToolResponseHook = {
+                fakeTransport.inbound.send(
+                    LiveServerEvent.ServerContent(
+                        audioChunks = emptyList(),
+                        textParts = emptyList(),
+                        turnComplete = true,
+                        interrupted = false
+                    )
+                )
+                kotlinx.coroutines.delay(kotlin.time.Duration.parse("50ms"))
+            }
+
+            manager.startSession()
+            awaitCondition {
+                fakeTransport.sentTexts.any { it.second && it.first.contains("welcome message") }
+            }
+
+            fakeTransport.inbound.send(
+                LiveServerEvent.ServerContent(
+                    audioChunks = emptyList(),
+                    textParts = emptyList(),
+                    turnComplete = true,
+                    interrupted = false
+                )
+            )
+            awaitCondition { manager.state.value == GeminiLiveState.Listening }
+
+            // User says "Standby Aris" -> standby_system tool call
+            fakeTransport.inbound.send(
+                LiveServerEvent.ToolCall(
+                    listOf(
+                        LiveFunctionCall(
+                            id = "call_standby_race",
+                            name = "standby_system",
+                            args = emptyMap()
+                        )
+                    )
+                )
+            )
+            awaitCondition { fakeTransport.sentToolResponses.isNotEmpty() }
+
+            // Cross the 1000ms SpeakingWatchdog tick before confirmation audio arrives
+            Thread.sleep(1150)
+            assertEquals(GeminiLiveState.Speaking, manager.state.value)
+            assertTrue("Watchdog must NOT close session prematurely after pre-response turnComplete", !fakeTransport.closed)
+
+            // Confirmation audio arrives and plays out
+            fakeTransport.inbound.send(
+                LiveServerEvent.ServerContent(
+                    audioChunks = listOf(byteArrayOf(9, 8, 7, 6)),
+                    textParts = emptyList(),
+                    turnComplete = true,
+                    interrupted = false
+                )
+            )
+            awaitCondition { playbackQueue.tryReceive().getOrNull() != null }
+            playbackState.value = PlaybackState.Playing
+            Thread.sleep(40)
+            assertTrue(!fakeTransport.closed)
+
+            playbackState.value = PlaybackState.Idle
+            awaitCondition { manager.state.value == GeminiLiveState.Idle && fakeTransport.closed }
+        } finally {
+            managerScope.cancel()
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun warmupSession_connectsTransportWithoutStartingAudioHardwareUntilStartSession() = runBlocking {
+        val managerScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        try {
+            val captureEngine = mockk<AudioCaptureEngine>(relaxed = true)
+            every { captureEngine.hasRecordPermission() } returns true
+            every { captureEngine.startCaptureStream() } returns emptyFlow()
+
+            val playbackQueue = Channel<ByteArray?>(Channel.UNLIMITED)
+            val playbackState = MutableStateFlow(PlaybackState.Idle)
+            val playbackEngine = mockk<AudioPlaybackEngine>(relaxed = true)
+            every { playbackEngine.audioQueue } returns playbackQueue
+            every { playbackEngine.playbackState } returns playbackState
+
+            val fakeTransport = FakeTransport()
+            var connectCount = 0
+            val fakeClient = GeminiLiveClient {
+                connectCount++
+                fakeTransport
+            }
+
+            val manager = GeminiLiveManager(
+                scope = managerScope,
+                audioCaptureEngine = captureEngine,
+                audioPlaybackEngine = playbackEngine,
+                liveClient = fakeClient
+            )
+
+            manager.warmupSession()
+            awaitCondition { connectCount == 1 }
+            Thread.sleep(60)
+
+            assertEquals(GeminiLiveState.Idle, manager.state.value)
+            @Suppress("UNUSED_FLOW")
+            verify(exactly = 0) { captureEngine.startCaptureStream() }
+            verify(exactly = 0) { playbackEngine.startConsumer() }
+
+            manager.startSession()
+            awaitCondition {
+                fakeTransport.sentTexts.any { it.second && it.first.contains("welcome message") }
+            }
+            assertEquals(1, connectCount)
+            @Suppress("UNUSED_FLOW")
+            verify(atLeast = 1) { captureEngine.startCaptureStream() }
+            verify(atLeast = 1) { playbackEngine.startConsumer() }
+
+            manager.shutdown()
+            awaitCondition { fakeTransport.closed }
+        } finally {
+            managerScope.cancel()
+        }
+    }
+
+    @Test
+    fun startSession_withoutRecordPermission_setsErrorAndDoesNotConnect() = runBlocking {
+        val managerScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        try {
+            val captureEngine = mockk<AudioCaptureEngine>(relaxed = true)
+            every { captureEngine.hasRecordPermission() } returns false
+            val playbackEngine = mockk<AudioPlaybackEngine>(relaxed = true)
+            every { playbackEngine.audioQueue } returns Channel(Channel.UNLIMITED)
+            every { playbackEngine.playbackState } returns MutableStateFlow(PlaybackState.Idle)
+
+            var connectCount = 0
+            val fakeClient = GeminiLiveClient {
+                connectCount++
+                FakeTransport()
+            }
+
+            val manager = GeminiLiveManager(
+                scope = managerScope,
+                audioCaptureEngine = captureEngine,
+                audioPlaybackEngine = playbackEngine,
+                liveClient = fakeClient
+            )
+
+            manager.startSession()
+            Thread.sleep(60)
+
+            assertEquals(0, connectCount)
+            assertTrue(manager.state.value is GeminiLiveState.Error)
+            verify(exactly = 0) { playbackEngine.startConsumer() }
+            manager.shutdown()
+        } finally {
+            managerScope.cancel()
+        }
+    }
+
+    @Test
+    fun protocolDrop_whileSpeaking_resetsStateToIdleAndStopsEngines() = runBlocking {
+        val managerScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        try {
+            val captureEngine = mockk<AudioCaptureEngine>(relaxed = true)
+            every { captureEngine.hasRecordPermission() } returns true
+            every { captureEngine.startCaptureStream() } returns emptyFlow()
+
+            val playbackQueue = Channel<ByteArray?>(Channel.UNLIMITED)
+            val playbackState = MutableStateFlow<PlaybackState>(PlaybackState.Idle)
+            val playbackEngine = mockk<AudioPlaybackEngine>(relaxed = true)
+            every { playbackEngine.audioQueue } returns playbackQueue
+            every { playbackEngine.playbackState } returns playbackState
+
+            val fakeTransport = FakeTransport()
+            val fakeClient = GeminiLiveClient { fakeTransport }
+
+            val manager = GeminiLiveManager(
+                scope = managerScope,
+                audioCaptureEngine = captureEngine,
+                audioPlaybackEngine = playbackEngine,
+                liveClient = fakeClient
+            )
+
+            manager.startSession()
+            awaitCondition { manager.state.value == GeminiLiveState.Speaking }
+
+            // Simulate sudden WebSocket drop while Aris is in Speaking state
+            fakeTransport.inbound.close()
+
+            awaitCondition { manager.state.value == GeminiLiveState.Idle }
+            verify(atLeast = 1) { playbackEngine.stopPlayback() }
+            verify(atLeast = 1) { captureEngine.stopCapture() }
+            manager.shutdown()
+        } finally {
+            managerScope.cancel()
         }
     }
 }

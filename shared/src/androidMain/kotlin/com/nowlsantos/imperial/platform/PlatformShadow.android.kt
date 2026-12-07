@@ -21,15 +21,16 @@ actual fun Modifier.platformRoundedShadow(
 ): Modifier {
     val shadowColor = remember(color, alpha) { color.copy(alpha = alpha).toArgb() }
     val transparentColor = remember(color) { color.copy(alpha = 0f).toArgb() }
-    val paint = remember(color) {
-        android.graphics.Paint().apply {
+    val (nativePaint, composePaint) = remember(color) {
+        val paint = android.graphics.Paint().apply {
             this.color = transparentColor
         }
+        paint to paint.asComposePaint()
     }
 
     return this.drawBehind {
-        paint.color = transparentColor
-        paint.setShadowLayer(
+        nativePaint.color = transparentColor
+        nativePaint.setShadowLayer(
             shadowBlurRadius.toPx(),
             offsetX.toPx(),
             offsetY.toPx(),
@@ -44,7 +45,7 @@ actual fun Modifier.platformRoundedShadow(
                 bottom = size.height,
                 radiusX = cornerRadius.toPx(),
                 radiusY = cornerRadius.toPx(),
-                paint = paint.asComposePaint()
+                paint = composePaint
             )
         }
     }

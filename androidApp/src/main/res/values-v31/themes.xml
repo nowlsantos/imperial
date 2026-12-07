@@ -2,13 +2,13 @@
 <resources>
 
     <style name="Theme.Imperial" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#111418</item>
-        <item name="android:statusBarColor">#111418</item>
-        <item name="android:navigationBarColor">#111418</item>
+        <item name="android:windowBackground">#575962</item>
+        <item name="android:statusBarColor">#575962</item>
+        <item name="android:navigationBarColor">#575962</item>
 
-        <!-- Android 12+ (API 31+) Native Splash Screen API Attributes (Luxury Gold Imperial Monogram) -->
-        <item name="android:windowSplashScreenBackground">#111418</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">#111418</item>
+        <!-- Android 12+ (API 31+) Native Splash Screen API Attributes (Imperial Monogram) -->
+        <item name="android:windowSplashScreenBackground">#575962</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_monogram</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">#FFFFFF</item>
     </style>
 </resources>

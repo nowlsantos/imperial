@@ -90,11 +90,11 @@ fun ArisVoiceIndicator(
                     onClick = onClick
                 ),
             contentScale = ContentScale.Fit,
-            colorFilter = if (indicatorState == VoiceIndicatorState.STANDBY) {
+            /*colorFilter = if (indicatorState == VoiceIndicatorState.STANDBY) {
                 ColorFilter.tint(IndicatorMuted)
             } else {
                 ColorFilter.tint(activeColor)
-            }
+            }*/
         )
 
         Spacer(modifier = Modifier.width(12.dp))

@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -83,99 +82,107 @@ fun SelectionGroupCard(
                     .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 10.dp)
             }
 
-            Row(
+            val activeSubtitle = when {
+                !isExpanded && !selectedSummary.isNullOrBlank() -> selectedSummary
+                !subtitle.isNullOrBlank() -> subtitle
+                else -> null
+            }
+            val showMetadataRow = activeSubtitle != null || isSatisfied || isRequired || isCollapsible
+
+            Column(
                 modifier = headerModifier,
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = title,
-                        style = sfTypography.titleMedium,
-                        color = colors.textPrimary,
-                        fontWeight = FontWeight.Normal,
-                        letterSpacing = 0.3.sp,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                Text(
+                    text = title,
+                    modifier = Modifier.fillMaxWidth(),
+                    style = sfTypography.titleMedium,
+                    color = colors.textPrimary,
+                    fontWeight = FontWeight.Normal,
+                    letterSpacing = 0.3.sp
+                )
 
-                    val activeSubtitle = when {
-                        !isExpanded && !selectedSummary.isNullOrBlank() -> selectedSummary
-                        !subtitle.isNullOrBlank() -> subtitle
-                        else -> null
-                    }
-                    if (activeSubtitle != null) {
-                        Spacer(modifier = Modifier.height(3.dp))
-                        Text(
-                            text = activeSubtitle,
-                            style = sfTypography.labelMedium,
-                            color = if (!isExpanded && !selectedSummary.isNullOrBlank()) {
-                                colors.accentGoldBright
-                            } else {
-                                colors.textSecondary
-                            },
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
+                if (showMetadataRow) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        if (activeSubtitle != null) {
+                            Text(
+                                text = activeSubtitle,
+                                modifier = Modifier.weight(1f),
+                                style = sfTypography.labelMedium,
+                                color = if (!isExpanded && !selectedSummary.isNullOrBlank()) {
+                                    colors.accentGoldBright
+                                } else {
+                                    colors.textSecondary
+                                },
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        } else {
+                            Spacer(modifier = Modifier.weight(1f))
+                        }
 
-                when {
-                    isSatisfied -> {
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = colors.accentGoldBright.copy(alpha = 0.16f)
-                        ) {
-                            Box(
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Check,
-                                    contentDescription = null,
-                                    tint = colors.accentGoldBright,
-                                    modifier = Modifier.size(14.dp)
+                        when {
+                            isSatisfied -> {
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = colors.accentGoldBright.copy(alpha = 0.16f)
+                                ) {
+                                    Box(
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Check,
+                                            contentDescription = null,
+                                            tint = colors.accentGoldBright,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                    }
+                                }
+                            }
+
+                            isRequired -> {
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = colors.accentGoldBright.copy(alpha = 0.12f)
+                                ) {
+                                    Text(
+                                        text = stringResource(Res.string.required_field),
+                                        style = sfTypography.labelSmall,
+                                        color = colors.accentGoldBright,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                    )
+                                }
+                            }
+
+                            isCollapsible -> {
+                                Text(
+                                    text = stringResource(Res.string.selection_optional),
+                                    style = sfTypography.labelSmall,
+                                    color = colors.textMuted,
+                                    fontWeight = FontWeight.Medium
                                 )
                             }
                         }
-                    }
 
-                    isRequired -> {
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = colors.accentGoldBright.copy(alpha = 0.12f)
-                        ) {
-                            Text(
-                                text = stringResource(Res.string.required_field),
-                                style = sfTypography.labelSmall,
-                                color = colors.accentGoldBright,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        if (isCollapsible) {
+                            Icon(
+                                imageVector = if (isExpanded) {
+                                    Icons.Default.KeyboardArrowUp
+                                } else {
+                                    Icons.Default.KeyboardArrowDown
+                                },
+                                contentDescription = null,
+                                tint = colors.textSecondary,
+                                modifier = Modifier.size(22.dp)
                             )
                         }
                     }
-
-                    isCollapsible -> {
-                        Text(
-                            text = stringResource(Res.string.selection_optional),
-                            style = sfTypography.labelSmall,
-                            color = colors.textMuted,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-                }
-
-                if (isCollapsible) {
-                    Icon(
-                        imageVector = if (isExpanded) {
-                            Icons.Default.KeyboardArrowUp
-                        } else {
-                            Icons.Default.KeyboardArrowDown
-                        },
-                        contentDescription = null,
-                        tint = colors.textSecondary,
-                        modifier = Modifier.size(22.dp)
-                    )
                 }
             }
 

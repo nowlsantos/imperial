@@ -1,3 +1,13 @@
 <resources>
     <string name="app_name">Imperial</string>
+    <string name="dist_brand_title">THE IMPERIAL</string>
+    <string name="dist_gate_title">Private Preview Access</string>
+    <string name="dist_gate_subtitle">Enter the access passcode shared with you to unlock this preview build.</string>
+    <string name="dist_gate_passcode_label">Access Passcode</string>
+    <string name="dist_gate_unlock">UNLOCK</string>
+    <string name="dist_gate_invalid_passcode">Incorrect passcode. Please check with the sender.</string>
+    <string name="dist_gate_expired_title">Preview Build Expired</string>
+    <string name="dist_gate_expired_body">This preview build expired on %1$s. Please request an updated APK.</string>
+    <string name="dist_gate_expired_body_no_date">This preview build has expired. Please request an updated APK.</string>
+    <string name="mic_permission_disabled_settings">Microphone permission is disabled. Please enable Microphone in App Settings to speak with Aris.</string>
 </resources>

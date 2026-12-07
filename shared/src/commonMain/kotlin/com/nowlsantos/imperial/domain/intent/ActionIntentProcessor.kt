@@ -56,6 +56,7 @@ class ActionIntentProcessor(
                         isOrderConfirmed = false,
                         expandedSelectionGroups = null,
                         focusedSelectionGroup = null,
+                        scrollEvent = null,
                         isStreaming = false
                     )
                     return ProcessedIntentResult(updatedState, ArisFeedback.orderSubmitted())
@@ -232,11 +233,85 @@ class ActionIntentProcessor(
                                 selections = currentState.selections.filterKeys { k -> k.equals("Language", ignoreCase = true) },
                                 expandedSelectionGroups = if (isNewNode) null else currentState.expandedSelectionGroups,
                                 focusedSelectionGroup = if (isNewNode) null else currentState.focusedSelectionGroup,
+                                scrollEvent = if (isNewNode) null else currentState.scrollEvent,
                                 isStreaming = false
                             )
                             return ProcessedIntentResult(updatedState, ArisFeedback.mediaPlaying("Filtering by $matchedGenreChip", targetCategoryName))
                         }
                     }
+                }
+
+                val isCloseAlias = targetClean in setOf(
+                    "close", "close this", "close it", "close sheet", "close bottom sheet",
+                    "close modal", "close popup", "close detail", "close details", "close menu"
+                )
+                if (isCloseAlias) {
+                    if (currentState.activeTopBarDialog != TopBarDialogType.NONE) {
+                        val updatedState = currentState.copy(
+                            activeTopBarDialog = TopBarDialogType.NONE,
+                            isStreaming = false
+                        )
+                        return ProcessedIntentResult(updatedState, ArisFeedback.modalClosed("Modal"))
+                    }
+                    if (currentState.isMenuOpen) {
+                        val updatedState = currentState.copy(
+                            isMenuOpen = false,
+                            isStreaming = false
+                        )
+                        return ProcessedIntentResult(updatedState, ArisFeedback.modalClosed("Menu"))
+                    }
+                }
+
+                val isBackTarget = targetClean in setOf(
+                    "back", "go back", "previous", "previous screen", "previous page", "return"
+                )
+                if (isBackTarget || (isCloseAlias && currentState.currentNode?.uiTemplate == UiTemplate.DETAIL_VIEW)) {
+                    if (currentState.navStack.size > 1) {
+                        val closedName = currentState.currentNode?.name
+                        val updatedStack = currentState.navStack.dropLast(1)
+                        val previousNode = updatedStack.last()
+                        val isReturningToConfigurator = previousNode.uiTemplate == UiTemplate.SELECTION_VIEW
+                        val updatedState = currentState.copy(
+                            currentNode = previousNode,
+                            navStack = updatedStack,
+                            selections = if (isReturningToConfigurator) {
+                                currentState.selections
+                            } else {
+                                currentState.selections.filterKeys { k -> k.equals("Language", ignoreCase = true) }
+                            },
+                            isOrderConfirmed = false,
+                            isMenuOpen = false,
+                            expandedSelectionGroups = null,
+                            focusedSelectionGroup = null,
+                            scrollEvent = null,
+                            isStreaming = false
+                        )
+                        val feedback = if (isCloseAlias) {
+                            ArisFeedback.modalClosed(closedName, previousNode.name)
+                        } else {
+                            ArisFeedback.navSuccess(previousNode.name, previousNode.content)
+                        }
+                        return ProcessedIntentResult(updatedState, feedback)
+                    }
+                    if (isCloseAlias) {
+                        val closedName = currentState.currentNode?.name
+                        val updatedState = currentState.copy(
+                            currentNode = rootNode,
+                            navStack = listOf(rootNode),
+                            selections = currentState.selections.filterKeys { k -> k.equals("Language", ignoreCase = true) },
+                            isOrderConfirmed = false,
+                            isMenuOpen = false,
+                            expandedSelectionGroups = null,
+                            focusedSelectionGroup = null,
+                            scrollEvent = null,
+                            isStreaming = false
+                        )
+                        return ProcessedIntentResult(updatedState, ArisFeedback.modalClosed(closedName, rootNode.name))
+                    }
+                    return ProcessedIntentResult(currentState, ArisFeedback.returningHome())
+                }
+                if (isCloseAlias) {
+                    return ProcessedIntentResult(currentState, ArisFeedback.noModalOpen())
                 }
 
                 val isHomeTarget = targetClean in setOf(
@@ -301,6 +376,7 @@ class ActionIntentProcessor(
                         selections = updatedSelections,
                         expandedSelectionGroups = if (isNavigatingToNewNode) null else currentState.expandedSelectionGroups,
                         focusedSelectionGroup = if (isNavigatingToNewNode) null else currentState.focusedSelectionGroup,
+                        scrollEvent = if (isNavigatingToNewNode) null else currentState.scrollEvent,
                         isStreaming = false
                     )
                     
@@ -375,6 +451,7 @@ class ActionIntentProcessor(
                     selections = updatedSelections,
                     expandedSelectionGroups = if (isNavigatingAway) null else currentState.expandedSelectionGroups,
                     focusedSelectionGroup = if (isNavigatingAway) null else currentState.focusedSelectionGroup,
+                    scrollEvent = if (isNavigatingAway) null else currentState.scrollEvent,
                     isStreaming = false
                 )
                 ProcessedIntentResult(updatedState, ArisFeedback.roomUpdate(category, target, resolvedValue))
@@ -444,6 +521,7 @@ class ActionIntentProcessor(
                     selections = updatedSelections,
                     expandedSelectionGroups = if (isNavigatingAway) null else currentState.expandedSelectionGroups,
                     focusedSelectionGroup = if (isNavigatingAway) null else currentState.focusedSelectionGroup,
+                    scrollEvent = if (isNavigatingAway) null else currentState.scrollEvent,
                     isStreaming = false
                 )
                 ProcessedIntentResult(updatedState, ArisFeedback.mediaPlaying(finalValue.ifBlank { destinationNode?.name ?: targetCategoryName }, targetCategoryName))
@@ -467,6 +545,7 @@ class ActionIntentProcessor(
                         selections = updatedSelections,
                         expandedSelectionGroups = if (isNavigatingAway) null else currentState.expandedSelectionGroups,
                         focusedSelectionGroup = if (isNavigatingAway) null else currentState.focusedSelectionGroup,
+                        scrollEvent = if (isNavigatingAway) null else currentState.scrollEvent,
                         isStreaming = false
                     )
                     ProcessedIntentResult(updatedState, ArisFeedback.serviceInfo(topic, matchedNode.content))

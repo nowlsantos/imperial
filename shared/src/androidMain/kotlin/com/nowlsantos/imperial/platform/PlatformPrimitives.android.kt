@@ -20,11 +20,27 @@ object AndroidPlatformContext {
     @Volatile
     private var currentActivityRef: WeakReference<Activity>? = null
 
+    @Volatile
+    private var recordPermissionRequester: (((Boolean) -> Unit) -> Unit)? = null
+
     fun setCurrentActivity(activity: Activity?) {
         currentActivityRef = activity?.let { WeakReference(it) }
     }
 
     fun getCurrentActivity(): Activity? = currentActivityRef?.get()
+
+    fun setRecordPermissionRequester(requester: (((Boolean) -> Unit) -> Unit)?) {
+        recordPermissionRequester = requester
+    }
+
+    fun requestRecordPermission(onResult: (Boolean) -> Unit) {
+        val requester = recordPermissionRequester
+        if (requester != null) {
+            requester(onResult)
+        } else {
+            onResult(false)
+        }
+    }
 }
 
 actual fun currentTimeMillis(): Long = System.currentTimeMillis()
@@ -65,6 +81,15 @@ actual fun showPlatformToast(message: String) {
         show()
     } else {
         Handler(Looper.getMainLooper()).post(show)
+    }
+}
+
+actual fun requestRecordAudioPermission(onResult: (Boolean) -> Unit) {
+    val invoke = { AndroidPlatformContext.requestRecordPermission(onResult) }
+    if (Looper.myLooper() == Looper.getMainLooper()) {
+        invoke()
+    } else {
+        Handler(Looper.getMainLooper()).post(invoke)
     }
 }
 
