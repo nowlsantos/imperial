@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.isActive
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.locks.ReentrantLock
+import java.util.concurrent.locks.ReentrantReadWriteLock
 import kotlin.concurrent.withLock
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -38,6 +39,7 @@ actual class AudioCaptureEngine(
     }
 
     private val captureLock = ReentrantLock()
+    private val ioLock = ReentrantReadWriteLock()
     private val isCapturing = AtomicBoolean(false)
     private val isMuted = AtomicBoolean(false)
 
@@ -123,19 +125,21 @@ actual class AudioCaptureEngine(
         try {
             val buffer = ByteArray(CHUNK_SIZE)
             while (isActive && isCapturing.get()) {
-                val currentRecord = audioRecord ?: break
-                if (currentRecord.recordingState == AudioRecord.RECORDSTATE_RECORDING) {
-                    val readBytes = currentRecord.read(buffer, 0, buffer.size)
-                    if (readBytes > 0) {
-                        if (!isMuted.get()) {
-                            send(buffer.copyOf(readBytes))
-                        }
-                    } else {
-                        if (readBytes < 0) {
-                            Logger.w("AudioRecord read error ($readBytes)", "AUDIO_CAPTURE")
-                        }
-                        kotlinx.coroutines.yield()
+                val readBytes = ioLock.readLock().withLock {
+                    val currentRecord = audioRecord ?: return@withLock Int.MIN_VALUE
+                    if (!isCapturing.get() || currentRecord.recordingState != AudioRecord.RECORDSTATE_RECORDING) {
+                        return@withLock 0
                     }
+                    currentRecord.read(buffer, 0, buffer.size)
+                }
+                if (readBytes == Int.MIN_VALUE) break
+                if (readBytes > 0) {
+                    if (!isMuted.get()) {
+                        send(buffer.copyOf(readBytes))
+                    }
+                } else if (readBytes < 0) {
+                    Logger.w("AudioRecord read error ($readBytes)", "AUDIO_CAPTURE")
+                    kotlinx.coroutines.yield()
                 } else {
                     kotlinx.coroutines.delay(50.milliseconds)
                 }
@@ -163,30 +167,41 @@ actual class AudioCaptureEngine(
             return
         }
 
-        try {
-            ns?.apply {
-                enabled = false
-                release()
-            }
-            ns = null
-
-            aec?.apply {
-                enabled = false
-                release()
-            }
-            aec = null
-
+        // Stop recording first to unblock any active AudioRecord.read() before acquiring writeLock for release()
+        runCatching {
             audioRecord?.apply {
                 if (recordingState == AudioRecord.RECORDSTATE_RECORDING) {
                     stop()
                 }
-                release()
             }
-            audioRecord = null
+        }
 
-            Logger.d("AudioCaptureEngine stopped cleanly", "AUDIO_CAPTURE")
-        } catch (e: Exception) {
-            Logger.e("Error stopping AudioRecord: ${e.message}", e, "AUDIO_CAPTURE")
+        ioLock.writeLock().withLock {
+            try {
+                ns?.apply {
+                    enabled = false
+                    release()
+                }
+                ns = null
+
+                aec?.apply {
+                    enabled = false
+                    release()
+                }
+                aec = null
+
+                audioRecord?.apply {
+                    if (recordingState == AudioRecord.RECORDSTATE_RECORDING) {
+                        stop()
+                    }
+                    release()
+                }
+                audioRecord = null
+
+                Logger.d("AudioCaptureEngine stopped cleanly", "AUDIO_CAPTURE")
+            } catch (e: Exception) {
+                Logger.e("Error stopping AudioRecord: ${e.message}", e, "AUDIO_CAPTURE")
+            }
         }
     }
 

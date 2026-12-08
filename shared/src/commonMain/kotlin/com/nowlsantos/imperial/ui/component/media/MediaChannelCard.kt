@@ -14,8 +14,10 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import com.nowlsantos.common.DocumentNode
@@ -52,12 +54,15 @@ fun MediaChannelCard(
         label = "channelCardBorderWidth"
     )
 
+    val cardShape = remember { RoundedCornerShape(4.dp) }
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .aspectRatio(1.55f)
+            .clip(cardShape)
             .debouncedClick(debounceTimeMs = 250L, onClick = onClick),
-        shape = RoundedCornerShape(4.dp),
+        shape = cardShape,
         colors = CardDefaults.cardColors(containerColor = containerColor),
         border = BorderStroke(width = borderWidth, color = borderColor)
     ) {

@@ -79,6 +79,7 @@ import com.nowlsantos.imperial.ui.theme.sfTypography
 import com.nowlsantos.imperial.utils.Logger
 import com.nowlsantos.imperial.utils.getCardImageResource
 import com.nowlsantos.imperial.utils.iconColorFilter
+import com.nowlsantos.imperial.utils.rememberAsyncPhotoBitmap
 import com.nowlsantos.imperial.utils.resolveExactPhotoDrawable
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -166,7 +167,7 @@ fun SelectionView(
         else -> stringResource(Res.string.proceed)
     }
 
-    val exactPhotoDrawable = resolveExactPhotoDrawable(node.imageAsset)
+    val exactPhotoDrawable = remember(node.imageAsset) { resolveExactPhotoDrawable(node.imageAsset) }
     val photoDrawable = exactPhotoDrawable ?: getCardImageResource(node)
     val isFallbackIcon = exactPhotoDrawable == null
     val hasHeroVisual = photoDrawable != Res.drawable.services_icon
@@ -198,6 +199,7 @@ fun SelectionView(
                         lazyListState = lazyListState,
                         showHeroInList = false,
                         heroDrawable = photoDrawable,
+                        isHeroFallbackIcon = isFallbackIcon,
                         isCollapsible = isCollapsible,
                         expandedGroupIndices = resolvedExpandedIndices,
                         focusedGroupEvent = focusedGroupEvent,
@@ -220,14 +222,27 @@ fun SelectionView(
                             .weight(0.9f)
                             .fillMaxHeight()
                             .clip(RoundedCornerShape(16.dp))
+                            .background(colors.cardSurface)
                     ) {
-                        Image(
-                            painter = painterResource(photoDrawable),
-                            contentDescription = node.name,
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop,
-                            colorFilter = if (isFallbackIcon) iconColorFilter(photoDrawable, colors) else null
-                        )
+                        if (isFallbackIcon) {
+                            Image(
+                                painter = painterResource(photoDrawable),
+                                contentDescription = node.name,
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop,
+                                colorFilter = iconColorFilter(photoDrawable, colors)
+                            )
+                        } else {
+                            val decodedPhoto = rememberAsyncPhotoBitmap(photoDrawable, maxDimensionPx = 800)
+                            if (decodedPhoto != null) {
+                                Image(
+                                    bitmap = decodedPhoto,
+                                    contentDescription = node.name,
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentScale = ContentScale.Crop
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -243,6 +258,7 @@ fun SelectionView(
                     lazyListState = lazyListState,
                     showHeroInList = hasHeroVisual,
                     heroDrawable = photoDrawable,
+                    isHeroFallbackIcon = isFallbackIcon,
                     isCollapsible = isCollapsible,
                     expandedGroupIndices = resolvedExpandedIndices,
                     focusedGroupEvent = focusedGroupEvent,
@@ -270,6 +286,7 @@ private fun SelectionGroupsLazyList(
     lazyListState: LazyListState,
     showHeroInList: Boolean,
     heroDrawable: org.jetbrains.compose.resources.DrawableResource,
+    isHeroFallbackIcon: Boolean,
     isCollapsible: Boolean,
     expandedGroupIndices: Set<Int>,
     focusedGroupEvent: SelectionGroupFocusEvent?,
@@ -293,15 +310,34 @@ private fun SelectionGroupsLazyList(
     ) {
         if (showHeroInList) {
             item(key = "hero_${node.name}") {
-                Image(
-                    painter = painterResource(heroDrawable),
-                    contentDescription = node.name,
+                val colors = ImperialTheme.colors
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(176.dp)
-                        .clip(RoundedCornerShape(16.dp)),
-                    contentScale = ContentScale.Crop
-                )
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(colors.cardSurface)
+                ) {
+                    if (isHeroFallbackIcon) {
+                        Image(
+                            painter = painterResource(heroDrawable),
+                            contentDescription = node.name,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop,
+                            colorFilter = iconColorFilter(heroDrawable, colors)
+                        )
+                    } else {
+                        val decodedHero = rememberAsyncPhotoBitmap(heroDrawable, maxDimensionPx = 800)
+                        if (decodedHero != null) {
+                            Image(
+                                bitmap = decodedHero,
+                                contentDescription = node.name,
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop
+                            )
+                        }
+                    }
+                }
             }
         }
 

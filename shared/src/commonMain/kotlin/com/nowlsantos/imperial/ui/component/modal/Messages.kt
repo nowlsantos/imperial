@@ -26,7 +26,7 @@ fun MessagesModal() {
             text = stringResource(Res.string.messages_title),
             style = sfTypography.headlineMedium,
             color = colors.accentGoldBright,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Medium,
             modifier = Modifier.padding(bottom = 60.dp)
         )
 

@@ -29,6 +29,9 @@ import com.nowlsantos.common.UiTemplate
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.seconds
 
+private val COORDINATOR_DIGITS_REGEX = Regex("\\d+")
+private val COORDINATOR_QTY_STRIP_REGEX = Regex("\\d+|x|X")
+
 class GeminiLiveActionCoordinator(
     private val geminiLiveManager: GeminiLiveManager,
     private val intentProcessor: ActionIntentProcessor,
@@ -51,6 +54,7 @@ class GeminiLiveActionCoordinator(
     ) {
         val nodeName = currentNode?.name ?: "Home"
         lastNotifiedScreenName = nodeName
+        if (!geminiLiveManager.canSendContextUpdate()) return
 
         val whitelistDetails = if (currentNode?.uiTemplate == UiTemplate.SELECTION_VIEW && currentNode.children.isNotEmpty()) {
             val currentState = stateProvider?.invoke()
@@ -894,8 +898,8 @@ private fun mergeSelectionValue(
                                 }
                             }
                         } else {
-                            val digits = Regex("\\d+").find(trimmed)?.value?.toIntOrNull() ?: 1
-                            val nameOnly = trimmed.replace(Regex("\\d+|x|X"), "").trim()
+                            val digits = COORDINATOR_DIGITS_REGEX.find(trimmed)?.value?.toIntOrNull() ?: 1
+                            val nameOnly = trimmed.replace(COORDINATOR_QTY_STRIP_REGEX, "").trim()
                             if (nameOnly.isNotBlank()) {
                                 val key = nameOnly.lowercase()
                                 countMap[key] = digits
@@ -917,9 +921,9 @@ private fun mergeSelectionValue(
                     reqQty = kv[1].trim().toIntOrNull() ?: 1
                 }
             } else {
-                val digits = Regex("\\d+").find(trimmedNew)?.value?.toIntOrNull()
+                val digits = COORDINATOR_DIGITS_REGEX.find(trimmedNew)?.value?.toIntOrNull()
                 if (digits != null) reqQty = digits
-                val nameOnly = trimmedNew.replace(Regex("\\d+|x|X"), "").trim()
+                val nameOnly = trimmedNew.replace(COORDINATOR_QTY_STRIP_REGEX, "").trim()
                 if (nameOnly.isNotBlank()) reqName = nameOnly
             }
 

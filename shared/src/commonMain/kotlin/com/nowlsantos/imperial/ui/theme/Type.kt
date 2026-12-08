@@ -3,6 +3,7 @@ package com.nowlsantos.imperial.ui.theme
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
@@ -16,22 +17,19 @@ import com.nowlsantos.imperial.resources.jost_medium
 import com.nowlsantos.imperial.resources.jost_regular
 import org.jetbrains.compose.resources.Font
 
-@Composable
-private fun jostFontFamily(): FontFamily = FontFamily(
-    Font(Res.font.jost_regular, FontWeight.Normal),
-    Font(Res.font.jost_italic, FontWeight.Normal, FontStyle.Italic),
-    Font(Res.font.jost_medium, FontWeight.Medium),
-    Font(Res.font.jost_bold, FontWeight.Bold),
-    Font(Res.font.jost_black, FontWeight.Black)
-)
+internal val LocalImperialTypography = staticCompositionLocalOf<Typography?> { null }
 
-// Use the font family to define a custom typography
-val sfTypography: Typography
-    @Composable
-    get() {
-        val fontFamily = jostFontFamily()
-        return remember(fontFamily) {
-            Typography(
+@Composable
+internal fun rememberImperialTypography(): Typography {
+    val regular = Font(Res.font.jost_regular, FontWeight.Normal)
+    val italic = Font(Res.font.jost_italic, FontWeight.Normal, FontStyle.Italic)
+    val medium = Font(Res.font.jost_medium, FontWeight.Medium)
+    val bold = Font(Res.font.jost_bold, FontWeight.Bold)
+    val black = Font(Res.font.jost_black, FontWeight.Black)
+
+    return remember(regular, italic, medium, bold, black) {
+        val fontFamily = FontFamily(regular, italic, medium, bold, black)
+        Typography(
                 displayLarge = TextStyle(
                     fontFamily = fontFamily,
                     fontWeight = FontWeight.Normal,
@@ -63,8 +61,8 @@ val sfTypography: Typography
                 headlineMedium = TextStyle(
                     fontFamily = fontFamily,
                     fontWeight = FontWeight.Normal,
-                    fontSize = 28.sp,
-                    lineHeight = 38.sp,
+                    fontSize = 26.sp,
+                    lineHeight = 36.sp,
                     letterSpacing = 0.5.sp
                 ),
                 headlineSmall = TextStyle(
@@ -138,5 +136,9 @@ val sfTypography: Typography
                     letterSpacing = 0.5.sp
                 )
             )
-        }
     }
+}
+
+val sfTypography: Typography
+    @Composable
+    get() = LocalImperialTypography.current ?: rememberImperialTypography()

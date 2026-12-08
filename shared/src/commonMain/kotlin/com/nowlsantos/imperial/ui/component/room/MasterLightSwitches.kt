@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -97,6 +98,7 @@ fun RoomTogglePillButton(
         modifier = modifier
             .widthIn(min = 66.dp)
             .height(36.dp)
+            .clip(RoundedCornerShape(8.dp))
             .debouncedClick(debounceTimeMs = 200L, onClick = onClick)
     ) {
         Box(

@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
@@ -28,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
@@ -45,6 +46,7 @@ import com.nowlsantos.imperial.ui.theme.sfTypography
 import com.nowlsantos.imperial.utils.Logger
 import com.nowlsantos.imperial.utils.getCardImageResource
 import com.nowlsantos.imperial.utils.iconColorFilter
+import com.nowlsantos.imperial.utils.rememberAsyncPhotoBitmap
 import com.nowlsantos.imperial.utils.resolveExactPhotoDrawable
 import org.jetbrains.compose.resources.painterResource
 
@@ -105,7 +107,7 @@ fun CategoryGrid(
             verticalArrangement = Arrangement.spacedBy(14.dp),
             contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp),
         ) {
-            items(nodes, key = { it.name }) { node ->
+            itemsIndexed(nodes, key = { index, node -> "${node.name}_$index" }) { _, node ->
                 CategoryBannerCard(
                     node = node,
                     onClick = { onNodeClick(node) },
@@ -121,25 +123,30 @@ fun CategoryBannerCard(
     onClick: () -> Unit,
 ) {
     val colors = ImperialTheme.colors
-    val bannerPhoto = resolveExactPhotoDrawable(node.imageAsset)
+    val cardShape = remember { RoundedCornerShape(8.dp) }
+    val bannerPhoto = remember(node.imageAsset) { resolveExactPhotoDrawable(node.imageAsset) }
 
     Surface(
         modifier = Modifier
             .fillMaxWidth()
             .aspectRatio(2.60f)
+            .clip(cardShape)
             .debouncedClick(debounceTimeMs = 200L, onClick = onClick),
-        shape = RoundedCornerShape(8.dp),
+        shape = cardShape,
         color = colors.cardSurface,
         border = BorderStroke(if (colors.isDark) 0.5.dp else 0.8.dp, colors.borderSubtle)
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             if (bannerPhoto != null) {
-                Image(
-                    painter = painterResource(bannerPhoto),
-                    contentDescription = node.name,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
+                val decodedPhoto = rememberAsyncPhotoBitmap(bannerPhoto, maxDimensionPx = 720)
+                if (decodedPhoto != null) {
+                    Image(
+                        bitmap = decodedPhoto,
+                        contentDescription = node.name,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
 
                 Box(
                     modifier = Modifier

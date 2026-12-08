@@ -8,7 +8,7 @@ data class SingleRoomControlState(
     val brightnessPercent: Int = 0,
     val lastNonZeroBrightness: Int = 80,
     val nightLightOn: Boolean = false,
-    val targetTempC: Int = 18,
+    val targetTempC: Int = 23,
     val isCelsius: Boolean = true,
     val thermostatPowerOn: Boolean = false,
     val fanSpeedIndex: Int = 0, // 0: OFF, 1: LOW, 2: MID, 3: HIGH, 4: MAX
@@ -25,6 +25,16 @@ data class SingleRoomControlState(
  * into a unified SingleRoomControlState.
  */
 object RoomControlSyncEngine {
+
+    private val DIGITS_REGEX = Regex("\\d+")
+    private val SIDE_FIRST_REGEX = mapOf(
+        "left" to Regex("\\bleft\\b[^\\d\\n]{0,20}(\\d+)"),
+        "right" to Regex("\\bright\\b[^\\d\\n]{0,20}(\\d+)")
+    )
+    private val NUMBER_FIRST_REGEX = mapOf(
+        "left" to Regex("(\\d+)\\s*(?:%|percent)?(?:\\s+(?:on|of|the|side|curtain|curtains)){0,4}\\s+\\bleft\\b"),
+        "right" to Regex("(\\d+)\\s*(?:%|percent)?(?:\\s+(?:on|of|the|side|curtain|curtains)){0,4}\\s+\\bright\\b")
+    )
 
     fun syncRoomStates(
         entries: Map<String, String>,
@@ -113,7 +123,7 @@ object RoomControlSyncEngine {
                 }
 
                 category == "CLIMATE TEMP" -> {
-                    Regex("\\d+").find(cleanValue)?.value?.toIntOrNull()?.let { tempNumber ->
+                    DIGITS_REGEX.find(cleanValue)?.value?.toIntOrNull()?.let { tempNumber ->
                         val tempC = if (cleanValue.contains("F", ignoreCase = true)) {
                             ((tempNumber - 32) * 5 / 9)
                         } else {
@@ -128,7 +138,7 @@ object RoomControlSyncEngine {
                     category.contains("THERMOSTAT") ||
                     category == "AC" ||
                     category.contains("AIRCON") -> {
-                    val tempNumber = Regex("\\d+").find(cleanValue)?.value?.toIntOrNull()
+                    val tempNumber = DIGITS_REGEX.find(cleanValue)?.value?.toIntOrNull()
                     val wantsOff = valLower == "off" || valLower.contains("turn off") || valLower.contains("disable")
                     val wantsOn = !wantsOff && (valLower == "on" || valLower.contains("turn on") || valLower.contains("enable"))
                     val wantsFahrenheit = tempNumber == null && (valLower.contains("fahrenheit") || valLower == "f" || valLower == "°f")
@@ -164,7 +174,7 @@ object RoomControlSyncEngine {
                 }
 
                 category == "ROOM LIGHT BRIGHTNESS" -> {
-                    Regex("\\d+").find(cleanValue)?.value?.toIntOrNull()?.coerceIn(0, 100)?.let { pct ->
+                    DIGITS_REGEX.find(cleanValue)?.value?.toIntOrNull()?.coerceIn(0, 100)?.let { pct ->
                         next = next.copy(
                             brightnessPercent = pct,
                             lastNonZeroBrightness = if (pct > 0) pct else next.lastNonZeroBrightness,
@@ -181,7 +191,7 @@ object RoomControlSyncEngine {
                     val wantsOff = valLower == "off" || valLower.contains("turn off") || valLower.contains("disable") || valLower.contains("deactivate")
                     val hasPercent = cleanValue.contains("%")
                     val hasLevelWord = valLower.contains("level")
-                    val numericVal = Regex("\\d+").find(cleanValue)?.value?.toIntOrNull()
+                    val numericVal = DIGITS_REGEX.find(cleanValue)?.value?.toIntOrNull()
 
                     when {
                         wantsOff -> {
@@ -238,7 +248,7 @@ object RoomControlSyncEngine {
                         valLower.contains("mid") || valLower.contains("medium") || valLower == "2" -> 2
                         valLower.contains("high") || valLower == "3" -> 3
                         valLower.contains("max") || valLower == "4" -> 4
-                        else -> Regex("\\d+").find(cleanValue)?.value?.toIntOrNull()?.coerceIn(0, 4) ?: next.fanSpeedIndex
+                        else -> DIGITS_REGEX.find(cleanValue)?.value?.toIntOrNull()?.coerceIn(0, 4) ?: next.fanSpeedIndex
                     }
                     next = next.copy(fanSpeedIndex = speedIndex)
                 }
@@ -319,7 +329,7 @@ object RoomControlSyncEngine {
             return s..e
         }
 
-        val numbers = Regex("\\d+").findAll(rawValue)
+        val numbers = DIGITS_REGEX.findAll(rawValue)
             .mapNotNull { it.value.toFloatOrNull()?.div(100f) }
             .toList()
 
@@ -368,15 +378,15 @@ object RoomControlSyncEngine {
     }
 
     private fun extractSidePercent(rawLower: String, side: String): Float? {
-        val sideFirst = Regex("\\b$side\\b[^\\d\\n]{0,20}(\\d+)")
-            .find(rawLower)
+        val sideFirst = SIDE_FIRST_REGEX[side]
+            ?.find(rawLower)
             ?.groupValues
             ?.getOrNull(1)
             ?.toFloatOrNull()
         if (sideFirst != null) return sideFirst / 100f
 
-        val numberFirst = Regex("(\\d+)\\s*(?:%|percent)?(?:\\s+(?:on|of|the|side|curtain|curtains)){0,4}\\s+\\b$side\\b")
-            .find(rawLower)
+        val numberFirst = NUMBER_FIRST_REGEX[side]
+            ?.find(rawLower)
             ?.groupValues
             ?.getOrNull(1)
             ?.toFloatOrNull()

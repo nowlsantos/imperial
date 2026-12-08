@@ -76,6 +76,9 @@ import com.nowlsantos.imperial.ui.theme.sfTypography
 import com.nowlsantos.imperial.utils.Logger
 import org.jetbrains.compose.resources.stringResource
 
+private val MEDIA_FILTER_QUERY_REGEX = Regex("[^a-z0-9&]")
+private val MEDIA_CONTENT_CLEAN_REGEX = Regex("[^a-z0-9&,\\s]")
+
 /**
  * MEDIA HUB VIEW (Phone TV Control)
  * Top category filter dropdown + 3-column 60fps scrolling TV channel grid.
@@ -153,9 +156,9 @@ fun MediaHubView(
         if (selectedFilter.equals("All", ignoreCase = true) || (filterCategories.isEmpty() && selectedFilter.isBlank())) {
             node.children
         } else {
-            val query = selectedFilter.lowercase().replace(Regex("[^a-z0-9&]"), "").trim()
+            val query = selectedFilter.lowercase().replace(MEDIA_FILTER_QUERY_REGEX, "").trim()
             node.children.filter { item ->
-                val cleanedContent = item.content.lowercase().replace(Regex("[^a-z0-9&,\\s]"), "")
+                val cleanedContent = item.content.lowercase().replace(MEDIA_CONTENT_CLEAN_REGEX, "")
                 val contentTokens = cleanedContent.split(",", " ").map { it.trim() }.filter { it.isNotBlank() }
 
                 contentTokens.any { token -> token == query || token.contains(query) || query.contains(token) }

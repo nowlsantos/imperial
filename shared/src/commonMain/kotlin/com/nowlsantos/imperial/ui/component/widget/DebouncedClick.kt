@@ -1,6 +1,7 @@
 package com.nowlsantos.imperial.ui.component.widget
 
 import androidx.compose.foundation.Indication
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.*
@@ -21,7 +22,7 @@ fun Modifier.debouncedClick(
     onClickLabel: String? = null,
     role: Role? = null,
     interactionSource: MutableInteractionSource? = null,
-    indication: Indication? = null,
+    indication: Indication? = LocalIndication.current,
     onClick: () -> Unit
 ): Modifier {
     var lastClickTimestamp by remember { mutableLongStateOf(0L) }

@@ -2,16 +2,21 @@ package com.nowlsantos.imperial.platform
 
 import android.app.Activity
 import android.content.Context
+import android.graphics.BitmapFactory
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.widget.Toast
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.okhttp.OkHttp
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import java.lang.ref.WeakReference
 import java.text.Normalizer
+
+private val DIACRITICS_REGEX = Regex("\\p{M}+")
 
 object AndroidPlatformContext {
     @Volatile
@@ -47,8 +52,10 @@ actual fun currentTimeMillis(): Long = System.currentTimeMillis()
 
 actual fun nanoTime(): Long = System.nanoTime()
 
-actual fun normalizeDiacritics(input: String): String =
-    Normalizer.normalize(input, Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "")
+actual fun normalizeDiacritics(input: String): String {
+    if (input.all { it.code < 128 }) return input
+    return Normalizer.normalize(input, Normalizer.Form.NFD).replace(DIACRITICS_REGEX, "")
+}
 
 actual val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 
@@ -114,4 +121,22 @@ actual fun setPlatformBooleanPreference(key: String, value: Boolean) {
             .putBoolean(key, value)
             .apply()
     }
+}
+
+actual fun decodeSampledImageBitmap(bytes: ByteArray, maxDimensionPx: Int): ImageBitmap? {
+    return runCatching {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        val rawMax = maxOf(bounds.outWidth, bounds.outHeight)
+        var sampleSize = 1
+        if (maxDimensionPx > 0 && rawMax > maxDimensionPx) {
+            while ((rawMax / (sampleSize * 2)) >= maxDimensionPx) {
+                sampleSize *= 2
+            }
+        }
+        val decodeOptions = BitmapFactory.Options().apply {
+            inSampleSize = sampleSize
+        }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, decodeOptions)?.asImageBitmap()
+    }.getOrNull()
 }

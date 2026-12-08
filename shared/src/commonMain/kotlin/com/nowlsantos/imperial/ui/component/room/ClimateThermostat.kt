@@ -83,10 +83,10 @@ import kotlin.math.sin
 
 /**
  * THERMOSTAT STATE
- * Dedicated component state for climate gauge (16°C..30°C / 61°F..86°F).
+ * Dedicated component state for climate gauge (16°C.30°C / 61°F.86°F).
  */
 data class ThermostatState(
-    val targetTempC: Int = 18,
+    val targetTempC: Int = 23,
     val isCelsius: Boolean = true,
     val isPowerOn: Boolean = false
 ) {
@@ -127,6 +127,7 @@ fun ClimateThermostat(
     }
 
     val currentActiveTempC by rememberUpdatedState(activeTempC)
+    val currentActiveProgress by rememberUpdatedState(activeProgress)
     val currentOnTempChange by rememberUpdatedState(onTempChange)
     val colors = ImperialTheme.colors
 
@@ -175,22 +176,28 @@ fun ClimateThermostat(
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
                         val center = Offset(size.width / 2f, size.height / 2f)
-                        val dx = down.position.x - center.x
-                        val dy = down.position.y - center.y
-                        val distFromCenter = hypot(dx, dy)
+                        val canvasInsetPx = 18.dp.toPx()
+                        val strokeWidthPx = 4.dp.toPx()
+                        val arcRadiusPx = ((size.width - (canvasInsetPx * 2f) - strokeWidthPx) / 2f).coerceAtLeast(0f)
 
-                        val innerRingRadius = size.width * 0.27f
-                        val outerRingRadius = size.width * 0.52f
-                        var touchAngle = (atan2(dy.toDouble(), dx.toDouble()) * 180.0 / PI).toFloat() - 135f
-                        if (touchAngle < 0f) touchAngle += 360f
-                        val onArcBand = touchAngle <= 285f || touchAngle >= 345f
+                        val thumbAngleRad = (135f + currentActiveProgress * 270f).toDouble() * PI / 180.0
+                        val thumbCenter = Offset(
+                            x = center.x + (arcRadiusPx * cos(thumbAngleRad)).toFloat(),
+                            y = center.y + (arcRadiusPx * sin(thumbAngleRad)).toFloat()
+                        )
+                        val distToThumb = hypot(
+                            down.position.x - thumbCenter.x,
+                            down.position.y - thumbCenter.y
+                        )
+                        val thumbHitRadiusPx = 32.dp.toPx()
 
-                        if (distFromCenter in innerRingRadius..outerRingRadius && onArcBand) {
-                            // Claim the ring/thumb gesture immediately so parent verticalScroll does not steal it
+                        if (distToThumb <= thumbHitRadiusPx) {
+                            // Claim the thumb gesture so parent verticalScroll does not steal it,
+                            // but only move the thumb once the user actually drags past touch slop.
                             down.consume()
-                            isDragging = true
+                            val dragThresholdPx = 4.dp.toPx()
+                            var hasStartedDrag = false
                             try {
-                                updateTempFromTouch(down.position)
                                 while (true) {
                                     val event = awaitPointerEvent(PointerEventPass.Main)
                                     val change = event.changes.firstOrNull { it.id == down.id } ?: break
@@ -199,7 +206,19 @@ fun ClimateThermostat(
                                         break
                                     }
                                     if (change.positionChanged()) {
-                                        updateTempFromTouch(change.position)
+                                        if (!hasStartedDrag) {
+                                            val movedDistance = hypot(
+                                                change.position.x - down.position.x,
+                                                change.position.y - down.position.y
+                                            )
+                                            if (movedDistance >= dragThresholdPx) {
+                                                hasStartedDrag = true
+                                                isDragging = true
+                                            }
+                                        }
+                                        if (hasStartedDrag) {
+                                            updateTempFromTouch(change.position)
+                                        }
                                         change.consume()
                                     }
                                 }
@@ -370,6 +389,7 @@ fun ClimateThermostat(
                     modifier = Modifier
                         .weight(1f)
                         .height(42.dp)
+                        .clip(RoundedCornerShape(10.dp))
                         .debouncedClick(debounceTimeMs = 200L) {
                             onUnitToggle(!state.isCelsius)
                         }
@@ -426,6 +446,7 @@ fun ClimateThermostat(
                     modifier = Modifier
                         .weight(1f)
                         .height(42.dp)
+                        .clip(RoundedCornerShape(10.dp))
                         .debouncedClick(debounceTimeMs = 200L) {
                             onPowerToggle()
                         }

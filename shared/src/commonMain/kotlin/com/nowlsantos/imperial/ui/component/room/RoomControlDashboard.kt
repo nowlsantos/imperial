@@ -1,14 +1,13 @@
 package com.nowlsantos.imperial.ui.component.room
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -28,7 +27,6 @@ import com.nowlsantos.imperial.resources.room_makeup_title
 import com.nowlsantos.imperial.resources.room_night_light_title
 import com.nowlsantos.imperial.resources.room_privacy_title
 import com.nowlsantos.imperial.resources.room_valet_title
-import com.nowlsantos.imperial.ui.theme.ConciergeMotion
 import com.nowlsantos.imperial.utils.Logger
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
@@ -68,9 +66,9 @@ fun RoomControlDashboardView(
         }
     }
 
-    val scrollState = key(node.name) { rememberScrollState() }
-    val canScrollDown by remember(scrollState) { derivedStateOf { scrollState.canScrollForward } }
-    val canScrollUp by remember(scrollState) { derivedStateOf { scrollState.canScrollBackward } }
+    val listState = key(node.name) { rememberLazyListState() }
+    val canScrollDown by remember(listState) { derivedStateOf { listState.canScrollForward } }
+    val canScrollUp by remember(listState) { derivedStateOf { listState.canScrollBackward } }
     var lastHandledScrollId by remember { mutableStateOf(scrollEvent?.id) }
 
     LaunchedEffect(canScrollDown, canScrollUp) {
@@ -81,18 +79,17 @@ fun RoomControlDashboardView(
         scrollEvent?.let { event ->
             if (event.id == lastHandledScrollId) return@let
             lastHandledScrollId = event.id
-            val scrollSpec = ConciergeMotion.smoothTween<Float>(ConciergeMotion.SCROLL_GLIDE_MS)
             when (event.direction) {
-                "DOWN" -> scrollState.animateScrollTo(
-                    (scrollState.value + 500).coerceAtMost(scrollState.maxValue),
-                    animationSpec = scrollSpec
-                )
-                "UP" -> scrollState.animateScrollTo(
-                    (scrollState.value - 500).coerceAtLeast(0),
-                    animationSpec = scrollSpec
-                )
-                "TOP" -> scrollState.animateScrollTo(0, animationSpec = scrollSpec)
-                "BOTTOM" -> scrollState.animateScrollTo(scrollState.maxValue, animationSpec = scrollSpec)
+                "DOWN" -> {
+                    val target = (listState.firstVisibleItemIndex + 2).coerceAtMost(7)
+                    listState.animateScrollToItem(target)
+                }
+                "UP" -> {
+                    val target = (listState.firstVisibleItemIndex - 2).coerceAtLeast(0)
+                    listState.animateScrollToItem(target)
+                }
+                "TOP" -> listState.animateScrollToItem(0)
+                "BOTTOM" -> listState.animateScrollToItem(7)
             }
         }
     }
@@ -120,155 +117,172 @@ fun RoomControlDashboardView(
         it.contains("MAKE UP") || it.contains("MAKEUP") || it.contains("HOUSEKEEPING")
     } == true
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(scrollState)
-            .padding(top = 6.dp, bottom = 24.dp),
+    LazyColumn(
+        state = listState,
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(top = 6.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         // 1. ROOM LIGHT
-        RoomLightCard(
-            isOn = controlState.roomLightOn,
-            brightnessPercent = controlState.brightnessPercent,
-            isHighlighted = pulseLight,
-            onTogglePower = {
-                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                val newOn = !controlState.roomLightOn
-                val newBrightness = if (newOn) controlState.lastNonZeroBrightness.coerceAtLeast(20) else 0
-                controlState = controlState.copy(
-                    roomLightOn = newOn,
-                    brightnessPercent = newBrightness
-                )
-                onRoomControlChange("Room Light", "ROOM", if (newOn) "ON" else "OFF")
-                onRoomControlChange("Room Light Brightness", "ROOM", "$newBrightness%")
-            },
-            onBrightnessChange = { newPct ->
-                val newOn = newPct > 0
-                if (newPct != controlState.brightnessPercent) {
+        item(key = "room_light") {
+            RoomLightCard(
+                isOn = controlState.roomLightOn,
+                brightnessPercent = controlState.brightnessPercent,
+                isHighlighted = pulseLight,
+                onTogglePower = {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    val newOn = !controlState.roomLightOn
+                    val newBrightness = if (newOn) controlState.lastNonZeroBrightness.coerceAtLeast(20) else 0
+                    controlState = controlState.copy(
+                        roomLightOn = newOn,
+                        brightnessPercent = newBrightness
+                    )
+                    onRoomControlChange("Room Light", "ROOM", if (newOn) "ON" else "OFF")
+                    onRoomControlChange("Room Light Brightness", "ROOM", "$newBrightness%")
+                },
+                onBrightnessChange = { newPct ->
+                    val newOn = newPct > 0
+                    if (newPct != controlState.brightnessPercent) {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    }
+                    controlState = controlState.copy(
+                        brightnessPercent = newPct,
+                        lastNonZeroBrightness = if (newPct > 0) newPct else controlState.lastNonZeroBrightness,
+                        roomLightOn = newOn
+                    )
+                    onRoomControlChange("Room Light Brightness", "ROOM", "$newPct%")
+                    onRoomControlChange("Room Light", "ROOM", if (newOn) "ON" else "OFF")
                 }
-                controlState = controlState.copy(
-                    brightnessPercent = newPct,
-                    lastNonZeroBrightness = if (newPct > 0) newPct else controlState.lastNonZeroBrightness,
-                    roomLightOn = newOn
-                )
-                onRoomControlChange("Room Light Brightness", "ROOM", "$newPct%")
-                onRoomControlChange("Room Light", "ROOM", if (newOn) "ON" else "OFF")
-            }
-        )
+            )
+        }
 
         // 2. NIGHT LIGHT
-        RoomToggleRowCard(
-            title = stringResource(Res.string.room_night_light_title),
-            isOn = controlState.nightLightOn,
-            isHighlighted = pulseNight,
-            onToggle = {
-                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                val newOn = !controlState.nightLightOn
-                controlState = controlState.copy(nightLightOn = newOn)
-                onRoomControlChange("Night Light", "ROOM", if (newOn) "ON" else "OFF")
-            }
-        )
+        item(key = "night_light") {
+            RoomToggleRowCard(
+                title = stringResource(Res.string.room_night_light_title),
+                isOn = controlState.nightLightOn,
+                isHighlighted = pulseNight,
+                onToggle = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    val newOn = !controlState.nightLightOn
+                    controlState = controlState.copy(nightLightOn = newOn)
+                    onRoomControlChange("Night Light", "ROOM", if (newOn) "ON" else "OFF")
+                }
+            )
+        }
 
         // 3. CIRCULAR THERMOSTAT + °C/F & ON/OFF CARD
-        ClimateThermostat(
-            state = ThermostatState(
-                targetTempC = controlState.targetTempC,
-                isCelsius = controlState.isCelsius,
-                isPowerOn = controlState.thermostatPowerOn
-            ),
-            isHighlighted = pulseClimate,
-            onTempChange = { newTempC ->
-                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                val nextState = controlState.copy(targetTempC = newTempC, thermostatPowerOn = true)
-                controlState = nextState
-                val displayStr = if (nextState.isCelsius) {
-                    "${newTempC}°C"
-                } else {
-                    val tempF = ThermostatState(targetTempC = newTempC, isCelsius = false).targetTempF
-                    "${tempF}°F"
+        item(key = "climate_thermostat") {
+            ClimateThermostat(
+                state = ThermostatState(
+                    targetTempC = controlState.targetTempC,
+                    isCelsius = controlState.isCelsius,
+                    isPowerOn = controlState.thermostatPowerOn
+                ),
+                isHighlighted = pulseClimate,
+                onTempChange = { newTempC ->
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    val nextState = controlState.copy(targetTempC = newTempC, thermostatPowerOn = true)
+                    controlState = nextState
+                    val displayStr = if (nextState.isCelsius) {
+                        "${newTempC}°C"
+                    } else {
+                        val tempF = ThermostatState(targetTempC = newTempC, isCelsius = false).targetTempF
+                        "${tempF}°F"
+                    }
+                    onRoomControlChange("Climate Temp", "ROOM", displayStr)
+                    onRoomControlChange("Climate Power", "ROOM", "ON")
+                },
+                onUnitToggle = { newIsCelsius ->
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    controlState = controlState.copy(isCelsius = newIsCelsius)
+                    onRoomControlChange("Climate Unit", "ROOM", if (newIsCelsius) "C" else "F")
+                },
+                onPowerToggle = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    val newPower = !controlState.thermostatPowerOn
+                    controlState = controlState.copy(thermostatPowerOn = newPower)
+                    onRoomControlChange("Climate Power", "ROOM", if (newPower) "ON" else "OFF")
                 }
-                onRoomControlChange("Climate Temp", "ROOM", displayStr)
-                onRoomControlChange("Climate Power", "ROOM", "ON")
-            },
-            onUnitToggle = { newIsCelsius ->
-                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                controlState = controlState.copy(isCelsius = newIsCelsius)
-                onRoomControlChange("Climate Unit", "ROOM", if (newIsCelsius) "C" else "F")
-            },
-            onPowerToggle = {
-                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                val newPower = !controlState.thermostatPowerOn
-                controlState = controlState.copy(thermostatPowerOn = newPower)
-                onRoomControlChange("Climate Power", "ROOM", if (newPower) "ON" else "OFF")
-            }
-        )
+            )
+        }
 
         // 4. ROTARY FAN (OFF / LOW / MID / HIGH / MAX)
-        RotaryFan(
-            state = RotaryFanState(fanSpeedIndex = controlState.fanSpeedIndex),
-            isHighlighted = pulseFan,
-            onFanSpeedChange = { newIndex ->
-                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                controlState = controlState.copy(fanSpeedIndex = newIndex)
-                val levels = listOf("OFF", "LOW", "MID", "HIGH", "MAX")
-                onRoomControlChange("Fan Speed", "ROOM", levels[newIndex.coerceIn(0, 4)])
-            }
-        )
+        item(key = "rotary_fan") {
+            RotaryFan(
+                state = RotaryFanState(fanSpeedIndex = controlState.fanSpeedIndex),
+                isHighlighted = pulseFan,
+                onFanSpeedChange = { newIndex ->
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    controlState = controlState.copy(fanSpeedIndex = newIndex)
+                    val levels = listOf("OFF", "LOW", "MID", "HIGH", "MAX")
+                    onRoomControlChange("Fan Speed", "ROOM", levels[newIndex.coerceIn(0, 4)])
+                }
+            )
+        }
 
         // 5. CURTAIN SLIDER (Left 0..47%, Right 53..100%)
-        CurtainSlider(
-            state = CurtainSliderState(curtainRange = controlState.curtainRange),
-            isHighlighted = pulseCurtain,
-            onCurtainRangeChange = { newRange ->
-                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                controlState = controlState.copy(curtainRange = newRange)
-                val leftPct = (newRange.start * 100f).roundToInt()
-                val rightPct = (newRange.endInclusive * 100f).roundToInt()
-                onRoomControlChange("Curtains", "ROOM", "Left $leftPct% - Right $rightPct%")
-            }
-        )
+        item(key = "curtain_slider") {
+            CurtainSlider(
+                state = CurtainSliderState(curtainRange = controlState.curtainRange),
+                isHighlighted = pulseCurtain,
+                onCurtainRangeChange = { newRange ->
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    controlState = controlState.copy(curtainRange = newRange)
+                    val leftPct = (newRange.start * 100f).roundToInt()
+                    val rightPct = (newRange.endInclusive * 100f).roundToInt()
+                    onRoomControlChange("Curtains", "ROOM", "Left $leftPct% - Right $rightPct%")
+                }
+            )
+        }
 
         // 6. VALET
-        RoomToggleRowCard(
-            title = stringResource(Res.string.room_valet_title),
-            isOn = controlState.valetOn,
-            isHighlighted = pulseValet,
-            onToggle = {
-                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                val newOn = !controlState.valetOn
-                controlState = controlState.copy(valetOn = newOn)
-                onRoomControlChange("Valet", "ROOM", if (newOn) "ON" else "OFF")
-            }
-        )
+        item(key = "valet") {
+            RoomToggleRowCard(
+                title = stringResource(Res.string.room_valet_title),
+                isOn = controlState.valetOn,
+                isHighlighted = pulseValet,
+                onToggle = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    val newOn = !controlState.valetOn
+                    controlState = controlState.copy(valetOn = newOn)
+                    onRoomControlChange("Valet", "ROOM", if (newOn) "ON" else "OFF")
+                }
+            )
+        }
 
         // 7. PRIVACY PLEASE
-        RoomToggleRowCard(
-            title = stringResource(Res.string.room_privacy_title),
-            isOn = controlState.privacyPleaseOn,
-            isHighlighted = pulsePrivacy,
-            onToggle = {
-                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                val newOn = !controlState.privacyPleaseOn
-                controlState = controlState.copy(privacyPleaseOn = newOn)
-                onRoomControlChange("Privacy Please", "ROOM", if (newOn) "ON" else "OFF")
-            }
-        )
+        item(key = "privacy") {
+            RoomToggleRowCard(
+                title = stringResource(Res.string.room_privacy_title),
+                isOn = controlState.privacyPleaseOn,
+                isHighlighted = pulsePrivacy,
+                onToggle = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    val newOn = !controlState.privacyPleaseOn
+                    controlState = controlState.copy(privacyPleaseOn = newOn)
+                    onRoomControlChange("Privacy Please", "ROOM", if (newOn) "ON" else "OFF")
+                }
+            )
+        }
 
         // 8. MAKE UP ROOM
-        RoomToggleRowCard(
-            title = stringResource(Res.string.room_makeup_title),
-            isOn = controlState.makeUpRoomOn,
-            isHighlighted = pulseMakeUp,
-            onToggle = {
-                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                val newOn = !controlState.makeUpRoomOn
-                controlState = controlState.copy(makeUpRoomOn = newOn)
-                onRoomControlChange("Make Up Room", "ROOM", if (newOn) "ON" else "OFF")
-            }
-        )
+        item(key = "makeup_room") {
+            RoomToggleRowCard(
+                title = stringResource(Res.string.room_makeup_title),
+                isOn = controlState.makeUpRoomOn,
+                isHighlighted = pulseMakeUp,
+                onToggle = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    val newOn = !controlState.makeUpRoomOn
+                    controlState = controlState.copy(makeUpRoomOn = newOn)
+                    onRoomControlChange("Make Up Room", "ROOM", if (newOn) "ON" else "OFF")
+                }
+            )
+        }
 
-        Spacer(modifier = Modifier.fillMaxWidth().height(8.dp))
+        item(key = "bottom_spacer") {
+            Spacer(modifier = Modifier.fillMaxWidth().height(8.dp))
+        }
     }
 }

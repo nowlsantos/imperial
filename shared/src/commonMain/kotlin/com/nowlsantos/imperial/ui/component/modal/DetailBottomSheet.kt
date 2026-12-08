@@ -68,6 +68,7 @@ import com.nowlsantos.imperial.ui.theme.Transparent
 import com.nowlsantos.imperial.ui.theme.WhitePen
 import com.nowlsantos.imperial.ui.theme.sfTypography
 import com.nowlsantos.imperial.utils.iconColorFilter
+import com.nowlsantos.imperial.utils.rememberAsyncPhotoBitmap
 import com.nowlsantos.imperial.utils.resolveDrawableByName
 import com.nowlsantos.imperial.utils.resolveExactPhotoDrawable
 import org.jetbrains.compose.resources.painterResource
@@ -209,7 +210,9 @@ fun DetailBottomSheet(
                         .fillMaxWidth()
                         .navigationBarsPadding()
                 ) {
-                    val photoDrawable = resolveExactPhotoDrawable(activeNode.imageAsset)
+                    val photoDrawable = remember(activeNode.imageAsset) {
+                        resolveExactPhotoDrawable(activeNode.imageAsset)
+                    }
 
                     // Scrollable Hero (bleeding top, left, right) + Title & Body Content
                     Column(
@@ -219,14 +222,22 @@ fun DetailBottomSheet(
                             .padding(bottom = 24.dp)
                     ) {
                         if (photoDrawable != null) {
-                            Image(
-                                painter = painterResource(photoDrawable),
-                                contentDescription = activeNode.name,
-                                contentScale = ContentScale.Crop,
+                            val decodedPhoto = rememberAsyncPhotoBitmap(photoDrawable, maxDimensionPx = 960)
+                            Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .aspectRatio(1.40f)
-                            )
+                                    .background(colors.cardSurface)
+                            ) {
+                                if (decodedPhoto != null) {
+                                    Image(
+                                        bitmap = decodedPhoto,
+                                        contentDescription = activeNode.name,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                }
+                            }
                             Spacer(modifier = Modifier.height(20.dp))
                         } else if (!activeNode.imageAsset.isNullOrBlank()) {
                             val fallbackRes = resolveDrawableByName(activeNode.imageAsset)
@@ -298,7 +309,7 @@ fun DetailBottomSheet(
                                 text = activeNode.name,
                                 style = sfTypography.titleMedium,
                                 color = colors.accentGoldBright,
-                                fontWeight = FontWeight.Normal,
+                                fontWeight = FontWeight.Medium,
                                 letterSpacing = 0.5.sp
                             )
 

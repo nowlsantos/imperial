@@ -1,6 +1,7 @@
 package com.nowlsantos.imperial.utils
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.ColorFilter
 import com.nowlsantos.common.DocumentNode
 import com.nowlsantos.imperial.resources.Res
@@ -106,18 +107,19 @@ fun resolveDrawableByName(name: String?): DrawableResource {
  * Priority resolution: node.iconName -> node.imageAsset -> node.name
  */
 @Composable
-fun getCardImageResource(node: DocumentNode): DrawableResource {
-    val candidates = listOfNotNull(node.iconName, node.imageAsset, node.name)
+fun getCardImageResource(node: DocumentNode): DrawableResource =
+    remember(node.iconName, node.imageAsset, node.name) {
+        val candidates = listOfNotNull(node.iconName, node.imageAsset, node.name)
 
-    for (candidate in candidates) {
-        val res = resolveDrawableByName(candidate)
-        if (res != Res.drawable.services_icon) {
-            return res
+        for (candidate in candidates) {
+            val res = resolveDrawableByName(candidate)
+            if (res != Res.drawable.services_icon) {
+                return@remember res
+            }
         }
-    }
 
-    return Res.drawable.services_icon
-}
+        Res.drawable.services_icon
+    }
 
 /**
  * EXACT BANNER PHOTO RESOLVER
@@ -135,19 +137,20 @@ fun resolveExactPhotoDrawable(imageAsset: String?): DrawableResource? {
  * Resolves channel/movie/radio artwork directly from Res.allDrawableResources with O(1) lookup.
  */
 @Composable
-fun getMediaDrawable(imageKey: String?, categoryName: String = ""): DrawableResource {
-    if (imageKey.isNullOrBlank()) {
-        return Res.drawable.media_icon
-    }
+fun getMediaDrawable(imageKey: String?, categoryName: String = ""): DrawableResource =
+    remember(imageKey, categoryName) {
+        if (imageKey.isNullOrBlank()) {
+            return@remember Res.drawable.media_icon
+        }
 
-    val cleanKey = imageKey.lowercase().trim().replace(" ", "_").replace("-", "_")
-    Res.allDrawableResources[cleanKey]?.let { return it }
-    if (!cleanKey.endsWith("_icon")) {
-        Res.allDrawableResources["${cleanKey}_icon"]?.let { return it }
-    }
+        val cleanKey = imageKey.lowercase().trim().replace(" ", "_").replace("-", "_")
+        Res.allDrawableResources[cleanKey]?.let { return@remember it }
+        if (!cleanKey.endsWith("_icon")) {
+            Res.allDrawableResources["${cleanKey}_icon"]?.let { return@remember it }
+        }
 
-    return when {
-        categoryName.equals("TV", ignoreCase = true) || cleanKey.contains("tv") -> Res.drawable.media_tv_icon
-        else -> Res.drawable.media_icon
+        when {
+            categoryName.equals("TV", ignoreCase = true) || cleanKey.contains("tv") -> Res.drawable.media_tv_icon
+            else -> Res.drawable.media_icon
+        }
     }
-}

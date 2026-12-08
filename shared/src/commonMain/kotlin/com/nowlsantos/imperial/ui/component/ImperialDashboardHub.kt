@@ -91,37 +91,56 @@ fun ImperialDashboardHub(
     onPenchatClick: () -> Unit = {},
     onMicClick: () -> Unit = {}
 ) {
-    val roomControlNode = findNodeOrSynthetic(
-        nodes = nodes,
-        targetName = "Room Controls",
-        syntheticContent = stringResource(Res.string.synthetic_node_request_format, stringResource(Res.string.hub_room_control))
-    )
-    val tvRemoteNode = findNodeOrSynthetic(
-        nodes = nodes,
-        targetName = "TV",
-        displayName = "TV",
-        syntheticContent = stringResource(Res.string.synthetic_node_request_format, stringResource(Res.string.hub_tv_remote))
-    )
-    val guestServicesNode = findNodeOrSynthetic(
-        nodes = nodes,
-        targetName = "Guest Services",
-        syntheticContent = stringResource(Res.string.synthetic_node_request_format, stringResource(Res.string.hub_guest_services))
-    )
-    val diningNode = findNodeOrSynthetic(
-        nodes = nodes,
-        targetName = "Dining",
-        syntheticContent = stringResource(Res.string.synthetic_node_request_format, stringResource(Res.string.hub_dining))
-    )
-    val spaWellnessNode = findNodeOrSynthetic(
-        nodes = nodes,
-        targetName = "Spa and Wellness",
-        syntheticContent = stringResource(Res.string.synthetic_node_request_format, stringResource(Res.string.hub_spa_wellness))
-    )
-    val shoppingNode = findNodeOrSynthetic(
-        nodes = nodes,
-        targetName = "Shopping",
-        syntheticContent = stringResource(Res.string.synthetic_node_request_format, stringResource(Res.string.hub_shopping))
-    )
+    val roomControlSynthetic = stringResource(Res.string.synthetic_node_request_format, stringResource(Res.string.hub_room_control))
+    val tvRemoteSynthetic = stringResource(Res.string.synthetic_node_request_format, stringResource(Res.string.hub_tv_remote))
+    val guestServicesSynthetic = stringResource(Res.string.synthetic_node_request_format, stringResource(Res.string.hub_guest_services))
+    val diningSynthetic = stringResource(Res.string.synthetic_node_request_format, stringResource(Res.string.hub_dining))
+    val spaWellnessSynthetic = stringResource(Res.string.synthetic_node_request_format, stringResource(Res.string.hub_spa_wellness))
+    val shoppingSynthetic = stringResource(Res.string.synthetic_node_request_format, stringResource(Res.string.hub_shopping))
+
+    val roomControlNode = remember(nodes, roomControlSynthetic) {
+        findNodeOrSynthetic(
+            nodes = nodes,
+            targetName = "Room Controls",
+            syntheticContent = roomControlSynthetic
+        )
+    }
+    val tvRemoteNode = remember(nodes, tvRemoteSynthetic) {
+        findNodeOrSynthetic(
+            nodes = nodes,
+            targetName = "TV",
+            displayName = "TV",
+            syntheticContent = tvRemoteSynthetic
+        )
+    }
+    val guestServicesNode = remember(nodes, guestServicesSynthetic) {
+        findNodeOrSynthetic(
+            nodes = nodes,
+            targetName = "Guest Services",
+            syntheticContent = guestServicesSynthetic
+        )
+    }
+    val diningNode = remember(nodes, diningSynthetic) {
+        findNodeOrSynthetic(
+            nodes = nodes,
+            targetName = "Dining",
+            syntheticContent = diningSynthetic
+        )
+    }
+    val spaWellnessNode = remember(nodes, spaWellnessSynthetic) {
+        findNodeOrSynthetic(
+            nodes = nodes,
+            targetName = "Spa and Wellness",
+            syntheticContent = spaWellnessSynthetic
+        )
+    }
+    val shoppingNode = remember(nodes, shoppingSynthetic) {
+        findNodeOrSynthetic(
+            nodes = nodes,
+            targetName = "Shopping",
+            syntheticContent = shoppingSynthetic
+        )
+    }
 
     val colors = ImperialTheme.colors
     val scrollState = rememberScrollState()
@@ -283,14 +302,16 @@ private fun PhoneHubCard(
     onClick: () -> Unit
 ) {
     val colors = ImperialTheme.colors
-    val cardShape = RoundedCornerShape(14.dp)
-    val gradientBrush = Brush.verticalGradient(
-        colors = listOf(
-            colors.cardGradientTop,
-            colors.cardGradientMid,
-            colors.cardGradientBottom
+    val cardShape = remember { RoundedCornerShape(14.dp) }
+    val gradientBrush = remember(colors.cardGradientTop, colors.cardGradientMid, colors.cardGradientBottom) {
+        Brush.verticalGradient(
+            colors = listOf(
+                colors.cardGradientTop,
+                colors.cardGradientMid,
+                colors.cardGradientBottom
+            )
         )
-    )
+    }
 
     Surface(
         modifier = modifier
@@ -379,14 +400,16 @@ private fun ArisHubMicCard(
     }
 
     val isActive = indicatorState != VoiceIndicatorState.STANDBY
-    val cardShape = RoundedCornerShape(14.dp)
-    val gradientBrush = Brush.verticalGradient(
-        colors = listOf(
-            colors.cardGradientTop,
-            colors.cardGradientMid,
-            colors.cardGradientBottom
+    val cardShape = remember { RoundedCornerShape(14.dp) }
+    val gradientBrush = remember(colors.cardGradientTop, colors.cardGradientMid, colors.cardGradientBottom) {
+        Brush.verticalGradient(
+            colors = listOf(
+                colors.cardGradientTop,
+                colors.cardGradientMid,
+                colors.cardGradientBottom
+            )
         )
-    )
+    }
 
     Surface(
         modifier = modifier

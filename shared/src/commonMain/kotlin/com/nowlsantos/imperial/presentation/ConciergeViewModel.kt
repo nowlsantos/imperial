@@ -196,7 +196,11 @@ class ConciergeViewModel(
     }
 
     fun onEvent(event: ConciergeUiEvent) {
-        Logger.d("UI EVENT: $event")
+        val logSummary = when (event) {
+            is ConciergeUiEvent.OnNodeSelected -> "OnNodeSelected(name='${event.node.name}', template=${event.node.uiTemplate})"
+            else -> event.toString()
+        }
+        Logger.d("UI EVENT: $logSummary")
         when (event) {
             is ConciergeUiEvent.OnMicClicked -> toggleListening()
             is ConciergeUiEvent.OnThemeToggled -> {
@@ -212,8 +216,13 @@ class ConciergeViewModel(
             is ConciergeUiEvent.OnNodeSelected -> {
                 orderResetJob?.cancel()
                 val rootNode = getRootNode()
-                val path = rootNode?.let { navigationEngine.findPathToNode(event.node.name, it) } ?: (_uiState.value.navStack + event.node)
-                val isNavigatingToNewNode = event.node.name != _uiState.value.currentNode?.name
+                val path = rootNode?.let {
+                    navigationEngine.findPathByNode(event.node, it)
+                        ?: navigationEngine.findPathToNode(event.node.name, it)
+                } ?: (_uiState.value.navStack + event.node)
+                val isNavigatingToNewNode = event.node !== _uiState.value.currentNode ||
+                    path.size != _uiState.value.navStack.size ||
+                    path.zip(_uiState.value.navStack).any { (a, b) -> a.name != b.name }
                 val isOrderSummary = event.node.uiTemplate == UiTemplate.ORDER_SUMMARY
                 _uiState.update { it.copy(
                     currentNode = event.node,

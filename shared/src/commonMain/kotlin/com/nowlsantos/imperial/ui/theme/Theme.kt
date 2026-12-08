@@ -151,11 +151,15 @@ fun ImperialTheme(
 ) {
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
     val imperialColors = if (darkTheme) DarkImperialColors else LightImperialColors
+    val typography = rememberImperialTypography()
 
-    CompositionLocalProvider(LocalImperialColors provides imperialColors) {
+    CompositionLocalProvider(
+        LocalImperialColors provides imperialColors,
+        LocalImperialTypography provides typography
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = sfTypography,
+            typography = typography,
             content = content
         )
     }

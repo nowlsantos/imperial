@@ -1,5 +1,7 @@
 package com.nowlsantos.imperial.platform
 
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.decodeToImageBitmap
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.darwin.Darwin
 import kotlinx.coroutines.CoroutineDispatcher
@@ -22,9 +24,13 @@ actual fun currentTimeMillis(): Long =
 actual fun nanoTime(): Long =
     (NSDate().timeIntervalSince1970 * 1_000_000_000.0).toLong()
 
+private val IOS_DIACRITICS_REGEX = Regex("[\\u0300-\\u036F]")
+
 @Suppress("CAST_NEVER_SUCCEEDS")
-actual fun normalizeDiacritics(input: String): String =
-    (input as NSString).decomposedStringWithCanonicalMapping.replace(Regex("[\\u0300-\\u036F]"), "")
+actual fun normalizeDiacritics(input: String): String {
+    if (input.all { it.code < 128 }) return input
+    return (input as NSString).decomposedStringWithCanonicalMapping.replace(IOS_DIACRITICS_REGEX, "")
+}
 
 actual val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 
@@ -76,3 +82,6 @@ actual fun getPlatformBooleanPreference(key: String, defaultValue: Boolean): Boo
 actual fun setPlatformBooleanPreference(key: String, value: Boolean) {
     NSUserDefaults.standardUserDefaults.setBool(value, forKey = key)
 }
+
+actual fun decodeSampledImageBitmap(bytes: ByteArray, maxDimensionPx: Int): ImageBitmap? =
+    runCatching { bytes.decodeToImageBitmap() }.getOrNull()

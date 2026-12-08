@@ -6,6 +6,8 @@ import com.nowlsantos.imperial.domain.order.SelectionOrderCalculator
 import com.nowlsantos.imperial.presentation.ActionDefaultText
 import com.nowlsantos.imperial.presentation.PlacedOrder
 
+private val NON_ALNUM_REGEX = Regex("[^a-z0-9]")
+
 fun resolveOrderNode(
     currentNode: DocumentNode?,
     navStack: List<DocumentNode> = emptyList()
@@ -50,11 +52,11 @@ fun resolveBestOption(group: DocumentNode, rawOption: String): String {
     val q = rawOption.lowercase().trim()
     group.children.find { it.name.lowercase() == q }?.let { return it.name }
     group.children.find { it.name.lowercase().contains(q) || q.contains(it.name.lowercase()) }?.let { return it.name }
-    val qTokens = q.split(Regex("[^a-z0-9]")).filter { it.isNotBlank() }
+    val qTokens = q.split(NON_ALNUM_REGEX).filter { it.isNotBlank() }
     var bestMatch: DocumentNode? = null
     var maxOverlap = 0
     group.children.forEach { child ->
-        val cTokens = child.name.lowercase().split(Regex("[^a-z0-9]")).filter { it.isNotBlank() }
+        val cTokens = child.name.lowercase().split(NON_ALNUM_REGEX).filter { it.isNotBlank() }
         val overlap = qTokens.count { qt -> cTokens.any { ct -> ct == qt || ct.contains(qt) || qt.contains(ct) } }
         if (overlap > maxOverlap) {
             maxOverlap = overlap

@@ -1,5 +1,6 @@
 package com.nowlsantos.imperial.platform
 
+import androidx.compose.ui.graphics.ImageBitmap
 import io.ktor.client.engine.HttpClientEngine
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlin.math.abs
@@ -31,6 +32,8 @@ expect fun exitPlatformApp()
 expect fun getPlatformBooleanPreference(key: String, defaultValue: Boolean): Boolean
 
 expect fun setPlatformBooleanPreference(key: String, value: Boolean)
+
+expect fun decodeSampledImageBitmap(bytes: ByteArray, maxDimensionPx: Int): ImageBitmap?
 
 fun randomUuid(): String = Uuid.random().toString()
 

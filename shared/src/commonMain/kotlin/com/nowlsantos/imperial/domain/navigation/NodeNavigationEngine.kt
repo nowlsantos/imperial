@@ -25,16 +25,53 @@ class NodeNavigationEngine {
         "view", "see", "get", "page", "section", "item", "details", "detail"
     )
 
+    /**
+     * Fast-path UI tap resolver (O(shallow) BFS, zero regex/normalizer allocations).
+     * First locates exact object identity (===), then falls back to plain case-insensitive
+     * name match level-by-level so tapping Home categories resolves in <0.1ms.
+     */
+    fun findPathByNode(target: DocumentNode, root: DocumentNode): List<DocumentNode>? {
+        // Pass 1: BFS by exact object identity
+        val identityQueue = ArrayDeque<List<DocumentNode>>()
+        identityQueue.addLast(listOf(root))
+        while (identityQueue.isNotEmpty()) {
+            val currentPath = identityQueue.removeFirst()
+            val current = currentPath.last()
+            if (current === target) return currentPath
+            for (child in current.children) {
+                identityQueue.addLast(currentPath + child)
+            }
+        }
+
+        // Pass 2: BFS by plain case-insensitive trimmed name (e.g. copied displayName nodes like "TV")
+        val targetName = target.name.trim()
+        if (targetName.isEmpty()) return null
+        val nameQueue = ArrayDeque<List<DocumentNode>>()
+        nameQueue.addLast(listOf(root))
+        while (nameQueue.isNotEmpty()) {
+            val currentPath = nameQueue.removeFirst()
+            val current = currentPath.last()
+            if (current.name.trim().equals(targetName, ignoreCase = true)) {
+                return currentPath
+            }
+            for (child in current.children) {
+                nameQueue.addLast(currentPath + child)
+            }
+        }
+
+        return null
+    }
+
     fun findPathToNode(targetName: String, root: DocumentNode, activeParentNode: DocumentNode? = null): List<DocumentNode>? {
         val rawQuery = normalize(targetName)
-        val mappedTarget = NavigationAliasRegistry.ALIAS_MAP[rawQuery] 
-            ?: NavigationAliasRegistry.ALIAS_MAP[targetName.lowercase().trim()] 
+        val mappedTarget = NavigationAliasRegistry.ALIAS_MAP[rawQuery]
+            ?: NavigationAliasRegistry.ALIAS_MAP[targetName.lowercase().trim()]
             ?: targetName
         val query = normalize(mappedTarget)
         if (query.isEmpty()) return null
 
-        // Phase 1: Pre-Order Exact Name Match (Container nodes checked first)
-        searchExactName(root, emptyList(), query)?.let { return it }
+        // Phase 1: Level-Order (BFS) Exact Name Match (Shallow container/hub nodes checked first)
+        searchExactName(root, query)?.let { return it }
 
         // Phase 2: Pre-Order Exact Keyword Match (Container nodes checked first)
         searchExactKeyword(root, emptyList(), query)?.let { return it }
@@ -66,22 +103,33 @@ class NodeNavigationEngine {
     }
 
     /**
-     * Phase 1: Pre-Order Exact Name Match
-     * Evaluates container nodes first so category hub nodes take priority over leaf detail nodes.
+     * Phase 1: Level-Order (BFS) Exact Name Match
+     * Evaluates shallow container/hub nodes before deeply nested leaf nodes.
      */
-    private fun searchExactName(current: DocumentNode, path: List<DocumentNode>, q: String): List<DocumentNode>? {
-        val newPath = path + current
-
-        val nameNorm = normalize(current.name)
-        val nameNormNoThe = nameNorm.removePrefix("the ").trim()
+    private fun searchExactName(root: DocumentNode, q: String): List<DocumentNode>? {
         val qNoThe = q.removePrefix("the ").trim()
+        val queue = ArrayDeque<List<DocumentNode>>()
+        queue.addLast(listOf(root))
 
-        if (nameNorm == q || nameNormNoThe == qNoThe || nameNorm == qNoThe || nameNormNoThe == q) {
-            return newPath
-        }
+        while (queue.isNotEmpty()) {
+            val currentPath = queue.removeFirst()
+            val current = currentPath.last()
 
-        for (child in current.children) {
-            searchExactName(child, newPath, q)?.let { return it }
+            // Fast plain case-insensitive check before full regex normalization
+            val plainTrimmed = current.name.trim()
+            if (plainTrimmed.equals(q, ignoreCase = true) || plainTrimmed.equals(qNoThe, ignoreCase = true)) {
+                return currentPath
+            }
+
+            val nameNorm = normalize(current.name)
+            val nameNormNoThe = nameNorm.removePrefix("the ").trim()
+            if (nameNorm == q || nameNormNoThe == qNoThe || nameNorm == qNoThe || nameNormNoThe == q) {
+                return currentPath
+            }
+
+            for (child in current.children) {
+                queue.addLast(currentPath + child)
+            }
         }
 
         return null

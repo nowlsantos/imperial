@@ -29,7 +29,7 @@ fun ShowExitDialog(
             Text(
                 text = stringResource(Res.string.exit_dialog_title),
                 fontSize = 24.sp,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.Medium,
                 color = colors.accentGoldBright
             )
         },

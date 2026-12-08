@@ -35,6 +35,9 @@ import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.sfTypography
 import org.jetbrains.compose.resources.stringResource
 
+private val COUNTER_DIGITS_REGEX = Regex("\\d+")
+private val COUNTER_QTY_STRIP_REGEX = Regex("\\d+|x|X")
+
 /**
  * 3. COUNTER CONTROL: Quantity increment/decrement buttons per item
  */
@@ -64,8 +67,8 @@ fun CounterSelectionGroupCard(
                             if (v > 0) map[k] = v
                         }
                     } else {
-                        val digits = Regex("\\d+").find(trimmed)?.value?.toIntOrNull() ?: 1
-                        val nameOnly = trimmed.replace(Regex("\\d+|x|X"), "").trim().lowercase()
+                        val digits = COUNTER_DIGITS_REGEX.find(trimmed)?.value?.toIntOrNull() ?: 1
+                        val nameOnly = trimmed.replace(COUNTER_QTY_STRIP_REGEX, "").trim().lowercase()
                         if (nameOnly.isNotBlank()) {
                             map[nameOnly] = digits
                         } else {

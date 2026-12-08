@@ -38,12 +38,13 @@ class RoomControlSyncEngineTest {
     @Test
     fun thermostat_temperature_unit_and_power_sync_cleanly() {
         var state = SingleRoomControlState()
+        assertEquals(23, state.targetTempC)
 
         state = RoomControlSyncEngine.syncRoomStates(
-            entries = mapOf("CLIMATE-ROOM" to "23°C"),
+            entries = mapOf("CLIMATE-ROOM" to "25°C"),
             currentState = state
         )
-        assertEquals(23, state.targetTempC)
+        assertEquals(25, state.targetTempC)
         assertTrue(state.thermostatPowerOn)
 
         state = RoomControlSyncEngine.syncRoomStates(
@@ -57,7 +58,7 @@ class RoomControlSyncEngineTest {
             currentState = state
         )
         assertFalse(state.thermostatPowerOn)
-        assertEquals(23, state.targetTempC)
+        assertEquals(25, state.targetTempC)
     }
 
     @Test

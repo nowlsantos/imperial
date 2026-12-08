@@ -100,7 +100,7 @@ fun LanguagesModal(
             text = stringResource(Res.string.languages_title),
             style = sfTypography.headlineMedium,
             color = colors.accentGoldBright,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Medium,
             modifier = Modifier.padding(bottom = 20.dp)
         )
 

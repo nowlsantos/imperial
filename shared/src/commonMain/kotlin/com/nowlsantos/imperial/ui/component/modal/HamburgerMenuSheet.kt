@@ -235,7 +235,7 @@ fun HamburgerMenuSheet(
                                 text = stringResource(Res.string.menu_title),
                                 style = sfTypography.titleLarge,
                                 color = colors.textPrimary,
-                                fontWeight = FontWeight.SemiBold,
+                                fontWeight = FontWeight.Medium,
                                 fontSize = 20.sp
                             )
 

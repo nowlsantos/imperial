@@ -23,6 +23,7 @@ data class ProcessedIntentResult(
  * Features Cross-Category Media Domain Routing for TV, Radio, and Movies.
  */
 private val WHITESPACE_REGEX = Regex("\\s+")
+private val DIGIT_REGEX = Regex("\\d")
 
 class ActionIntentProcessor(
     private val navigationEngine: NodeNavigationEngine
@@ -142,7 +143,7 @@ class ActionIntentProcessor(
                         else -> "Room Light"
                     }
                     val hasDetailedCurtainInstruction = category == "Curtains" && (
-                        Regex("\\d").containsMatchIn(targetClean) ||
+                        DIGIT_REGEX.containsMatchIn(targetClean) ||
                             targetClean.contains("left") ||
                             targetClean.contains("right")
                         )

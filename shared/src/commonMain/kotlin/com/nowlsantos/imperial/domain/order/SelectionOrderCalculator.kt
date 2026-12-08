@@ -45,6 +45,9 @@ data class CalculatedOrderSummary(
 
 object SelectionOrderCalculator {
 
+    private val DIGITS_REGEX = Regex("\\d+")
+    private val QTY_STRIP_REGEX = Regex("\\d+|x|X")
+
     fun groupStorageKey(group: DocumentNode, index: Int): String {
         val trimmed = group.name.trim()
         return trimmed.ifBlank { "__group_$index" }
@@ -195,11 +198,11 @@ object SelectionOrderCalculator {
                             .filter { it.isNotBlank() }
                             .forEach { part ->
                                 val kv = part.split(":")
-                                val optName = if (kv.size >= 2) kv[0].trim() else part.replace(Regex("\\d+|x|X"), "").trim()
+                                val optName = if (kv.size >= 2) kv[0].trim() else part.replace(QTY_STRIP_REGEX, "").trim()
                                 val qty = if (kv.size >= 2) {
                                     kv[1].trim().toIntOrNull() ?: 1
                                 } else {
-                                    Regex("\\d+").find(part)?.value?.toIntOrNull() ?: 1
+                                    DIGITS_REGEX.find(part)?.value?.toIntOrNull() ?: 1
                                 }
                                 if (qty > 0 && optName.isNotBlank()) {
                                     val resolvedOptName = resolveBestOption(group, optName)
