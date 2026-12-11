@@ -92,7 +92,7 @@ object GeminiToolDeclarations {
         ),
         GeminiFunctionDeclaration(
             name = "update_media_state",
-            description = "Control media playback or filter grid by genre chip e.g. News, Sports, Local, Entertainment, Family, Action, Comedy, Pop, Sci-Fi.",
+            description = "Control TV media playback or the channel category filter on the TV Control screen. Use action='Open Filter' (or 'Close Filter') whenever the guest asks to open, show, view, or close the filter dropdown or available channel categories; use action='Filter' with a genre value (All, Local, News, Entertainment, Family, Sports) to filter channels; use action='Play' with a channel name to play a channel.",
             parameters = mapOf(
                 "category" to GeminiParameterSchema(
                     type = GeminiSchemaType.STRING,
@@ -100,11 +100,11 @@ object GeminiToolDeclarations {
                 ),
                 "action" to GeminiParameterSchema(
                     type = GeminiSchemaType.STRING,
-                    description = "Play, Stop, Pause, Filter"
+                    description = "Play, Stop, Pause, Filter, Open Filter, Close Filter"
                 ),
                 "value" to GeminiParameterSchema(
                     type = GeminiSchemaType.STRING,
-                    description = "Channel or Title name (e.g. CNN, Sky Sports) OR Genre Filter name (e.g. Sports, News, Local, Action)",
+                    description = "Channel name (e.g. BBC News, CNN International, Sky Sports Main Event) when action='Play', OR Genre Filter name (All, Local, News, Entertainment, Family, Sports) when action='Filter'. Omit or leave empty when action is 'Open Filter' or 'Close Filter'.",
                     required = false
                 )
             )

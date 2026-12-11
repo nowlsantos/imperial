@@ -55,6 +55,7 @@ class ActionIntentProcessor(
                         currentNode = summaryNode,
                         navStack = currentState.navStack + summaryNode,
                         isOrderConfirmed = false,
+                        isMediaFilterExpanded = false,
                         expandedSelectionGroups = null,
                         focusedSelectionGroup = null,
                         scrollEvent = null,
@@ -191,19 +192,35 @@ class ActionIntentProcessor(
                 if (topBarDialog != TopBarDialogType.NONE) {
                     val updatedState = currentState.copy(
                         activeTopBarDialog = topBarDialog,
+                        isMediaFilterExpanded = false,
                         isStreaming = false
                     )
                     return ProcessedIntentResult(updatedState, ArisFeedback.serviceInfo(target, "Opening modal."))
                 }
 
-                // CROSS-MEDIA GENRE ROUTING (Resolves TV MediaHub domain from ANY screen)
+                // CROSS-MEDIA GENRE & FILTER MENU ROUTING (Resolves TV MediaHub domain from ANY screen)
+                val activeMediaHubNode = currentState.currentNode?.takeIf { it.uiTemplate == UiTemplate.MEDIA_HUB }
+                val isOnMediaHub = activeMediaHubNode != null
                 val isTvGenre = targetClean.contains("sports") || targetClean.contains("local") ||
                     targetClean.contains("news") || targetClean.contains("entertainment") ||
                     targetClean.contains("family")
+                val hasExplicitMediaFilterContext = isOnMediaHub ||
+                    targetClean.contains("filter") || targetClean.contains("tv") || targetClean.contains("channel")
+                val isNotSelectionView = currentState.currentNode?.uiTemplate != UiTemplate.SELECTION_VIEW
+                val isMediaFilterOpen = isMediaFilterOpenPhrase(targetClean) &&
+                    hasExplicitMediaFilterContext && isNotSelectionView
+                val isMediaFilterClose = isMediaFilterClosePhrase(targetClean) &&
+                    hasExplicitMediaFilterContext && isNotSelectionView
 
                 val targetCategoryName = when {
-                    isTvGenre || targetClean.contains("tv") || targetClean.contains("channel") || targetClean.contains("remote") -> "TV"
-                    currentState.currentNode?.uiTemplate == UiTemplate.MEDIA_HUB -> currentState.currentNode.name.uppercase().trim()
+                    isTvGenre || isMediaFilterOpen || isMediaFilterClose ||
+                        targetClean.contains("tv") || targetClean.contains("channel") || targetClean.contains("remote") ->
+                        if (activeMediaHubNode != null && !targetClean.contains("tv")) {
+                            activeMediaHubNode.name.uppercase().trim()
+                        } else {
+                            "TV"
+                        }
+                    activeMediaHubNode != null -> activeMediaHubNode.name.uppercase().trim()
                     else -> null
                 }
 
@@ -211,6 +228,34 @@ class ActionIntentProcessor(
                     val mediaCategory = MediaCategory.from(targetCategoryName)
                     val filterCategories = mediaCategory.filterCategories
                     val mediaHubTargetNodeName = mediaCategory.nodeName
+
+                    if (isMediaFilterOpen || isMediaFilterClose) {
+                        val hubPath = navigationEngine.findPathToNode(mediaHubTargetNodeName, rootNode)
+                        if (!hubPath.isNullOrEmpty()) {
+                            val destinationNode = hubPath.last()
+                            val isNewNode = destinationNode.name != currentState.currentNode?.name
+                            val updatedState = currentState.copy(
+                                currentNode = destinationNode,
+                                navStack = hubPath,
+                                selections = if (isNewNode) {
+                                    currentState.selections.filterKeys { k -> k.equals("Language", ignoreCase = true) }
+                                } else {
+                                    currentState.selections
+                                },
+                                isMediaFilterExpanded = isMediaFilterOpen,
+                                expandedSelectionGroups = if (isNewNode) null else currentState.expandedSelectionGroups,
+                                focusedSelectionGroup = if (isNewNode) null else currentState.focusedSelectionGroup,
+                                scrollEvent = if (isNewNode) null else currentState.scrollEvent,
+                                isStreaming = false
+                            )
+                            val feedback = if (isMediaFilterOpen) {
+                                ArisFeedback.mediaFilterOpened(mediaCategory.nodeName, filterCategories)
+                            } else {
+                                ArisFeedback.mediaFilterClosed(mediaCategory.nodeName)
+                            }
+                            return ProcessedIntentResult(updatedState, feedback)
+                        }
+                    }
 
                     val matchedGenreChip = if (targetClean == "all" || targetClean == "everything") {
                         "All"
@@ -232,6 +277,7 @@ class ActionIntentProcessor(
                                 navStack = hubPath,
                                 mediaState = updatedMediaState,
                                 selections = currentState.selections.filterKeys { k -> k.equals("Language", ignoreCase = true) },
+                                isMediaFilterExpanded = false,
                                 expandedSelectionGroups = if (isNewNode) null else currentState.expandedSelectionGroups,
                                 focusedSelectionGroup = if (isNewNode) null else currentState.focusedSelectionGroup,
                                 scrollEvent = if (isNewNode) null else currentState.scrollEvent,
@@ -261,6 +307,16 @@ class ActionIntentProcessor(
                         )
                         return ProcessedIntentResult(updatedState, ArisFeedback.modalClosed("Menu"))
                     }
+                    if (currentState.isMediaFilterExpanded) {
+                        val updatedState = currentState.copy(
+                            isMediaFilterExpanded = false,
+                            isStreaming = false
+                        )
+                        return ProcessedIntentResult(
+                            updatedState,
+                            ArisFeedback.mediaFilterClosed(currentState.currentNode?.name ?: SectionNodes.TV.value)
+                        )
+                    }
                 }
 
                 val isBackTarget = targetClean in setOf(
@@ -282,6 +338,7 @@ class ActionIntentProcessor(
                             },
                             isOrderConfirmed = false,
                             isMenuOpen = false,
+                            isMediaFilterExpanded = false,
                             expandedSelectionGroups = null,
                             focusedSelectionGroup = null,
                             scrollEvent = null,
@@ -302,6 +359,7 @@ class ActionIntentProcessor(
                             selections = currentState.selections.filterKeys { k -> k.equals("Language", ignoreCase = true) },
                             isOrderConfirmed = false,
                             isMenuOpen = false,
+                            isMediaFilterExpanded = false,
                             expandedSelectionGroups = null,
                             focusedSelectionGroup = null,
                             scrollEvent = null,
@@ -375,6 +433,7 @@ class ActionIntentProcessor(
                         roomStates = updatedRoomStates,
                         mediaState = updatedMediaState,
                         selections = updatedSelections,
+                        isMediaFilterExpanded = false,
                         expandedSelectionGroups = if (isNavigatingToNewNode) null else currentState.expandedSelectionGroups,
                         focusedSelectionGroup = if (isNavigatingToNewNode) null else currentState.focusedSelectionGroup,
                         scrollEvent = if (isNavigatingToNewNode) null else currentState.scrollEvent,
@@ -450,6 +509,7 @@ class ActionIntentProcessor(
                     navStack = path ?: currentState.navStack,
                     roomStates = updatedRoomStates,
                     selections = updatedSelections,
+                    isMediaFilterExpanded = false,
                     expandedSelectionGroups = if (isNavigatingAway) null else currentState.expandedSelectionGroups,
                     focusedSelectionGroup = if (isNavigatingAway) null else currentState.focusedSelectionGroup,
                     scrollEvent = if (isNavigatingAway) null else currentState.scrollEvent,
@@ -463,6 +523,8 @@ class ActionIntentProcessor(
                 val rawAction = intent.value ?: "Play"
                 val rawTarget = intent.targetSection ?: ""
 
+                val actionClean = rawAction.lowercase().trim()
+                val targetClean = rawTarget.lowercase().trim()
                 val filterOrChannelValue = rawTarget.ifBlank { rawAction }
                 val filterClean = filterOrChannelValue.lowercase().trim()
 
@@ -489,6 +551,47 @@ class ActionIntentProcessor(
                     }
                 }
 
+                val isOpenFilterAction = actionClean in setOf(
+                    "open filter", "show filter", "open_filter", "show_filter", "expand filter"
+                ) || (actionClean in setOf("open", "show", "list", "categories") &&
+                    (targetClean.isBlank() || isMediaFilterOpenPhrase(targetClean))) ||
+                    (actionClean == "filter" && (targetClean.isBlank() || isMediaFilterOpenPhrase(targetClean))) ||
+                    (actionClean == "play" && isMediaFilterOpenPhrase(targetClean))
+
+                val isCloseFilterAction = actionClean in setOf(
+                    "close filter", "hide filter", "close_filter", "hide_filter", "dismiss filter", "collapse filter"
+                ) || (actionClean in setOf("close", "hide", "dismiss", "collapse") &&
+                    (targetClean.isBlank() || isMediaFilterClosePhrase(targetClean) || isMediaFilterOpenPhrase(targetClean))) ||
+                    (actionClean == "filter" && isMediaFilterClosePhrase(targetClean))
+
+                val categoryPath = navigationEngine.findPathToNode(mediaHubTargetNodeName, rootNode)
+                    ?: navigationEngine.findPathToNode(SectionNodes.TV.value, rootNode)
+
+                if (matchedGenreChip == null && (isOpenFilterAction || isCloseFilterAction)) {
+                    val destinationNode = categoryPath?.last() ?: currentState.currentNode
+                    val isNavigatingAway = destinationNode?.name != currentState.currentNode?.name
+                    val updatedSelections = if (isNavigatingAway) {
+                        currentState.selections.filterKeys { k -> k.equals("Language", ignoreCase = true) }
+                    } else currentState.selections
+
+                    val updatedState = currentState.copy(
+                        currentNode = destinationNode,
+                        navStack = categoryPath ?: currentState.navStack,
+                        selections = updatedSelections,
+                        isMediaFilterExpanded = isOpenFilterAction,
+                        expandedSelectionGroups = if (isNavigatingAway) null else currentState.expandedSelectionGroups,
+                        focusedSelectionGroup = if (isNavigatingAway) null else currentState.focusedSelectionGroup,
+                        scrollEvent = if (isNavigatingAway) null else currentState.scrollEvent,
+                        isStreaming = false
+                    )
+                    val feedback = if (isOpenFilterAction) {
+                        ArisFeedback.mediaFilterOpened(mediaCategory.nodeName, filterCategories)
+                    } else {
+                        ArisFeedback.mediaFilterClosed(mediaCategory.nodeName)
+                    }
+                    return ProcessedIntentResult(updatedState, feedback)
+                }
+
                 val actionPrefix = if (matchedGenreChip != null || rawAction.equals("Filter", ignoreCase = true)) {
                     "Filter"
                 } else {
@@ -496,7 +599,6 @@ class ActionIntentProcessor(
                 }
                 val finalValue = matchedGenreChip ?: filterOrChannelValue
 
-                val categoryPath = navigationEngine.findPathToNode(mediaHubTargetNodeName, rootNode) ?: navigationEngine.findPathToNode(SectionNodes.TV.value, rootNode)
                 val valuePath = if (finalValue.isNotBlank() && matchedGenreChip == null) navigationEngine.findPathToNode(finalValue, rootNode) else null
 
                 val valueNode = valuePath?.last()
@@ -520,6 +622,7 @@ class ActionIntentProcessor(
                     navStack = categoryPath ?: currentState.navStack,
                     mediaState = updatedMediaState,
                     selections = updatedSelections,
+                    isMediaFilterExpanded = false,
                     expandedSelectionGroups = if (isNavigatingAway) null else currentState.expandedSelectionGroups,
                     focusedSelectionGroup = if (isNavigatingAway) null else currentState.focusedSelectionGroup,
                     scrollEvent = if (isNavigatingAway) null else currentState.scrollEvent,
@@ -544,6 +647,7 @@ class ActionIntentProcessor(
                         currentNode = matchedNode,
                         navStack = path,
                         selections = updatedSelections,
+                        isMediaFilterExpanded = false,
                         expandedSelectionGroups = if (isNavigatingAway) null else currentState.expandedSelectionGroups,
                         focusedSelectionGroup = if (isNavigatingAway) null else currentState.focusedSelectionGroup,
                         scrollEvent = if (isNavigatingAway) null else currentState.scrollEvent,
@@ -555,6 +659,35 @@ class ActionIntentProcessor(
                 }
             }
         }
+    }
+
+    private fun isMediaFilterOpenPhrase(cleanText: String): Boolean {
+        val normalized = cleanText.lowercase().trim()
+        if (normalized in setOf(
+                "filter", "filters", "channel filter", "channel filters",
+                "tv filter", "tv filters", "tv channel filter", "tv channel filters",
+                "filter menu", "filter dropdown", "filter bar", "filter options",
+                "filter categories", "channel categories", "tv categories", "tv genres",
+                "genres", "categories", "category"
+            )
+        ) return true
+        val hasFilterWord = normalized.contains("filter") || normalized.contains("categor") || normalized.contains("genre")
+        val hasOpenVerb = normalized.startsWith("open") || normalized.startsWith("show") ||
+            normalized.startsWith("view") || normalized.startsWith("see") ||
+            normalized.startsWith("display") || normalized.startsWith("expand") ||
+            normalized.startsWith("list") || normalized.startsWith("available")
+        return hasFilterWord && hasOpenVerb
+    }
+
+    private fun isMediaFilterClosePhrase(cleanText: String): Boolean {
+        val normalized = cleanText.lowercase().trim()
+        if (normalized in setOf("close filter", "close filters", "hide filter", "hide filters", "dismiss filter", "collapse filter")) {
+            return true
+        }
+        val hasFilterWord = normalized.contains("filter") || normalized.contains("categor") || normalized.contains("genre")
+        val hasCloseVerb = normalized.startsWith("close") || normalized.startsWith("hide") ||
+            normalized.startsWith("dismiss") || normalized.startsWith("collapse")
+        return hasFilterWord && hasCloseVerb
     }
 
     private fun isCurtainKey(upperKey: String): Boolean {

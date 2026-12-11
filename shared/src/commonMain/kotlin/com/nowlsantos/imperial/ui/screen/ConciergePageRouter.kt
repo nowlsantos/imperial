@@ -58,6 +58,7 @@ internal fun ConciergePageRouter(
     selections: Map<String, String>,
     actionParams: Map<String, String>?,
     isOrderConfirmed: Boolean,
+    isMediaFilterExpanded: Boolean,
     expandedSelectionGroups: Set<Int>?,
     focusedSelectionGroup: SelectionGroupFocusEvent?,
     pageScrollEvent: ScrollEvent?,
@@ -77,6 +78,9 @@ internal fun ConciergePageRouter(
     }
     val onPenchatClick = remember(onEvent) {
         { onEvent(ConciergeUiEvent.OnTopBarDialogChanged(TopBarDialogType.MESSAGES)) }
+    }
+    val onMediaFilterExpandChange = remember(onEvent) {
+        { expanded: Boolean -> onEvent(ConciergeUiEvent.OnMediaFilterExpandedChanged(expanded)) }
     }
 
     AnimatedContent(
@@ -155,6 +159,8 @@ internal fun ConciergePageRouter(
                         UiTemplate.MEDIA_HUB -> MediaHubView(
                             node = node,
                             mediaState = mediaState,
+                            isFilterDropdownExpanded = isMediaFilterExpanded,
+                            onFilterDropdownExpandChange = onMediaFilterExpandChange,
                             scrollEvent = pageScrollEvent,
                             onScrollStatusChanged = reportPageScroll,
                             onMediaControlClick = { category, action, item ->

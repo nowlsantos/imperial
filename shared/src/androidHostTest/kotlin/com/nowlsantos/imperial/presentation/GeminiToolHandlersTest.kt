@@ -729,4 +729,83 @@ class GeminiToolHandlersTest {
         viewModel.onEvent(ConciergeUiEvent.OnNodeSelected(diningNode))
         assertNull(viewModel.uiState.value.scrollEvent)
     }
+
+    @Test
+    fun update_media_state_open_and_close_filter_controls_isMediaFilterExpanded_and_lists_categories() = runBlocking {
+        // Navigate to TV first
+        geminiLiveManager.onNavigate!!.invoke("TV")
+        assertEquals("TV", viewModel.uiState.value.currentNode?.name)
+        assertFalse(viewModel.uiState.value.isMediaFilterExpanded)
+
+        // 1. Explicit Open Filter action
+        val openFeedback = geminiLiveManager.fallbackDispatcher.executeFallbackTool(
+            "update_media_state",
+            mapOf("category" to JsonPrimitive("TV"), "action" to JsonPrimitive("Open Filter"))
+        )
+        assertTrue(openFeedback.contains("Status: SUCCESS"))
+        assertTrue(openFeedback.contains("Sports"))
+        assertTrue(openFeedback.contains("News"))
+        assertTrue(viewModel.uiState.value.isMediaFilterExpanded)
+        assertNull(viewModel.uiState.value.mediaState["TV"])
+
+        // 2. Close Filter action
+        val closeFeedback = geminiLiveManager.fallbackDispatcher.executeFallbackTool(
+            "update_media_state",
+            mapOf("category" to JsonPrimitive("TV"), "action" to JsonPrimitive("Close Filter"))
+        )
+        assertTrue(closeFeedback.contains("Status: SUCCESS"))
+        assertFalse(viewModel.uiState.value.isMediaFilterExpanded)
+
+        // 3. Filter action with blank or "filter" value opens dropdown instead of corrupting mediaState
+        val emptyFilterFeedback = geminiLiveManager.fallbackDispatcher.executeFallbackTool(
+            "update_media_state",
+            mapOf("category" to JsonPrimitive("TV"), "action" to JsonPrimitive("Filter"), "value" to JsonPrimitive(""))
+        )
+        assertTrue(emptyFilterFeedback.contains("Status: SUCCESS"))
+        assertTrue(viewModel.uiState.value.isMediaFilterExpanded)
+        assertNull(viewModel.uiState.value.mediaState["TV"])
+
+        // 4. Selecting a specific genre filters channels AND closes dropdown
+        val sportsFeedback = geminiLiveManager.fallbackDispatcher.executeFallbackTool(
+            "update_media_state",
+            mapOf("category" to JsonPrimitive("TV"), "action" to JsonPrimitive("Filter"), "value" to JsonPrimitive("Sports"))
+        )
+        assertTrue(sportsFeedback.contains("Sports"))
+        assertEquals("Filter: Sports", viewModel.uiState.value.mediaState["TV"])
+        assertFalse(viewModel.uiState.value.isMediaFilterExpanded)
+    }
+
+    @Test
+    fun navigate_getServiceInfo_toggle_and_closeModal_handle_tv_filter_dropdown() = runBlocking {
+        geminiLiveManager.onNavigate!!.invoke("TV")
+        assertEquals(UiTemplate.MEDIA_HUB, viewModel.uiState.value.currentNode?.uiTemplate)
+
+        // 1. navigate_to("show filter") opens dropdown
+        val navOpenFeedback = geminiLiveManager.onNavigate!!.invoke("show filter")
+        assertTrue(navOpenFeedback.contains("Status: SUCCESS"))
+        assertTrue(navOpenFeedback.contains("News"))
+        assertTrue(viewModel.uiState.value.isMediaFilterExpanded)
+
+        // 2. close_modal closes dropdown without leaving TV screen
+        val closeModalFeedback = geminiLiveManager.onCloseModal!!.invoke()
+        assertTrue(closeModalFeedback.contains("Status: SUCCESS"))
+        assertFalse(viewModel.uiState.value.isMediaFilterExpanded)
+        assertEquals("TV", viewModel.uiState.value.currentNode?.name)
+
+        // 3. get_service_info("filter") opens dropdown
+        val infoOpenFeedback = geminiLiveManager.onGetServiceInfo!!.invoke("filter")
+        assertTrue(infoOpenFeedback.contains("Status: SUCCESS"))
+        assertTrue(viewModel.uiState.value.isMediaFilterExpanded)
+
+        // 4. toggle_selection_group("filter", false) closes dropdown
+        val toggleCloseFeedback = geminiLiveManager.onToggleSelectionGroup!!.invoke("filter", false)
+        assertTrue(toggleCloseFeedback.contains("Status: SUCCESS"))
+        assertFalse(viewModel.uiState.value.isMediaFilterExpanded)
+
+        // 5. UI toggle and navigation away resets isMediaFilterExpanded
+        viewModel.onEvent(ConciergeUiEvent.OnMediaFilterExpandedChanged(true))
+        assertTrue(viewModel.uiState.value.isMediaFilterExpanded)
+        viewModel.onEvent(ConciergeUiEvent.OnHomeClicked)
+        assertFalse(viewModel.uiState.value.isMediaFilterExpanded)
+    }
 }

@@ -39,13 +39,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -82,6 +82,7 @@ import com.nowlsantos.imperial.ui.theme.ImperialColors
 import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.sfTypography
 import com.nowlsantos.imperial.utils.Logger
+import kotlinx.coroutines.flow.distinctUntilChanged
 import org.jetbrains.compose.resources.stringResource
 
 private val MEDIA_FILTER_QUERY_REGEX = Regex("[^a-z0-9&]")
@@ -117,9 +118,7 @@ private data class ResolvedMediaState(
 
 private class MediaHubTracker(
     var lastHandledScrollId: Long?,
-    var lastLoggedNode: DocumentNode? = null,
-    var lastCanDown: Boolean? = null,
-    var lastCanUp: Boolean? = null
+    var lastLoggedNode: DocumentNode? = null
 )
 
 private fun resolveMediaState(
@@ -217,6 +216,8 @@ private fun filterMediaItemsByContent(
 fun MediaHubView(
     node: DocumentNode,
     mediaState: Map<String, String> = emptyMap(),
+    isFilterDropdownExpanded: Boolean = false,
+    onFilterDropdownExpandChange: ((Boolean) -> Unit)? = null,
     scrollEvent: ScrollEvent? = null,
     onScrollStatusChanged: (canScrollDown: Boolean, canScrollUp: Boolean) -> Unit = { _, _ -> },
     onMediaControlClick: (category: String, action: String, item: String) -> Unit = { _, _, _ -> }
@@ -245,7 +246,12 @@ fun MediaHubView(
     // synchronously on Frame 1 whenever voice or state updates mediaState—without a 2nd-frame LaunchedEffect.
     var userSelectedFilter by remember(node.name, mediaState) { mutableStateOf<String?>(null) }
     var userSelectedItem by remember(node.name, mediaState) { mutableStateOf<DocumentNode?>(null) }
-    var isFilterDropdownExpanded by remember(node.name) { mutableStateOf(false) }
+    var localFilterDropdownExpanded by remember(node.name) { mutableStateOf(false) }
+    val effectiveFilterDropdownExpanded = if (onFilterDropdownExpandChange != null) {
+        isFilterDropdownExpanded
+    } else {
+        localFilterDropdownExpanded
+    }
 
     val activeMediaVal = mediaState[categoryKey]
     val resolvedState = remember(activeMediaVal, filterCategories, indexedItems) {
@@ -276,8 +282,7 @@ fun MediaHubView(
         )
     }
 
-    val canScrollDown by remember(activeGridState) { derivedStateOf { activeGridState.canScrollForward } }
-    val canScrollUp by remember(activeGridState) { derivedStateOf { activeGridState.canScrollBackward } }
+    val latestOnScrollStatusChanged by rememberUpdatedState(onScrollStatusChanged)
 
     SideEffect {
         if (tracker.lastLoggedNode !== node) {
@@ -287,11 +292,16 @@ fun MediaHubView(
                 "MEDIA_HUB"
             )
         }
-        if (tracker.lastCanDown != canScrollDown || tracker.lastCanUp != canScrollUp) {
-            tracker.lastCanDown = canScrollDown
-            tracker.lastCanUp = canScrollUp
-            onScrollStatusChanged(canScrollDown, canScrollUp)
+    }
+
+    LaunchedEffect(activeGridState, onScrollStatusChanged) {
+        snapshotFlow {
+            activeGridState.canScrollForward to activeGridState.canScrollBackward
         }
+            .distinctUntilChanged()
+            .collect { (canDown, canUp) ->
+                latestOnScrollStatusChanged(canDown, canUp)
+            }
     }
 
     if (scrollEvent != null) {
@@ -317,9 +327,20 @@ fun MediaHubView(
     }
 
     val latestOnMediaControlClick by rememberUpdatedState(onMediaControlClick)
+    val latestOnFilterDropdownExpandChange by rememberUpdatedState(onFilterDropdownExpandChange)
+    val handleExpandChange = remember(node.name) {
+        { expanded: Boolean ->
+            val externalHandler = latestOnFilterDropdownExpandChange
+            if (externalHandler != null) {
+                externalHandler(expanded)
+            } else {
+                localFilterDropdownExpanded = expanded
+            }
+        }
+    }
     val handleFilterSelected = remember(node.name, mediaState, categoryKey) {
         { category: String ->
-            isFilterDropdownExpanded = false
+            handleExpandChange(false)
             userSelectedFilter = category
             userSelectedItem = null
             latestOnMediaControlClick(categoryKey, "Filter", category)
@@ -327,6 +348,7 @@ fun MediaHubView(
     }
     val handleChannelSelected = remember(node.name, mediaState, categoryKey) {
         { item: DocumentNode ->
+            handleExpandChange(false)
             userSelectedItem = item
             latestOnMediaControlClick(categoryKey, "Play", item.name)
         }
@@ -338,9 +360,9 @@ fun MediaHubView(
             MediaFilterDropdownBar(
                 filterCategories = filterCategories,
                 selectedFilter = selectedFilter,
-                isExpanded = isFilterDropdownExpanded,
+                isExpanded = effectiveFilterDropdownExpanded,
                 colors = colors,
-                onExpandChange = { expanded -> isFilterDropdownExpanded = expanded },
+                onExpandChange = handleExpandChange,
                 onFilterSelected = handleFilterSelected
             )
         }

@@ -64,6 +64,7 @@ data class ConciergeUiState(
     val activeRoomZone: String = "BEDROOM",
     val activeTopBarDialog: TopBarDialogType = TopBarDialogType.NONE,
     val isMenuOpen: Boolean = false,
+    val isMediaFilterExpanded: Boolean = false,
     val expandedSelectionGroups: Set<Int>? = null,
     val focusedSelectionGroup: SelectionGroupFocusEvent? = null
 )

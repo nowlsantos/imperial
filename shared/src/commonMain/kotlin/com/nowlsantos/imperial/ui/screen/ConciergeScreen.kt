@@ -185,6 +185,7 @@ fun ConciergeScreenContent(
                         selections = uiState.selections,
                         actionParams = uiState.actionParams,
                         isOrderConfirmed = uiState.isOrderConfirmed,
+                        isMediaFilterExpanded = uiState.isMediaFilterExpanded && !isOverlayOpen,
                         expandedSelectionGroups = uiState.expandedSelectionGroups,
                         focusedSelectionGroup = uiState.focusedSelectionGroup,
                         pageScrollEvent = pageScrollEvent,

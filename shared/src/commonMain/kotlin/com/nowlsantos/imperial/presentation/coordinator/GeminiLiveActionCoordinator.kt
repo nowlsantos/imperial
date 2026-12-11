@@ -11,6 +11,7 @@ import com.nowlsantos.imperial.presentation.ActionStatus
 import com.nowlsantos.imperial.presentation.ArisFeedback
 import com.nowlsantos.imperial.presentation.ConciergeUiState
 import com.nowlsantos.imperial.presentation.DevicePowerState
+import com.nowlsantos.imperial.presentation.MediaCategory
 import com.nowlsantos.imperial.presentation.OrderState
 import com.nowlsantos.imperial.presentation.ScrollEvent
 import com.nowlsantos.imperial.presentation.SectionNodes
@@ -86,6 +87,12 @@ class GeminiLiveActionCoordinator(
             val fanDisplay = fanLevels.getOrElse(roomSnapshot.fanSpeedIndex) { "OFF" }
             val curtainDisplay = "Left ${(roomSnapshot.curtainRange.start * 100f).roundToInt()}% - Right ${(roomSnapshot.curtainRange.endInclusive * 100f).roundToInt()}%"
             " Room Controls state: [Room Light=${if (roomSnapshot.roomLightOn) "ON ${roomSnapshot.brightnessPercent}%" else "OFF"}, Night Light=${if (roomSnapshot.nightLightOn) "ON" else "OFF"}, Thermostat=${if (roomSnapshot.thermostatPowerOn) "ON" else "OFF"} $tempDisplay, Fan Speed=$fanDisplay, Curtains=$curtainDisplay, Valet=${if (roomSnapshot.valetOn) "ON" else "OFF"}, Privacy Please=${if (roomSnapshot.privacyPleaseOn) "ON" else "OFF"}, Make Up Room=${if (roomSnapshot.makeUpRoomOn) "ON" else "OFF"}]."
+        } else if (currentNode?.uiTemplate == UiTemplate.MEDIA_HUB) {
+            val currentState = stateProvider?.invoke()
+            val mediaCategory = MediaCategory.from(currentNode.name)
+            val activeMedia = currentState?.mediaState?.get(mediaCategory.nodeName.uppercase())
+            val filterStatus = if (currentState?.isMediaFilterExpanded == true) "OPEN" else "CLOSED"
+            " Media Hub '${mediaCategory.nodeName}' state: [Filter dropdown=$filterStatus, Active state=${activeMedia ?: "Filter: All"}, Available filter categories: ${mediaCategory.filterCategories.joinToString(", ")}]. Use 'update_media_state' with action='Open Filter' to open the filter dropdown, action='Filter' with value=<category> to filter channels, or action='Play' with value=<channel> to play a channel."
         } else if (currentNode?.uiTemplate == UiTemplate.DETAIL_VIEW) {
             " A detail bottom sheet popup is currently open; call 'close_modal' if the guest asks to close or dismiss it."
         } else ""
@@ -125,6 +132,20 @@ class GeminiLiveActionCoordinator(
         fun handleToggleSelectionGroup(groupName: String, expanded: Boolean): String {
             val currentState = getState()
             val currentNode = currentState.currentNode
+            if (currentNode?.uiTemplate == UiTemplate.MEDIA_HUB) {
+                val lowerGroup = groupName.trim().lowercase()
+                if (lowerGroup.contains("filter") || lowerGroup.contains("categor") || lowerGroup.contains("genre") || lowerGroup == "all") {
+                    val action = if (expanded) "Open Filter" else "Close Filter"
+                    return processIntentImmediate(
+                        ActionIntent(
+                            actionType = ActionType.MEDIA_CONTROL,
+                            category = currentNode.name,
+                            targetSection = "",
+                            value = action
+                        )
+                    )
+                }
+            }
             if (currentNode?.uiTemplate != UiTemplate.SELECTION_VIEW || currentNode.children.isEmpty()) {
                 return "Status: NOT_APPLICABLE. No selection groups are present on the current screen."
             }
@@ -283,17 +304,34 @@ class GeminiLiveActionCoordinator(
             if (intercepted != null) {
                 intercepted
             } else {
-                val root = getRootNode()
+                val topicLower = topic.lowercase().trim()
                 val current = getState().currentNode
-                val path = root?.let { navigationEngine.findPathToNode(topic, it, current) }
-                val matchedNode = path?.last()
-
-                // Infallible Navigation Fail-Safe: If get_service_info is called for any browsable node, execute NAVIGATE!
-                if (matchedNode != null) {
-                    Logger.d("get_service_info called for node '${matchedNode.name}'. Executing NAVIGATE for UI transition.", "ACTION_INTENT")
-                    processIntentImmediate(ActionIntent(ActionType.NAVIGATE, targetSection = topic))
+                val isMediaFilterTopic = (current?.uiTemplate == UiTemplate.MEDIA_HUB &&
+                    (topicLower.contains("filter") || topicLower.contains("categor") || topicLower.contains("genre"))) ||
+                    ((topicLower.contains("tv") || topicLower.contains("channel")) &&
+                        (topicLower.contains("filter") || topicLower.contains("categor")))
+                if (isMediaFilterTopic) {
+                    val action = if (topicLower.startsWith("close") || topicLower.startsWith("hide")) "Close Filter" else "Open Filter"
+                    processIntentImmediate(
+                        ActionIntent(
+                            actionType = ActionType.MEDIA_CONTROL,
+                            category = current?.takeIf { it.uiTemplate == UiTemplate.MEDIA_HUB }?.name ?: SectionNodes.TV.value,
+                            targetSection = "",
+                            value = action
+                        )
+                    )
                 } else {
-                    processIntentImmediate(ActionIntent(ActionType.SERVICE_INFO, targetSection = topic))
+                    val root = getRootNode()
+                    val path = root?.let { navigationEngine.findPathToNode(topic, it, current) }
+                    val matchedNode = path?.last()
+
+                    // Infallible Navigation Fail-Safe: If get_service_info is called for any browsable node, execute NAVIGATE!
+                    if (matchedNode != null) {
+                        Logger.d("get_service_info called for node '${matchedNode.name}'. Executing NAVIGATE for UI transition.", "ACTION_INTENT")
+                        processIntentImmediate(ActionIntent(ActionType.NAVIGATE, targetSection = topic))
+                    } else {
+                        processIntentImmediate(ActionIntent(ActionType.SERVICE_INFO, targetSection = topic))
+                    }
                 }
             }
         }
@@ -596,6 +634,15 @@ class GeminiLiveActionCoordinator(
                             isStreaming = false
                         )
                     }
+                    state.isMediaFilterExpanded -> {
+                        feedback = ArisFeedback.mediaFilterClosed(state.currentNode?.name ?: SectionNodes.TV.value)
+                        state.copy(
+                            isMediaFilterExpanded = false,
+                            isSpeaking = isSpeakingNow,
+                            isListening = isListeningNow,
+                            isStreaming = false
+                        )
+                    }
                     state.currentNode?.uiTemplate == UiTemplate.DETAIL_VIEW -> {
                         val closedName = state.currentNode.name
                         if (state.navStack.size > 1) {
@@ -752,6 +799,7 @@ class GeminiLiveActionCoordinator(
                         currentNode = summary,
                         navStack = state.navStack + summary,
                         isOrderConfirmed = false,
+                        isMediaFilterExpanded = false,
                         expandedSelectionGroups = null,
                         focusedSelectionGroup = null,
                         scrollEvent = null,

@@ -239,6 +239,7 @@ class ConciergeViewModel(
                     expandedSelectionGroups = if (isNavigatingToNewNode) null else it.expandedSelectionGroups,
                     focusedSelectionGroup = if (isNavigatingToNewNode) null else it.focusedSelectionGroup,
                     scrollEvent = if (isNavigatingToNewNode) null else it.scrollEvent,
+                    isMediaFilterExpanded = false,
                     isOrderConfirmed = false,
                     isMenuOpen = false
                 ) }
@@ -265,10 +266,24 @@ class ConciergeViewModel(
                 geminiLiveManager.sendContextUpdate("Guest selected language '${event.language}' from phone screen. Please switch your spoken language to '${event.language}' and confirm warmly to the guest now in '${event.language}'.")
             }
             is ConciergeUiEvent.OnTopBarDialogChanged -> {
-                _uiState.update { it.copy(activeTopBarDialog = event.dialogType, isMenuOpen = false) }
+                _uiState.update {
+                    it.copy(
+                        activeTopBarDialog = event.dialogType,
+                        isMenuOpen = false,
+                        isMediaFilterExpanded = if (event.dialogType != TopBarDialogType.NONE) false else it.isMediaFilterExpanded
+                    )
+                }
             }
             is ConciergeUiEvent.OnMenuToggled -> {
-                _uiState.update { it.copy(isMenuOpen = event.isOpen) }
+                _uiState.update {
+                    it.copy(
+                        isMenuOpen = event.isOpen,
+                        isMediaFilterExpanded = if (event.isOpen) false else it.isMediaFilterExpanded
+                    )
+                }
+            }
+            is ConciergeUiEvent.OnMediaFilterExpandedChanged -> {
+                _uiState.update { it.copy(isMediaFilterExpanded = event.expanded) }
             }
             is ConciergeUiEvent.OnActiveRoomZoneChanged -> {
                 _uiState.update { it.copy(activeRoomZone = event.zone) }
@@ -307,6 +322,7 @@ class ConciergeViewModel(
                         currentNode = summary,
                         navStack = it.navStack + summary,
                         isOrderConfirmed = false,
+                        isMediaFilterExpanded = false,
                         expandedSelectionGroups = null,
                         focusedSelectionGroup = null,
                         scrollEvent = null
@@ -396,6 +412,7 @@ class ConciergeViewModel(
                 selections = if (isReturningToConfigurator) it.selections else it.selections.filterKeys { k -> k.equals("Language", ignoreCase = true) },
                 isOrderConfirmed = false,
                 isMenuOpen = false,
+                isMediaFilterExpanded = false,
                 expandedSelectionGroups = null,
                 focusedSelectionGroup = null,
                 scrollEvent = null
@@ -414,6 +431,7 @@ class ConciergeViewModel(
                 selections = it.selections.filterKeys { k -> k.equals("Language", ignoreCase = true) },
                 isOrderConfirmed = false,
                 isMenuOpen = false,
+                isMediaFilterExpanded = false,
                 expandedSelectionGroups = null,
                 focusedSelectionGroup = null,
                 scrollEvent = null

@@ -16,6 +16,7 @@ sealed interface ConciergeUiEvent {
     data class OnActiveRoomZoneChanged(val zone: String) : ConciergeUiEvent
     data class OnTopBarDialogChanged(val dialogType: TopBarDialogType) : ConciergeUiEvent
     data class OnMenuToggled(val isOpen: Boolean) : ConciergeUiEvent
+    data class OnMediaFilterExpandedChanged(val expanded: Boolean) : ConciergeUiEvent
     data object OnSubmitOrder : ConciergeUiEvent
     data object OnConfirmOrder : ConciergeUiEvent
     data class OnCancelOrder(val orderId: String) : ConciergeUiEvent

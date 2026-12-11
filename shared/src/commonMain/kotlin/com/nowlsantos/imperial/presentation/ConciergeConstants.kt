@@ -67,6 +67,10 @@ internal object ArisFeedback {
         "Status: SUCCESS. Adjusted $cat in $target to $value."
     fun mediaPlaying(value: String, category: String) =
         "Status: SUCCESS. Displayed $value on $category."
+    fun mediaFilterOpened(category: String, filterCategories: List<String>) =
+        "Status: SUCCESS. Opened $category filter menu. Available categories: ${filterCategories.joinToString(", ")}."
+    fun mediaFilterClosed(category: String) =
+        "Status: SUCCESS. Closed $category filter menu."
     fun orderSubmitted() =
         "Status: SUCCESS. Order summary ready."
     fun serviceInfo(topic: String, content: String) =
