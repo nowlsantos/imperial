@@ -103,22 +103,28 @@ fun resolveDrawableByName(name: String?): DrawableResource {
 }
 
 /**
- * PURE DYNAMIC CARD ASSET RESOLVER (COMPOSABLE)
+ * PURE DYNAMIC CARD ASSET RESOLVER
  * Priority resolution: node.iconName -> node.imageAsset -> node.name
  */
+fun resolveCardImageResource(node: DocumentNode): DrawableResource {
+    node.iconName?.let { candidate ->
+        val res = resolveDrawableByName(candidate)
+        if (res != Res.drawable.services_icon) return res
+    }
+    node.imageAsset?.let { candidate ->
+        val res = resolveDrawableByName(candidate)
+        if (res != Res.drawable.services_icon) return res
+    }
+    val nameRes = resolveDrawableByName(node.name)
+    if (nameRes != Res.drawable.services_icon) return nameRes
+
+    return Res.drawable.services_icon
+}
+
 @Composable
 fun getCardImageResource(node: DocumentNode): DrawableResource =
     remember(node.iconName, node.imageAsset, node.name) {
-        val candidates = listOfNotNull(node.iconName, node.imageAsset, node.name)
-
-        for (candidate in candidates) {
-            val res = resolveDrawableByName(candidate)
-            if (res != Res.drawable.services_icon) {
-                return@remember res
-            }
-        }
-
-        Res.drawable.services_icon
+        resolveCardImageResource(node)
     }
 
 /**

@@ -113,7 +113,13 @@ class ConciergeViewModel(
     }
 
     fun onScrollStatusChanged(@Suppress("UNUSED_PARAMETER") node: DocumentNode?, canDown: Boolean, canUp: Boolean) {
-        _uiState.update { it.copy(canScrollDown = canDown, canScrollUp = canUp) }
+        _uiState.update { current ->
+            if (current.canScrollDown == canDown && current.canScrollUp == canUp) {
+                current
+            } else {
+                current.copy(canScrollDown = canDown, canScrollUp = canUp)
+            }
+        }
     }
 
     fun processActionIntent(intent: ActionIntent): String {

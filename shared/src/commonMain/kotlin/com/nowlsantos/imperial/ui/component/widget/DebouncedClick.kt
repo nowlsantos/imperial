@@ -4,10 +4,13 @@ import androidx.compose.foundation.Indication
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import com.nowlsantos.imperial.platform.currentTimeMillis
+
+private class ClickTimestampHolder(var lastClickMs: Long = 0L)
 
 /**
  * ADVANCED DEBOUNCED CLICK MODIFIER (AGENTS.MD Compliant)
@@ -25,7 +28,7 @@ fun Modifier.debouncedClick(
     indication: Indication? = LocalIndication.current,
     onClick: () -> Unit
 ): Modifier {
-    var lastClickTimestamp by remember { mutableLongStateOf(0L) }
+    val timestampHolder = remember { ClickTimestampHolder() }
     val resolvedInteractionSource = interactionSource ?: remember { MutableInteractionSource() }
 
     return this.clickable(
@@ -36,8 +39,8 @@ fun Modifier.debouncedClick(
         role = role
     ) {
         val currentTime = currentTimeMillis()
-        if (currentTime - lastClickTimestamp >= debounceTimeMs) {
-            lastClickTimestamp = currentTime
+        if (currentTime - timestampHolder.lastClickMs >= debounceTimeMs) {
+            timestampHolder.lastClickMs = currentTime
             onClick()
         }
     }

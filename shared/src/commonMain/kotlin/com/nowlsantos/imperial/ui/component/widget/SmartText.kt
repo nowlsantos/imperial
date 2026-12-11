@@ -1,8 +1,14 @@
 package com.nowlsantos.imperial.ui.component.widget
 
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -15,6 +21,37 @@ import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.sfTypography
 import org.jetbrains.compose.resources.stringResource
 
+private sealed interface SmartTextLine {
+    data class Plain(val body: String) : SmartTextLine
+    data class Bullet(val body: String) : SmartTextLine
+    data class Numbered(val indexText: String, val body: String) : SmartTextLine
+}
+
+private fun parseSmartTextLines(text: String): List<SmartTextLine> {
+    if (text.isEmpty()) return emptyList()
+    val rawLines = text.split('\n')
+    return ArrayList<SmartTextLine>(rawLines.size).apply {
+        for (rawLine in rawLines) {
+            val trimmed = rawLine.trim()
+            val first = trimmed.firstOrNull()
+            when {
+                first == '-' || first == '*' || first == '•' -> {
+                    add(SmartTextLine.Bullet(trimmed.substring(1).trim()))
+                }
+                first != null && first.isDigit() && (trimmed.getOrNull(1) == '.' || trimmed.getOrNull(1) == ')') -> {
+                    add(
+                        SmartTextLine.Numbered(
+                            indexText = first.toString(),
+                            body = trimmed.substring(2).trim()
+                        )
+                    )
+                }
+                else -> add(SmartTextLine.Plain(trimmed))
+            }
+        }
+    }
+}
+
 /**
  * ELITE FORMATTER: Detects lists and applies high-end typography
  */
@@ -25,47 +62,55 @@ fun SmartText(
     bodyStyle: TextStyle = sfTypography.titleMedium,
     listStyle: TextStyle = sfTypography.labelLarge
 ) {
-    val lines = text.split("\n")
+    val parsedLines = remember(text) { parseSmartTextLines(text) }
     val bulletColor = ImperialTheme.colors.accentGoldBright
     val bulletSymbol = stringResource(Res.string.smart_text_bullet)
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        lines.forEach { line ->
-            val trimmed = line.trim()
+        for (line in parsedLines) {
+            when (line) {
+                is SmartTextLine.Bullet -> {
+                    Row(modifier = Modifier.padding(start = 12.dp)) {
+                        Text(
+                            text = bulletSymbol,
+                            color = bulletColor,
+                            style = listStyle,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text(
+                            text = line.body,
+                            color = color,
+                            style = listStyle
+                        )
+                    }
+                }
 
-            // Detect Bullet (starts with -, *, or •)
-            val isBullet = trimmed.startsWith("-") || trimmed.startsWith("*") || trimmed.startsWith("•")
-            // Detect Numbered List (starts with digit followed by . or ))
-            val isNumbered = trimmed.firstOrNull()?.isDigit() == true && (trimmed.getOrNull(1) == '.' || trimmed.getOrNull(1) == ')')
+                is SmartTextLine.Numbered -> {
+                    Row(modifier = Modifier.padding(start = 12.dp)) {
+                        Text(
+                            text = stringResource(Res.string.smart_text_numbered_format, line.indexText),
+                            color = bulletColor,
+                            style = listStyle,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text(
+                            text = line.body,
+                            color = color,
+                            style = listStyle
+                        )
+                    }
+                }
 
-            if (isBullet || isNumbered) {
-                Row(modifier = Modifier.padding(start = 12.dp)) {
+                is SmartTextLine.Plain -> {
                     Text(
-                        text = if (isBullet) {
-                            bulletSymbol
-                        } else {
-                            stringResource(Res.string.smart_text_numbered_format, trimmed.takeWhile { it != '.' && it != ')' })
-                        },
-                        color = bulletColor,
-                        style = listStyle,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Text(
-                        text = if (isBullet) trimmed.substring(1).trim() else trimmed.substringAfter('.').substringAfter(')').trim(),
+                        text = line.body,
                         color = color,
-                        style = listStyle,
-                        //lineHeight = 24.sp
+                        style = bodyStyle,
+                        maxLines = Int.MAX_VALUE
                     )
                 }
-            } else {
-                Text(
-                    text = trimmed,
-                    color = color,
-                    style = bodyStyle,
-                    maxLines = Int.MAX_VALUE,
-                    //lineHeight = 26.sp
-                )
             }
         }
     }

@@ -1,11 +1,8 @@
 package com.nowlsantos.imperial.ui.component
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,21 +13,25 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -50,6 +51,28 @@ import com.nowlsantos.imperial.utils.rememberAsyncPhotoBitmap
 import com.nowlsantos.imperial.utils.resolveExactPhotoDrawable
 import org.jetbrains.compose.resources.painterResource
 
+private val BANNER_CORNER_RADIUS = 8.dp
+private val BANNER_SHAPE = RoundedCornerShape(BANNER_CORNER_RADIUS)
+private val BANNER_LIST_PADDING = PaddingValues(top = 12.dp, bottom = 24.dp)
+private val BANNER_FALLBACK_ICON_SIZE = 56.dp
+private val BANNER_BORDER_DARK = 0.5.dp
+private val BANNER_BORDER_LIGHT = 0.8.dp
+private const val BANNER_ASPECT_RATIO = 2.60f
+private const val VOICE_SCROLL_STEP = 2
+
+private const val CONTENT_TYPE_PHOTO_BANNER = "photo_banner"
+private const val CONTENT_TYPE_ICON_BANNER = "icon_banner"
+
+private class CategoryGridTracker(
+    var lastNodes: List<DocumentNode>,
+    var lastHandledScrollId: Long?
+) {
+    var lastLoggedTitle: String? = null
+    var lastLoggedNodes: List<DocumentNode>? = null
+    var lastCanScrollDown: Boolean? = null
+    var lastCanScrollUp: Boolean? = null
+}
+
 @Composable
 fun CategoryGrid(
     title: String,
@@ -58,61 +81,88 @@ fun CategoryGrid(
     onScrollStatusChanged: (canScrollDown: Boolean, canScrollUp: Boolean) -> Unit = { _, _ -> },
     onNodeClick: (DocumentNode) -> Unit,
 ) {
-    Logger.d("CategoryGrid '$title' rendering ${nodes.size} nodes", "CATEGORY_GRID")
+    val tracker = remember(title) {
+        CategoryGridTracker(
+            lastNodes = nodes,
+            lastHandledScrollId = scrollEvent?.id
+        )
+    }
+
+    SideEffect {
+        if (tracker.lastLoggedTitle != title || tracker.lastLoggedNodes !== nodes) {
+            tracker.lastLoggedTitle = title
+            tracker.lastLoggedNodes = nodes
+            Logger.d("CategoryGrid '$title' rendering ${nodes.size} nodes", "CATEGORY_GRID")
+        }
+    }
+
     val listState = key(title) { rememberLazyListState() }
 
     LaunchedEffect(title, nodes) {
-        listState.scrollToItem(0)
+        if (tracker.lastNodes !== nodes) {
+            tracker.lastNodes = nodes
+            listState.scrollToItem(0)
+        }
     }
 
     val canScrollDown by remember(listState) { derivedStateOf { listState.canScrollForward } }
     val canScrollUp by remember(listState) { derivedStateOf { listState.canScrollBackward } }
-    var lastHandledScrollId by remember { mutableStateOf(scrollEvent?.id) }
+    val latestOnScrollStatusChanged by rememberUpdatedState(onScrollStatusChanged)
 
-    LaunchedEffect(canScrollDown, canScrollUp) {
-        onScrollStatusChanged(canScrollDown, canScrollUp)
+    SideEffect {
+        if (tracker.lastCanScrollDown != canScrollDown || tracker.lastCanScrollUp != canScrollUp) {
+            tracker.lastCanScrollDown = canScrollDown
+            tracker.lastCanScrollUp = canScrollUp
+            latestOnScrollStatusChanged(canScrollDown, canScrollUp)
+        }
     }
 
-    LaunchedEffect(scrollEvent) {
-        scrollEvent?.let { event ->
-            if (event.id == lastHandledScrollId) return@let
-            lastHandledScrollId = event.id
-            when (event.direction) {
+    if (scrollEvent != null) {
+        LaunchedEffect(scrollEvent.id) {
+            if (scrollEvent.id == tracker.lastHandledScrollId) return@LaunchedEffect
+            tracker.lastHandledScrollId = scrollEvent.id
+            val maxIndex = (nodes.size - 1).coerceAtLeast(0)
+            when (scrollEvent.direction) {
                 "DOWN" -> {
-                    val currentIndex = listState.firstVisibleItemIndex
-                    val targetIndex = (currentIndex + 2).coerceAtMost((nodes.size - 1).coerceAtLeast(0))
+                    val targetIndex = (listState.firstVisibleItemIndex + VOICE_SCROLL_STEP).coerceAtMost(maxIndex)
                     listState.animateScrollToItem(targetIndex)
                 }
                 "UP" -> {
-                    val currentIndex = listState.firstVisibleItemIndex
-                    val targetIndex = (currentIndex - 2).coerceAtLeast(0)
+                    val targetIndex = (listState.firstVisibleItemIndex - VOICE_SCROLL_STEP).coerceAtLeast(0)
                     listState.animateScrollToItem(targetIndex)
                 }
                 "TOP" -> listState.animateScrollToItem(0)
-                "BOTTOM" -> listState.animateScrollToItem((nodes.size - 1).coerceAtLeast(0))
+                "BOTTOM" -> listState.animateScrollToItem(maxIndex)
             }
         }
     }
 
-    Column(
-        modifier = Modifier.fillMaxSize(),
-        horizontalAlignment = Alignment.CenterHorizontally,
+    val latestOnNodeClick by rememberUpdatedState(onNodeClick)
+
+    LazyColumn(
+        state = listState,
+        modifier = Modifier
+            .fillMaxSize()
+            .clipToBounds(),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+        contentPadding = BANNER_LIST_PADDING,
     ) {
-        LazyColumn(
-            state = listState,
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .clipToBounds(),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-            contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp),
-        ) {
-            itemsIndexed(nodes, key = { index, node -> "${node.name}_$index" }) { _, node ->
-                CategoryBannerCard(
-                    node = node,
-                    onClick = { onNodeClick(node) },
-                )
+        itemsIndexed(
+            items = nodes,
+            key = { index, node -> "${node.name}_$index" },
+            contentType = { _, node ->
+                if (resolveExactPhotoDrawable(node.imageAsset) != null) {
+                    CONTENT_TYPE_PHOTO_BANNER
+                } else {
+                    CONTENT_TYPE_ICON_BANNER
+                }
             }
+        ) { _, node ->
+            val onClick = remember(node) { { latestOnNodeClick(node) } }
+            CategoryBannerCard(
+                node = node,
+                onClick = onClick,
+            )
         }
     }
 }
@@ -123,70 +173,97 @@ fun CategoryBannerCard(
     onClick: () -> Unit,
 ) {
     val colors = ImperialTheme.colors
-    val cardShape = remember { RoundedCornerShape(8.dp) }
-    val bannerPhoto = remember(node.imageAsset) { resolveExactPhotoDrawable(node.imageAsset) }
+    val cardSurfaceColor = colors.cardSurface
+    val borderColor = colors.borderSubtle
+    val borderWidth = if (colors.isDark) BANNER_BORDER_DARK else BANNER_BORDER_LIGHT
+    val scrimColor = colors.photoOverlayScrim
 
-    Surface(
+    val bannerPhoto = remember(node.imageAsset) { resolveExactPhotoDrawable(node.imageAsset) }
+    val displayTitle = remember(node.name) { node.name.uppercase() }
+
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .aspectRatio(2.60f)
-            .clip(cardShape)
-            .debouncedClick(debounceTimeMs = 200L, onClick = onClick),
-        shape = cardShape,
-        color = colors.cardSurface,
-        border = BorderStroke(if (colors.isDark) 0.5.dp else 0.8.dp, colors.borderSubtle)
-    ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            if (bannerPhoto != null) {
-                val decodedPhoto = rememberAsyncPhotoBitmap(bannerPhoto, maxDimensionPx = 720)
-                if (decodedPhoto != null) {
-                    Image(
-                        bitmap = decodedPhoto,
-                        contentDescription = node.name,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
+            .aspectRatio(BANNER_ASPECT_RATIO)
+            .clip(BANNER_SHAPE)
+            .drawWithCache {
+                val cornerPx = BANNER_CORNER_RADIUS.toPx()
+                val fillRadius = CornerRadius(cornerPx)
+                val strokePx = borderWidth.toPx()
+                val halfStroke = strokePx * 0.5f
+                val borderTopLeft = Offset(halfStroke, halfStroke)
+                val borderSize = Size(
+                    width = (size.width - strokePx).coerceAtLeast(0f),
+                    height = (size.height - strokePx).coerceAtLeast(0f)
+                )
+                val borderRadius = CornerRadius((cornerPx - halfStroke).coerceAtLeast(0f))
+                val borderStroke = Stroke(width = strokePx)
+                val scrimBrush = if (bannerPhoto != null) {
+                    Brush.verticalGradient(
+                        0.35f to Transparent,
+                        1.0f to scrimColor,
+                        startY = 0f,
+                        endY = size.height
                     )
+                } else {
+                    null
                 }
 
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.verticalGradient(
-                                0.35f to Transparent,
-                                1.0f to colors.photoOverlayScrim
-                            )
-                        )
-                )
-            } else {
-                val fallbackIcon = getCardImageResource(node)
+                onDrawWithContent {
+                    drawRoundRect(color = cardSurfaceColor, cornerRadius = fillRadius)
+                    drawContent()
+                    if (scrimBrush != null) {
+                        drawRect(brush = scrimBrush)
+                    }
+                    drawRoundRect(
+                        color = borderColor,
+                        topLeft = borderTopLeft,
+                        size = borderSize,
+                        cornerRadius = borderRadius,
+                        style = borderStroke
+                    )
+                }
+            }
+            .debouncedClick(debounceTimeMs = 200L, onClick = onClick)
+    ) {
+        if (bannerPhoto != null) {
+            val decodedPhoto = rememberAsyncPhotoBitmap(bannerPhoto, maxDimensionPx = 720)
+            if (decodedPhoto != null) {
                 Image(
-                    painter = painterResource(fallbackIcon),
+                    bitmap = decodedPhoto,
                     contentDescription = node.name,
-                    contentScale = ContentScale.Fit,
-                    colorFilter = iconColorFilter(fallbackIcon, colors),
-                    modifier = Modifier
-                        .size(56.dp)
-                        .align(Alignment.Center)
-                        .padding(bottom = 18.dp)
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
                 )
             }
-
-            Text(
-                text = node.name.uppercase(),
-                style = sfTypography.titleMedium,
-                color = if (bannerPhoto != null) colors.photoOverlayText else colors.textPrimary,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Normal,
-                letterSpacing = 1.sp,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+        } else {
+            val fallbackIcon = getCardImageResource(node)
+            Image(
+                painter = painterResource(fallbackIcon),
+                contentDescription = node.name,
+                contentScale = ContentScale.Fit,
+                colorFilter = iconColorFilter(fallbackIcon, colors),
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                    .size(BANNER_FALLBACK_ICON_SIZE)
+                    .align(Alignment.Center)
+                    .padding(bottom = 18.dp)
             )
         }
+
+        Text(
+            text = displayTitle,
+            style = sfTypography.titleMedium,
+            color = if (bannerPhoto != null) colors.photoOverlayText else colors.textPrimary,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Normal,
+            letterSpacing = 1.sp,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+        )
     }
 }

@@ -661,7 +661,7 @@ class GeminiToolHandlersTest {
         assertTrue(viewModel.uiState.value.isMenuOpen)
         assertEquals("Spa Etiquette", viewModel.uiState.value.currentNode?.name)
 
-        // 2. Next closes HamburgerMenuSheet
+        // 2. Next closes ConciergeMenuSheet
         val secondFeedback = geminiLiveManager.onCloseModal!!.invoke()
         assertTrue(secondFeedback.contains("Status: SUCCESS"))
         assertFalse(viewModel.uiState.value.isMenuOpen)

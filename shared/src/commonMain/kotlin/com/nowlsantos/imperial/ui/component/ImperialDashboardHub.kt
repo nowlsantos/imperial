@@ -8,12 +8,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -28,29 +25,25 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nowlsantos.common.DocumentNode
-import com.nowlsantos.imperial.platform.platformRoundedShadow
 import com.nowlsantos.imperial.presentation.ScrollEvent
 import com.nowlsantos.imperial.resources.Res
 import com.nowlsantos.imperial.resources.hub_aris_listening
 import com.nowlsantos.imperial.resources.hub_aris_speaking
-import com.nowlsantos.imperial.resources.hub_speak_to_aris
 import com.nowlsantos.imperial.resources.hub_aris_thinking
 import com.nowlsantos.imperial.resources.hub_dining
 import com.nowlsantos.imperial.resources.hub_guest_services
@@ -58,6 +51,7 @@ import com.nowlsantos.imperial.resources.hub_penchat
 import com.nowlsantos.imperial.resources.hub_room_control
 import com.nowlsantos.imperial.resources.hub_shopping
 import com.nowlsantos.imperial.resources.hub_spa_wellness
+import com.nowlsantos.imperial.resources.hub_speak_to_aris
 import com.nowlsantos.imperial.resources.hub_tv_remote
 import com.nowlsantos.imperial.resources.microphone
 import com.nowlsantos.imperial.resources.penchat
@@ -65,18 +59,42 @@ import com.nowlsantos.imperial.resources.synthetic_node_request_format
 import com.nowlsantos.imperial.ui.component.widget.AudioWaveformBars
 import com.nowlsantos.imperial.ui.component.widget.VoiceIndicatorState
 import com.nowlsantos.imperial.ui.component.widget.debouncedClick
-import com.nowlsantos.imperial.ui.theme.BlackPen
 import com.nowlsantos.imperial.ui.theme.ConciergeMotion
 import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.IndicatorBlue
 import com.nowlsantos.imperial.ui.theme.IndicatorGreen
 import com.nowlsantos.imperial.ui.theme.Transparent
 import com.nowlsantos.imperial.ui.theme.sfTypography
-import com.nowlsantos.imperial.utils.getCardImageResource
 import com.nowlsantos.imperial.utils.iconColorFilter
+import com.nowlsantos.imperial.utils.resolveCardImageResource
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+
+private val HUB_CARD_SHAPE = RoundedCornerShape(14.dp)
+private val HUB_HORIZONTAL_PADDING = 16.dp
+private val HUB_TOP_PADDING = 8.dp
+private val HUB_BOTTOM_PADDING = 14.dp
+private val HUB_ROW_SPACING = 12.dp
+private val HUB_COLUMN_SPACING = 12.dp
+private val HUB_MIN_ROW_HEIGHT = 108.dp
+
+private class ScrollIdTracker(var lastHandledId: Long? = null)
+
+private data class ResolvedHubNodes(
+    val roomControl: DocumentNode,
+    val roomControlIcon: DrawableResource,
+    val tvRemote: DocumentNode,
+    val tvRemoteIcon: DrawableResource,
+    val guestServices: DocumentNode,
+    val guestServicesIcon: DrawableResource,
+    val dining: DocumentNode,
+    val diningIcon: DrawableResource,
+    val spaWellness: DocumentNode,
+    val spaWellnessIcon: DrawableResource,
+    val shopping: DocumentNode,
+    val shoppingIcon: DrawableResource
+)
 
 @Composable
 fun ImperialDashboardHub(
@@ -91,219 +109,55 @@ fun ImperialDashboardHub(
     onPenchatClick: () -> Unit = {},
     onMicClick: () -> Unit = {}
 ) {
-    val roomControlSynthetic = stringResource(Res.string.synthetic_node_request_format, stringResource(Res.string.hub_room_control))
-    val tvRemoteSynthetic = stringResource(Res.string.synthetic_node_request_format, stringResource(Res.string.hub_tv_remote))
-    val guestServicesSynthetic = stringResource(Res.string.synthetic_node_request_format, stringResource(Res.string.hub_guest_services))
-    val diningSynthetic = stringResource(Res.string.synthetic_node_request_format, stringResource(Res.string.hub_dining))
-    val spaWellnessSynthetic = stringResource(Res.string.synthetic_node_request_format, stringResource(Res.string.hub_spa_wellness))
-    val shoppingSynthetic = stringResource(Res.string.synthetic_node_request_format, stringResource(Res.string.hub_shopping))
+    val roomControlTitle = stringResource(Res.string.hub_room_control)
+    val tvRemoteTitle = stringResource(Res.string.hub_tv_remote)
+    val guestServicesTitle = stringResource(Res.string.hub_guest_services)
+    val diningTitle = stringResource(Res.string.hub_dining)
+    val spaWellnessTitle = stringResource(Res.string.hub_spa_wellness)
+    val shoppingTitle = stringResource(Res.string.hub_shopping)
+    val penchatTitle = stringResource(Res.string.hub_penchat)
 
-    val roomControlNode = remember(nodes, roomControlSynthetic) {
-        findNodeOrSynthetic(
-            nodes = nodes,
-            targetName = "Room Controls",
-            syntheticContent = roomControlSynthetic
-        )
-    }
-    val tvRemoteNode = remember(nodes, tvRemoteSynthetic) {
-        findNodeOrSynthetic(
-            nodes = nodes,
-            targetName = "TV",
-            displayName = "TV",
-            syntheticContent = tvRemoteSynthetic
-        )
-    }
-    val guestServicesNode = remember(nodes, guestServicesSynthetic) {
-        findNodeOrSynthetic(
-            nodes = nodes,
-            targetName = "Guest Services",
-            syntheticContent = guestServicesSynthetic
-        )
-    }
-    val diningNode = remember(nodes, diningSynthetic) {
-        findNodeOrSynthetic(
-            nodes = nodes,
-            targetName = "Dining",
-            syntheticContent = diningSynthetic
-        )
-    }
-    val spaWellnessNode = remember(nodes, spaWellnessSynthetic) {
-        findNodeOrSynthetic(
-            nodes = nodes,
-            targetName = "Spa and Wellness",
-            syntheticContent = spaWellnessSynthetic
-        )
-    }
-    val shoppingNode = remember(nodes, shoppingSynthetic) {
-        findNodeOrSynthetic(
-            nodes = nodes,
-            targetName = "Shopping",
-            syntheticContent = shoppingSynthetic
-        )
-    }
+    val roomControlSynthetic = stringResource(Res.string.synthetic_node_request_format, roomControlTitle)
+    val tvRemoteSynthetic = stringResource(Res.string.synthetic_node_request_format, tvRemoteTitle)
+    val guestServicesSynthetic = stringResource(Res.string.synthetic_node_request_format, guestServicesTitle)
+    val diningSynthetic = stringResource(Res.string.synthetic_node_request_format, diningTitle)
+    val spaWellnessSynthetic = stringResource(Res.string.synthetic_node_request_format, spaWellnessTitle)
+    val shoppingSynthetic = stringResource(Res.string.synthetic_node_request_format, shoppingTitle)
 
-    val colors = ImperialTheme.colors
-    val scrollState = rememberScrollState()
-    val canScrollDown by remember { derivedStateOf { scrollState.canScrollForward } }
-    val canScrollUp by remember { derivedStateOf { scrollState.canScrollBackward } }
-    var lastHandledScrollId by remember { mutableStateOf(scrollEvent?.id) }
-
-    BoxWithConstraints(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(colors.background)
+    val resolved = remember(
+        nodes,
+        roomControlSynthetic,
+        tvRemoteSynthetic,
+        guestServicesSynthetic,
+        diningSynthetic,
+        spaWellnessSynthetic,
+        shoppingSynthetic
     ) {
-        val rowSpacing = 12.dp
-        val topPadding = 8.dp
-        val bottomPadding = 14.dp
-        val minRowHeight = 108.dp
-        val availableRowHeight = (maxHeight - topPadding - bottomPadding - rowSpacing * 3) / 4f
-        val needsScroll = availableRowHeight < minRowHeight
-        val effectiveCanScrollDown = needsScroll && canScrollDown
-        val effectiveCanScrollUp = needsScroll && canScrollUp
+        val roomControl = findNodeOrSynthetic(nodes, "Room Controls", syntheticContent = roomControlSynthetic)
+        val tvRemote = findNodeOrSynthetic(nodes, "TV", displayName = "TV", syntheticContent = tvRemoteSynthetic)
+        val guestServices = findNodeOrSynthetic(nodes, "Guest Services", syntheticContent = guestServicesSynthetic)
+        val dining = findNodeOrSynthetic(nodes, "Dining", syntheticContent = diningSynthetic)
+        val spaWellness = findNodeOrSynthetic(nodes, "Spa and Wellness", syntheticContent = spaWellnessSynthetic)
+        val shopping = findNodeOrSynthetic(nodes, "Shopping", syntheticContent = shoppingSynthetic)
 
-        LaunchedEffect(effectiveCanScrollDown, effectiveCanScrollUp) {
-            onScrollStatusChanged(effectiveCanScrollDown, effectiveCanScrollUp)
-        }
-
-        LaunchedEffect(scrollEvent, needsScroll) {
-            if (!needsScroll) return@LaunchedEffect
-            scrollEvent?.let { event ->
-                if (event.id == lastHandledScrollId) return@let
-                lastHandledScrollId = event.id
-                val scrollSpec = ConciergeMotion.smoothTween<Float>(ConciergeMotion.SCROLL_GLIDE_MS)
-                when (event.direction) {
-                    "DOWN" -> scrollState.animateScrollTo(
-                        (scrollState.value + 500).coerceAtMost(scrollState.maxValue),
-                        animationSpec = scrollSpec
-                    )
-                    "UP" -> scrollState.animateScrollTo(
-                        (scrollState.value - 500).coerceAtLeast(0),
-                        animationSpec = scrollSpec
-                    )
-                    "TOP" -> scrollState.animateScrollTo(0, animationSpec = scrollSpec)
-                    "BOTTOM" -> scrollState.animateScrollTo(scrollState.maxValue, animationSpec = scrollSpec)
-                }
-            }
-        }
-
-        val columnModifier = if (needsScroll) {
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(scrollState)
-                .padding(start = 16.dp, top = topPadding, end = 16.dp, bottom = bottomPadding)
-        } else {
-            Modifier
-                .fillMaxSize()
-                .padding(start = 16.dp, top = topPadding, end = 16.dp, bottom = bottomPadding)
-        }
-
-        Column(
-            modifier = columnModifier,
-            verticalArrangement = Arrangement.spacedBy(rowSpacing)
-        ) {
-            val rowModifier = if (needsScroll) {
-                Modifier
-                    .fillMaxWidth()
-                    .height(minRowHeight)
-            } else {
-                Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-            }
-
-            // Row 1: Room Control | TV Control
-            Row(
-                modifier = rowModifier,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                PhoneHubCard(
-                    title = stringResource(Res.string.hub_room_control),
-                    iconRes = getCardImageResource(roomControlNode),
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                    onClick = { onNodeClick(roomControlNode) }
-                )
-                PhoneHubCard(
-                    title = stringResource(Res.string.hub_tv_remote),
-                    iconRes = getCardImageResource(tvRemoteNode),
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                    onClick = { onNodeClick(tvRemoteNode) }
-                )
-            }
-
-            // Row 2: Guest Services | Dining
-            Row(
-                modifier = rowModifier,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                PhoneHubCard(
-                    title = stringResource(Res.string.hub_guest_services),
-                    iconRes = getCardImageResource(guestServicesNode),
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                    onClick = { onNodeClick(guestServicesNode) }
-                )
-                PhoneHubCard(
-                    title = stringResource(Res.string.hub_dining),
-                    iconRes = getCardImageResource(diningNode),
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                    onClick = { onNodeClick(diningNode) }
-                )
-            }
-
-            // Row 3: Spa & Wellness | Shopping
-            Row(
-                modifier = rowModifier,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                PhoneHubCard(
-                    title = stringResource(Res.string.hub_spa_wellness),
-                    iconRes = getCardImageResource(spaWellnessNode),
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                    onClick = { onNodeClick(spaWellnessNode) }
-                )
-                PhoneHubCard(
-                    title = stringResource(Res.string.hub_shopping),
-                    iconRes = getCardImageResource(shoppingNode),
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                    onClick = { onNodeClick(shoppingNode) }
-                )
-            }
-
-            // Row 4: Penchat | Aris Microphone button
-            Row(
-                modifier = rowModifier,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                PhoneHubCard(
-                    title = stringResource(Res.string.hub_penchat),
-                    iconRes = Res.drawable.penchat,
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                    onClick = onPenchatClick
-                )
-
-                ArisHubMicCard(
-                    isListening = isListening,
-                    isSpeaking = isSpeaking,
-                    isStreaming = isStreaming,
-                    voiceVolume = voiceVolume,
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                    onClick = onMicClick
-                )
-            }
-        }
+        ResolvedHubNodes(
+            roomControl = roomControl,
+            roomControlIcon = resolveCardImageResource(roomControl),
+            tvRemote = tvRemote,
+            tvRemoteIcon = resolveCardImageResource(tvRemote),
+            guestServices = guestServices,
+            guestServicesIcon = resolveCardImageResource(guestServices),
+            dining = dining,
+            diningIcon = resolveCardImageResource(dining),
+            spaWellness = spaWellness,
+            spaWellnessIcon = resolveCardImageResource(spaWellness),
+            shopping = shopping,
+            shoppingIcon = resolveCardImageResource(shopping)
+        )
     }
-}
 
-@Composable
-private fun PhoneHubCard(
-    title: String,
-    iconRes: DrawableResource,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
     val colors = ImperialTheme.colors
-    val cardShape = remember { RoundedCornerShape(14.dp) }
-    val gradientBrush = remember(colors.cardGradientTop, colors.cardGradientMid, colors.cardGradientBottom) {
+    val cardGradientBrush = remember(colors.cardGradientTop, colors.cardGradientMid, colors.cardGradientBottom) {
         Brush.verticalGradient(
             colors = listOf(
                 colors.cardGradientTop,
@@ -313,16 +167,221 @@ private fun PhoneHubCard(
         )
     }
 
+    val scrollState = rememberScrollState()
+    val canScrollDown by remember(scrollState) { derivedStateOf { scrollState.canScrollForward } }
+    val canScrollUp by remember(scrollState) { derivedStateOf { scrollState.canScrollBackward } }
+    val scrollTracker = remember { ScrollIdTracker(scrollEvent?.id) }
+
+    LaunchedEffect(canScrollDown, canScrollUp) {
+        onScrollStatusChanged(canScrollDown, canScrollUp)
+    }
+
+    if (scrollEvent != null) {
+        LaunchedEffect(scrollEvent.id) {
+            if (scrollEvent.id == scrollTracker.lastHandledId) return@LaunchedEffect
+            scrollTracker.lastHandledId = scrollEvent.id
+            if (scrollState.maxValue <= 0) return@LaunchedEffect
+
+            val scrollSpec = ConciergeMotion.smoothTween<Float>(ConciergeMotion.SCROLL_GLIDE_MS)
+            when (scrollEvent.direction) {
+                "DOWN" -> scrollState.animateScrollTo(
+                    (scrollState.value + 500).coerceAtMost(scrollState.maxValue),
+                    animationSpec = scrollSpec
+                )
+                "UP" -> scrollState.animateScrollTo(
+                    (scrollState.value - 500).coerceAtLeast(0),
+                    animationSpec = scrollSpec
+                )
+                "TOP" -> scrollState.animateScrollTo(0, animationSpec = scrollSpec)
+                "BOTTOM" -> scrollState.animateScrollTo(scrollState.maxValue, animationSpec = scrollSpec)
+            }
+        }
+    }
+
+    DashboardHubGrid(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colors.background)
+            .verticalScroll(scrollState)
+    ) {
+        // Row 1: Room Control | TV Control
+        NodeHubCard(
+            title = roomControlTitle,
+            iconRes = resolved.roomControlIcon,
+            node = resolved.roomControl,
+            gradientBrush = cardGradientBrush,
+            onNodeClick = onNodeClick
+        )
+        NodeHubCard(
+            title = tvRemoteTitle,
+            iconRes = resolved.tvRemoteIcon,
+            node = resolved.tvRemote,
+            gradientBrush = cardGradientBrush,
+            onNodeClick = onNodeClick
+        )
+
+        // Row 2: Guest Services | Dining
+        NodeHubCard(
+            title = guestServicesTitle,
+            iconRes = resolved.guestServicesIcon,
+            node = resolved.guestServices,
+            gradientBrush = cardGradientBrush,
+            onNodeClick = onNodeClick
+        )
+        NodeHubCard(
+            title = diningTitle,
+            iconRes = resolved.diningIcon,
+            node = resolved.dining,
+            gradientBrush = cardGradientBrush,
+            onNodeClick = onNodeClick
+        )
+
+        // Row 3: Spa & Wellness | Shopping
+        NodeHubCard(
+            title = spaWellnessTitle,
+            iconRes = resolved.spaWellnessIcon,
+            node = resolved.spaWellness,
+            gradientBrush = cardGradientBrush,
+            onNodeClick = onNodeClick
+        )
+        NodeHubCard(
+            title = shoppingTitle,
+            iconRes = resolved.shoppingIcon,
+            node = resolved.shopping,
+            gradientBrush = cardGradientBrush,
+            onNodeClick = onNodeClick
+        )
+
+        // Row 4: Penchat | Aris Microphone button
+        ActionHubCard(
+            title = penchatTitle,
+            iconRes = Res.drawable.penchat,
+            gradientBrush = cardGradientBrush,
+            onClick = onPenchatClick
+        )
+        ArisHubMicCard(
+            isListening = isListening,
+            isSpeaking = isSpeaking,
+            isStreaming = isStreaming,
+            voiceVolume = voiceVolume,
+            gradientBrush = cardGradientBrush,
+            onClick = onMicClick
+        )
+    }
+}
+
+/**
+ * Single-pass 2-column dashboard grid that fills the viewport evenly when tall enough
+ * (yielding `scrollState.maxValue == 0`) and enforces [HUB_MIN_ROW_HEIGHT] when vertically
+ * constrained—eliminating `BoxWithConstraints` / `SubcomposeLayout` and 5 intermediate Row/Column wrappers.
+ */
+@Composable
+private fun DashboardHubGrid(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    Layout(
+        content = content,
+        modifier = modifier
+    ) { measurables, constraints ->
+        val rowCount = (measurables.size + 1) / 2
+        if (rowCount == 0) {
+            return@Layout layout(constraints.minWidth, constraints.minHeight) {}
+        }
+
+        val horizPadPx = HUB_HORIZONTAL_PADDING.roundToPx()
+        val topPadPx = HUB_TOP_PADDING.roundToPx()
+        val bottomPadPx = HUB_BOTTOM_PADDING.roundToPx()
+        val rowSpacingPx = HUB_ROW_SPACING.roundToPx()
+        val colSpacingPx = HUB_COLUMN_SPACING.roundToPx()
+        val minRowHeightPx = HUB_MIN_ROW_HEIGHT.roundToPx()
+
+        val layoutWidthPx = if (constraints.hasBoundedWidth) constraints.maxWidth else constraints.minWidth
+        val viewportHeightPx = if (constraints.hasBoundedHeight) constraints.maxHeight else constraints.minHeight
+
+        val availableWidthPx = (layoutWidthPx - horizPadPx * 2 - colSpacingPx).coerceAtLeast(0)
+        val leftColWidthPx = availableWidthPx / 2
+        val rightColWidthPx = availableWidthPx - leftColWidthPx
+
+        val totalVerticalFixedPx = topPadPx + bottomPadPx + rowSpacingPx * (rowCount - 1)
+        val availableRowsHeightPx = viewportHeightPx - totalVerticalFixedPx
+        val needsScroll = availableRowsHeightPx < minRowHeightPx * rowCount
+
+        val baseRowHeightPx: Int
+        val extraHeightRows: Int
+        val layoutHeightPx: Int
+        if (needsScroll) {
+            baseRowHeightPx = minRowHeightPx
+            extraHeightRows = 0
+            layoutHeightPx = minRowHeightPx * rowCount + totalVerticalFixedPx
+        } else {
+            baseRowHeightPx = availableRowsHeightPx / rowCount
+            extraHeightRows = availableRowsHeightPx % rowCount
+            layoutHeightPx = viewportHeightPx
+        }
+
+        val placeables = Array(measurables.size) { index ->
+            val rowIndex = index / 2
+            val isLeftCol = (index % 2) == 0
+            val cardWidthPx = if (isLeftCol) leftColWidthPx else rightColWidthPx
+            val cardHeightPx = baseRowHeightPx + if (rowIndex < extraHeightRows) 1 else 0
+            measurables[index].measure(Constraints.fixed(cardWidthPx, cardHeightPx))
+        }
+
+        layout(layoutWidthPx, layoutHeightPx) {
+            var y = topPadPx
+            val rightColX = horizPadPx + leftColWidthPx + colSpacingPx
+            for (row in 0 until rowCount) {
+                val leftIndex = row * 2
+                val rowHeightPx = baseRowHeightPx + if (row < extraHeightRows) 1 else 0
+                placeables[leftIndex].placeRelative(x = horizPadPx, y = y)
+                val rightIndex = leftIndex + 1
+                if (rightIndex < placeables.size) {
+                    placeables[rightIndex].placeRelative(x = rightColX, y = y)
+                }
+                y += rowHeightPx + rowSpacingPx
+            }
+        }
+    }
+}
+
+@Composable
+private fun NodeHubCard(
+    title: String,
+    iconRes: DrawableResource,
+    node: DocumentNode,
+    gradientBrush: Brush,
+    onNodeClick: (DocumentNode) -> Unit
+) {
+    val onClick = remember(node, onNodeClick) { { onNodeClick(node) } }
+    ActionHubCard(
+        title = title,
+        iconRes = iconRes,
+        gradientBrush = gradientBrush,
+        onClick = onClick
+    )
+}
+
+@Composable
+private fun ActionHubCard(
+    title: String,
+    iconRes: DrawableResource,
+    gradientBrush: Brush,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    val colors = ImperialTheme.colors
+
     Surface(
         modifier = modifier
-            .clip(cardShape)
-            .background(gradientBrush, cardShape)
+            .clip(HUB_CARD_SHAPE)
+            .background(gradientBrush, HUB_CARD_SHAPE)
             .border(
                 BorderStroke(if (colors.isDark) 1.dp else 0.8.dp, colors.borderSubtle),
-                shape = cardShape
+                shape = HUB_CARD_SHAPE
             )
             .debouncedClick(debounceTimeMs = 200L, onClick = onClick),
-        shape = cardShape,
+        shape = HUB_CARD_SHAPE,
         color = Transparent
     ) {
         Column(
@@ -372,6 +431,7 @@ private fun ArisHubMicCard(
     isSpeaking: Boolean,
     isStreaming: Boolean,
     voiceVolume: Float,
+    gradientBrush: Brush,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
@@ -400,34 +460,24 @@ private fun ArisHubMicCard(
     }
 
     val isActive = indicatorState != VoiceIndicatorState.STANDBY
-    val cardShape = remember { RoundedCornerShape(14.dp) }
-    val gradientBrush = remember(colors.cardGradientTop, colors.cardGradientMid, colors.cardGradientBottom) {
-        Brush.verticalGradient(
-            colors = listOf(
-                colors.cardGradientTop,
-                colors.cardGradientMid,
-                colors.cardGradientBottom
-            )
-        )
-    }
 
     Surface(
         modifier = modifier
-            .clip(cardShape)
-            .background(gradientBrush, cardShape)
+            .clip(HUB_CARD_SHAPE)
+            .background(gradientBrush, HUB_CARD_SHAPE)
             .border(
                 BorderStroke(
                     width = if (isActive) 1.5.dp else if (colors.isDark) 1.dp else 0.8.dp,
                     color = if (isActive) activeColor.copy(alpha = 0.75f) else colors.borderSubtle
                 ),
-                shape = cardShape
+                shape = HUB_CARD_SHAPE
             )
             .debouncedClick(
                 debounceTimeMs = 500L,
                 enabled = !isSpeaking && !isStreaming,
                 onClick = onClick
             ),
-        shape = cardShape,
+        shape = HUB_CARD_SHAPE,
         color = Transparent
     ) {
         Column(
@@ -494,6 +544,20 @@ private fun ArisHubMicCard(
     }
 }
 
+private inline fun firstChildMatching(
+    nodes: List<DocumentNode>,
+    predicate: (DocumentNode) -> Boolean
+): DocumentNode? {
+    for (i in nodes.indices) {
+        val children = nodes[i].children
+        for (j in children.indices) {
+            val child = children[j]
+            if (predicate(child)) return child
+        }
+    }
+    return null
+}
+
 /**
  * Finds a node in the root children or sub-children, or creates a synthetic DocumentNode if needed.
  */
@@ -503,12 +567,11 @@ internal fun findNodeOrSynthetic(
     displayName: String? = null,
     syntheticContent: String = ""
 ): DocumentNode {
-    val cleanTarget = targetName.lowercase().trim()
-    val exactMatch = nodes.firstOrNull { it.name.lowercase().trim() == cleanTarget }
-        ?: nodes.flatMap { it.children }.firstOrNull { it.name.lowercase().trim() == cleanTarget }
-    val match = exactMatch
+    val cleanTarget = targetName.trim().lowercase()
+    val match = nodes.firstOrNull { it.name.trim().equals(cleanTarget, ignoreCase = true) }
+        ?: firstChildMatching(nodes) { it.name.trim().equals(cleanTarget, ignoreCase = true) }
         ?: nodes.firstOrNull { it.name.lowercase().contains(cleanTarget) }
-        ?: nodes.flatMap { it.children }.firstOrNull { it.name.lowercase().contains(cleanTarget) }
+        ?: firstChildMatching(nodes) { it.name.lowercase().contains(cleanTarget) }
 
     if (match != null) {
         return if (displayName != null) match.copy(name = displayName) else match
@@ -522,23 +585,3 @@ internal fun findNodeOrSynthetic(
         iconName = targetName.lowercase()
     )
 }
-
-/**
- * Creates a drop shadow specifically for RoundedCornerShape elements (KMP cross-platform).
- */
-@Composable
-fun Modifier.roundedShadow(
-    cornerRadius: Dp = 16.dp,
-    color: Color = BlackPen,
-    alpha: Float = 0.2f,
-    shadowBlurRadius: Dp = 8.dp,
-    offsetY: Dp = 4.dp,
-    offsetX: Dp = 0.dp
-): Modifier = platformRoundedShadow(
-    cornerRadius = cornerRadius,
-    color = color,
-    alpha = alpha,
-    shadowBlurRadius = shadowBlurRadius,
-    offsetY = offsetY,
-    offsetX = offsetX
-)

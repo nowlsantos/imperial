@@ -49,8 +49,10 @@ android {
         applicationId = "com.nowlsantos.imperial"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 3
-        versionName = "1.3"
+        versionCode = localConfigProperty("APP_VERSION_CODE")?.toIntOrNull()
+            ?: libs.versions.app.versionCode.get().toInt()
+        versionName = localConfigProperty("APP_VERSION_NAME")
+            ?: libs.versions.app.versionName.get()
     }
 
     val releaseStoreFilePath = localConfigProperty("RELEASE_STORE_FILE")

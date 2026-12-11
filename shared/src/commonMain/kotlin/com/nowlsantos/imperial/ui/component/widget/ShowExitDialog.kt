@@ -5,6 +5,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.nowlsantos.imperial.platform.exitPlatformApp
@@ -21,6 +22,12 @@ fun ShowExitDialog(
     onDismiss: () -> Unit
 ) {
     val colors = ImperialTheme.colors
+    val buttonColors = ButtonDefaults.buttonColors(
+        containerColor = colors.accentGoldBright,
+        contentColor = colors.onAccentGold
+    )
+    val onConfirmExit = remember { { exitPlatformApp() } }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = colors.modalBackground,
@@ -42,13 +49,8 @@ fun ShowExitDialog(
         },
         confirmButton = {
             Button(
-                onClick = {
-                    exitPlatformApp()
-                },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = colors.accentGoldBright,
-                    contentColor = colors.onAccentGold
-                )
+                onClick = onConfirmExit,
+                colors = buttonColors
             ) {
                 Text(stringResource(Res.string.exit_dialog_confirm))
             }
@@ -56,10 +58,7 @@ fun ShowExitDialog(
         dismissButton = {
             Button(
                 onClick = onDismiss,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = colors.accentGoldBright,
-                    contentColor = colors.onAccentGold
-                )
+                colors = buttonColors
             ) {
                 Text(stringResource(Res.string.exit_dialog_cancel))
             }

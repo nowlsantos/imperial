@@ -1,15 +1,37 @@
 package com.nowlsantos.imperial.ui.component.widget
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
+import androidx.compose.material.icons.filled.CleaningServices
+import androidx.compose.material.icons.filled.DirectionsCar
+import androidx.compose.material.icons.filled.DoNotDisturb
+import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material.icons.filled.ShoppingBag
+import androidx.compose.material.icons.filled.Spa
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.WbSunny
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nowlsantos.imperial.presentation.ActionStatus
@@ -32,6 +54,35 @@ import com.nowlsantos.imperial.resources.vehicle_status_format
 import com.nowlsantos.imperial.ui.theme.ImperialTheme
 import com.nowlsantos.imperial.ui.theme.sfTypography
 import org.jetbrains.compose.resources.stringResource
+
+private val ICON_CONTAINER_SIZE = 180.dp
+private val ICON_CONTAINER_CORNER = 24.dp
+private val ICON_SIZE = 72.dp
+private val STATUS_BADGE_CORNER = 8.dp
+private val STATUS_BADGE_BORDER_WIDTH = 1.dp
+
+private fun resolveServiceActionIcon(iconType: String): ImageVector = when {
+    iconType.contains("SPA", ignoreCase = true) ||
+        iconType.contains("MASSAGE", ignoreCase = true) ||
+        iconType.contains("FACIAL", ignoreCase = true) ||
+        iconType.contains("WELLNESS", ignoreCase = true) -> Icons.Default.Spa
+    iconType.contains("SHOPPING", ignoreCase = true) ||
+        iconType.contains("SHOP", ignoreCase = true) ||
+        iconType.contains("BOUTIQUE", ignoreCase = true) -> Icons.Default.ShoppingBag
+    iconType.contains("CAR", ignoreCase = true) ||
+        iconType.contains("TRANSPORT", ignoreCase = true) -> Icons.Default.DirectionsCar
+    iconType.contains("HOUSEKEEPING", ignoreCase = true) -> Icons.Default.CleaningServices
+    iconType.contains("MESSAGE", ignoreCase = true) ||
+        iconType.contains("NOTIFICATION", ignoreCase = true) -> Icons.Default.Notifications
+    iconType.contains("RESTAURANT", ignoreCase = true) ||
+        iconType.contains("TABLE", ignoreCase = true) -> Icons.Default.Restaurant
+    iconType.contains("ACADEMY", ignoreCase = true) ||
+        iconType.contains("TOUR", ignoreCase = true) -> Icons.Default.Explore
+    iconType.contains("SCENE", ignoreCase = true) -> Icons.Default.WbSunny
+    iconType.contains("PENCHAT", ignoreCase = true) -> Icons.AutoMirrored.Filled.Chat
+    iconType.contains("DND", ignoreCase = true) -> Icons.Default.DoNotDisturb
+    else -> Icons.Default.Star
+}
 
 /**
  * Resolves structured [actionParams] into localized UI subtitle and status strings from strings.xml.
@@ -83,19 +134,15 @@ fun ServiceActionWidget(
     iconType: String = "SERVICE"
 ) {
     val colors = ImperialTheme.colors
-    val icon = when {
-        iconType.uppercase().contains("SPA") || iconType.uppercase().contains("MASSAGE") || iconType.uppercase().contains("FACIAL") || iconType.uppercase().contains("WELLNESS")
-            -> Icons.Default.Spa
-        iconType.uppercase().contains("SHOPPING") || iconType.uppercase().contains("SHOP") || iconType.uppercase().contains("BOUTIQUE") -> Icons.Default.ShoppingBag
-        iconType.uppercase().contains("CAR") || iconType.uppercase().contains("TRANSPORT") -> Icons.Default.DirectionsCar
-        iconType.uppercase().contains("HOUSEKEEPING") -> Icons.Default.CleaningServices
-        iconType.uppercase().contains("MESSAGE") || iconType.uppercase().contains("NOTIFICATION") -> Icons.Default.Notifications
-        iconType.uppercase().contains("RESTAURANT") || iconType.uppercase().contains("TABLE") -> Icons.Default.Restaurant
-        iconType.uppercase().contains("ACADEMY") || iconType.uppercase().contains("TOUR") -> Icons.Default.Explore
-        iconType.uppercase().contains("SCENE") -> Icons.Default.WbSunny
-        iconType.uppercase().contains("PENCHAT") -> Icons.AutoMirrored.Filled.Chat
-        iconType.uppercase().contains("DND") -> Icons.Default.DoNotDisturb
-        else -> Icons.Default.Star
+    val cardSurfaceColor = colors.cardSurface
+    val accentColor = colors.accentGoldBright
+    val badgeBgColor = remember(accentColor) { accentColor.copy(alpha = 0.2f) }
+    val badgeBorderColor = remember(accentColor) { accentColor.copy(alpha = 0.4f) }
+
+    val icon = remember(iconType) { resolveServiceActionIcon(iconType) }
+    val displayTitle = remember(title) { title.uppercase() }
+    val displayStatus = remember(status) {
+        if (!status.isNullOrBlank()) status.uppercase() else null
     }
 
     Column(
@@ -105,27 +152,31 @@ fun ServiceActionWidget(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = colors.cardSurface,
-            modifier = Modifier.size(180.dp)
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(ICON_CONTAINER_SIZE)
+                .drawWithCache {
+                    val cornerRadius = CornerRadius(ICON_CONTAINER_CORNER.toPx())
+                    onDrawBehind {
+                        drawRoundRect(color = cardSurfaceColor, cornerRadius = cornerRadius)
+                    }
+                }
         ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(72.dp),
-                    tint = colors.accentGoldBright
-                )
-            }
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(ICON_SIZE),
+                tint = accentColor
+            )
         }
 
         Spacer(modifier = Modifier.height(24.dp))
 
         Text(
-            text = title.uppercase(),
+            text = displayTitle,
             style = sfTypography.titleLarge,
-            color = colors.accentGoldBright,
+            color = accentColor,
             letterSpacing = 2.sp
         )
 
@@ -138,18 +189,40 @@ fun ServiceActionWidget(
             )
         }
 
-        if (!status.isNullOrBlank()) {
+        if (displayStatus != null) {
             Spacer(modifier = Modifier.height(16.dp))
-            Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = colors.accentGoldBright.copy(alpha = 0.2f),
-                border = BorderStroke(1.dp, colors.accentGoldBright.copy(alpha = 0.4f))
+            Box(
+                modifier = Modifier
+                    .drawWithCache {
+                        val cornerPx = STATUS_BADGE_CORNER.toPx()
+                        val fillRadius = CornerRadius(cornerPx)
+                        val strokePx = STATUS_BADGE_BORDER_WIDTH.toPx()
+                        val halfStroke = strokePx * 0.5f
+                        val borderTopLeft = Offset(halfStroke, halfStroke)
+                        val borderSize = Size(
+                            width = (size.width - strokePx).coerceAtLeast(0f),
+                            height = (size.height - strokePx).coerceAtLeast(0f)
+                        )
+                        val borderRadius = CornerRadius((cornerPx - halfStroke).coerceAtLeast(0f))
+                        val borderStroke = Stroke(width = strokePx)
+
+                        onDrawBehind {
+                            drawRoundRect(color = badgeBgColor, cornerRadius = fillRadius)
+                            drawRoundRect(
+                                color = badgeBorderColor,
+                                topLeft = borderTopLeft,
+                                size = borderSize,
+                                cornerRadius = borderRadius,
+                                style = borderStroke
+                            )
+                        }
+                    }
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
                 Text(
-                    text = status.uppercase(),
+                    text = displayStatus,
                     style = sfTypography.labelMedium,
-                    color = colors.accentGoldBright,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                    color = accentColor
                 )
             }
         }

@@ -1,9 +1,13 @@
 package com.nowlsantos.imperial.ui.component
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
 import com.nowlsantos.common.DocumentNode
 import com.nowlsantos.imperial.presentation.ScrollEvent
 import com.nowlsantos.imperial.utils.Logger
+
+private class LoggedNodesHolder(var lastNodes: List<DocumentNode>? = null)
 
 @Composable
 fun RibbonHub(
@@ -18,7 +22,13 @@ fun RibbonHub(
     onPenchatClick: () -> Unit = {},
     onMicClick: () -> Unit = {}
 ) {
-    Logger.d("RibbonHub rendering ${nodes.size} nodes: ${nodes.map { it.name }}", "RIBBON_HUB")
+    val loggedHolder = remember { LoggedNodesHolder() }
+    SideEffect {
+        if (loggedHolder.lastNodes !== nodes) {
+            loggedHolder.lastNodes = nodes
+            Logger.d("RibbonHub rendering ${nodes.size} nodes: ${nodes.map { it.name }}", "RIBBON_HUB")
+        }
+    }
 
     ImperialDashboardHub(
         nodes = nodes,
