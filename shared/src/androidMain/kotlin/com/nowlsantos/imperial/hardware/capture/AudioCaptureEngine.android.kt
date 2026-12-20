@@ -24,7 +24,7 @@ import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * AUDIO CAPTURE ENGINE (Android)
- * High-performance 16kHz 16-bit Mono PCM audio capture targeting VOICE_RECOGNITION.
+ * High-performance 16kHz 16-bit Mono PCM audio capture targeting VOICE_COMMUNICATION for full-duplex AEC.
  * Optimized with 100ms PCM chunking (3200 bytes), AcousticEchoCanceler (AEC), and NoiseSuppressor (NS).
  */
 actual class AudioCaptureEngine(
@@ -77,7 +77,7 @@ actual class AudioCaptureEngine(
             val bufferSize = (minBufferSize * 4).coerceAtLeast(CHUNK_SIZE * 2)
 
             val rec = AudioRecord(
-                MediaRecorder.AudioSource.VOICE_RECOGNITION,
+                MediaRecorder.AudioSource.VOICE_COMMUNICATION,
                 SAMPLE_RATE,
                 CHANNEL_CONFIG,
                 AUDIO_FORMAT,

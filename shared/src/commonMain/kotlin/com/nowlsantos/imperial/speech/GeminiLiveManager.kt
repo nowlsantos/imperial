@@ -55,8 +55,8 @@ sealed interface GeminiLiveState {
 
 /**
  * GEMINI LIVE MANAGER
- * Direct Ktor WebSocket native audio-streaming voice session manager for Gemini Live (gemini-3.8-live).
- * Features ultra-fast watchdog recovery to guarantee Aris never gets stuck in Speaking mode.
+ * Direct Ktor WebSocket native audio-streaming voice session manager for Gemini Live (gemini-live-1).
+ * Features full-duplex barge-in, seamless session resumption, and fast watchdog recovery.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class GeminiLiveManager(
@@ -64,7 +64,8 @@ class GeminiLiveManager(
     private val audioCaptureEngine: AudioCaptureEngine,
     private val audioPlaybackEngine: AudioPlaybackEngine,
     private val toolDispatcher: ToolCallDispatcher? = null,
-    private val liveClient: GeminiLiveClient? = null
+    private val liveClient: GeminiLiveClient? = null,
+    private val bargeInEnabled: Boolean = true
 ) {
     private val _state = MutableStateFlow<GeminiLiveState>(GeminiLiveState.Idle)
     val state: StateFlow<GeminiLiveState> = _state.asStateFlow()
@@ -72,11 +73,14 @@ class GeminiLiveManager(
     @Volatile
     private var session: LiveSessionTransport? = null
     private var connectJob: Job? = null
+    private var reconnectJob: Job? = null
     private var protocolJob: Job? = null
     private var stateObserverJob: Job? = null
     private var silenceTimeoutJob: Job? = null
     private var unmuteJob: Job? = null
     private val activeToolJobs = mutableSetOf<Job>()
+    private val activeToolJobsById = mutableMapOf<String, Job>()
+    private val cancelledToolCallIds = mutableSetOf<String>()
     private val toolExecutionMutex = Mutex()
     private var captureJob: Job? = null
     @Volatile
@@ -125,12 +129,33 @@ class GeminiLiveManager(
     private var isWelcomeGreetingActive = false
 
     @Volatile
+    private var discardAudioUntilTurnReset = false
+
+    @Volatile
+    private var resumptionHandle: String? = null
+
+    @Volatile
+    private var resumptionHandleSavedAtMillis = 0L
+
+    @Volatile
+    private var isResumingSession = false
+
+    @Volatile
+    private var consecutiveReconnectFailures = 0
+
+    @Volatile
     private var cachedDirectoryRoot: DocumentNode? = null
 
     @Volatile
     private var cachedDirectoryPrompt: String = ""
 
     private val audioStateLock = PlatformLock()
+
+    companion object {
+        // Gemini Live resumption tokens expire after 2 hours; rotate/expire locally at 110 minutes.
+        private const val RESUMPTION_HANDLE_MAX_AGE_MS = 110L * 60L * 1000L
+        private const val MAX_RECONNECT_ATTEMPTS = 2
+    }
 
     /**
      * Dynamic Root Node Provider.
@@ -302,9 +327,54 @@ class GeminiLiveManager(
             awaitingStandbyToolResponseSend = true
             hasNudgedStandbySpeech = false
             hasPlaybackEnteredActiveForTurn = false
+            discardAudioUntilTurnReset = false
             speakingEnteredAtMillis = currentTimeMillis()
+            audioCaptureEngine.pauseRecording()
         }
         Logger.d("STANDBY_FLOW: requestStandbyAfterPlayback queued; waiting for spoken confirmation audio.", "ARIS_GEMINI")
+    }
+
+    /**
+     * Manual tap-to-interrupt (barge-in): immediately silences Aris, cancels in-flight tool work,
+     * drops any trailing packets from the interrupted turn, and switches to active Listening.
+     */
+    fun interruptAssistant() {
+        val didInterrupt = platformSynchronized(audioStateLock) {
+            if (session == null || isStandbyPending || _state.value != GeminiLiveState.Speaking) {
+                return@platformSynchronized false
+            }
+            unmuteJob?.cancel()
+            unmuteJob = null
+            discardAudioUntilTurnReset = !isServerTurnComplete
+            hasReceivedAudioForTurn = false
+            hasPlaybackEnteredActiveForTurn = false
+            isWelcomeGreetingActive = false
+            if (activeToolJobsById.isNotEmpty()) {
+                cancelledToolCallIds.addAll(activeToolJobsById.keys)
+                activeToolJobsById.clear()
+            }
+            activeToolJobs.forEach { it.cancel() }
+            activeToolJobs.clear()
+            _state.value = GeminiLiveState.Listening
+            audioCaptureEngine.resumeRecording()
+            resetSilenceTimeout()
+            true
+        }
+        if (didInterrupt) {
+            audioPlaybackEngine.interruptPlayback()
+            Logger.d("BARGE_IN: Guest interrupted Aris manually; playback flushed and mic active.", "ARIS_GEMINI")
+        }
+    }
+
+    private fun validResumptionHandleLocked(): String? {
+        val handle = resumptionHandle?.takeIf { it.isNotBlank() } ?: return null
+        val ageMs = currentTimeMillis() - resumptionHandleSavedAtMillis
+        if (ageMs > RESUMPTION_HANDLE_MAX_AGE_MS) {
+            resumptionHandle = null
+            resumptionHandleSavedAtMillis = 0L
+            return null
+        }
+        return handle
     }
 
     private fun ensurePlaybackStateObserver() {
@@ -324,7 +394,11 @@ class GeminiLiveManager(
                                     speakingEnteredAtMillis = currentTimeMillis()
                                 }
                                 _state.value = GeminiLiveState.Speaking
-                                audioCaptureEngine.pauseRecording()
+                                if (isStandbyPending || !bargeInEnabled) {
+                                    audioCaptureEngine.pauseRecording()
+                                } else {
+                                    audioCaptureEngine.resumeRecording()
+                                }
                             }
                             PlaybackState.Idle -> {
                                 if (isStandbyPending && !awaitingStandbyToolResponseSend &&
@@ -333,7 +407,11 @@ class GeminiLiveManager(
                                     hasPlaybackEnteredActiveForTurn = false
                                     isStandbyPending = false
                                     shouldStopSession = true
-                                } else if (!isStandbyPending && session != null && (isServerTurnComplete || hasReceivedAudioForTurn)) {
+                                } else if (!isStandbyPending &&
+                                    session != null &&
+                                    _state.value == GeminiLiveState.Speaking &&
+                                    (isServerTurnComplete || hasReceivedAudioForTurn)
+                                ) {
                                     // Resilient state transition: once playback drains after receiving turn audio or server turn completion, resume listening
                                     hasPlaybackEnteredActiveForTurn = false
                                     isServerTurnComplete = true
@@ -353,8 +431,8 @@ class GeminiLiveManager(
     private fun scheduleMicUnmute() {
         unmuteJob?.cancel()
         unmuteJob = scope.launch(Dispatchers.Default) {
-            // 450ms acoustic reverberation guard ensures room reflections completely dissipate before mic activates
-            delay(450.milliseconds)
+            // Short settle with hardware AEC full-duplex barge-in; longer reverberation guard when barge-in is disabled
+            delay(if (bargeInEnabled) 50.milliseconds else 450.milliseconds)
             platformSynchronized(audioStateLock) {
                 if (session == null) return@platformSynchronized
                 isWelcomeGreetingActive = false
@@ -399,22 +477,27 @@ class GeminiLiveManager(
         return built
     }
 
-    private fun createModelConfig(): GeminiLiveModelConfig {
+    private fun createModelConfig(sessionResumptionHandle: String? = null): GeminiLiveModelConfig {
         val dynamicDirectory = buildDynamicDirectoryPrompt()
         val fullSystemInstruction = ArisSystemPrompt.SYSTEM_INSTRUCTION + dynamicDirectory
 
         return GeminiLiveModelConfig(
             modelName = GeminiLiveModelConfig.DEFAULT_MODEL_NAME,
             voiceName = "Puck",
+            languageCode = GeminiLiveModelConfig.DEFAULT_LANGUAGE_CODE,
             systemInstruction = fullSystemInstruction,
-            tools = GeminiToolDeclarations.ALL_DECLARATIONS
+            tools = GeminiToolDeclarations.ALL_DECLARATIONS,
+            sessionResumptionHandle = sessionResumptionHandle,
+            enableSessionResumption = true,
+            enableContextWindowCompression = true,
+            enableBargeIn = bargeInEnabled
         )
     }
 
     fun warmupSession() {
         ensurePlaybackStateObserver()
         val shouldSkip = platformSynchronized(audioStateLock) {
-            session != null || connectJob?.isActive == true || _state.value != GeminiLiveState.Idle
+            session != null || connectJob?.isActive == true || isResumingSession || _state.value != GeminiLiveState.Idle
         }
         if (shouldSkip) return
 
@@ -425,7 +508,7 @@ class GeminiLiveManager(
                 val newSession = resolveLiveClient().connect(config)
                 var accepted = false
                 platformSynchronized(audioStateLock) {
-                    if (isActive) {
+                    if (isActive && session == null && _state.value == GeminiLiveState.Idle) {
                         session = newSession
                         accepted = true
                     }
@@ -468,14 +551,20 @@ class GeminiLiveManager(
             hasPlaybackEnteredActiveForTurn = false
             isServerTurnComplete = false
             hasReceivedAudioForTurn = false
+            discardAudioUntilTurnReset = false
             isWelcomeGreetingActive = true
+            consecutiveReconnectFailures = 0
             speakingEnteredAtMillis = currentTimeMillis()
 
             val existingSession = session
             if (existingSession != null && existingSession.isConnected && protocolJob?.isActive == true) {
                 Logger.d("HOT STANDBY: Instant-triggering welcome message on warm session...", "ARIS_GEMINI")
                 _state.value = GeminiLiveState.Speaking
-                audioCaptureEngine.pauseRecording()
+                if (bargeInEnabled) {
+                    audioCaptureEngine.resumeRecording()
+                } else {
+                    audioCaptureEngine.pauseRecording()
+                }
                 audioPlaybackEngine.startConsumer()
                 startSpeakingWatchdog()
                 existingWarmSession = existingSession
@@ -489,7 +578,7 @@ class GeminiLiveManager(
 
         val warmSession = existingWarmSession
         if (warmSession != null) {
-            ensureCaptureJobStarted(warmSession)
+            ensureCaptureJobStarted()
             scope.launch(ioDispatcher) {
                 try {
                     warmSession.sendText("Please greet the guest with your welcome message.", turnComplete = true)
@@ -520,7 +609,7 @@ class GeminiLiveManager(
                 }
 
                 audioPlaybackEngine.startConsumer()
-                ensureCaptureJobStarted(newSession)
+                ensureCaptureJobStarted()
                 startProtocolJob(newSession)
 
                 Logger.d("DEBUG: Connection established (${config.modelName}). Triggering welcome message...", "ARIS_GEMINI")
@@ -529,7 +618,11 @@ class GeminiLiveManager(
                     _state.value = GeminiLiveState.Speaking
                     isWelcomeGreetingActive = true
                 }
-                audioCaptureEngine.pauseRecording()
+                if (bargeInEnabled) {
+                    audioCaptureEngine.resumeRecording()
+                } else {
+                    audioCaptureEngine.pauseRecording()
+                }
                 newSession.sendText("Please greet the guest with your welcome message.", turnComplete = true)
 
             } catch (e: CancellationException) {
@@ -546,15 +639,122 @@ class GeminiLiveManager(
         }
     }
 
-    private fun ensureCaptureJobStarted(activeSession: LiveSessionTransport) {
+    private fun resumeActiveSession(handle: String, reason: String) {
+        val shouldStart = platformSynchronized(audioStateLock) {
+            if (isResumingSession || isStandbyPending) return@platformSynchronized false
+            val currentState = _state.value
+            if (currentState == GeminiLiveState.Idle || currentState is GeminiLiveState.Error) {
+                return@platformSynchronized false
+            }
+            isResumingSession = true
+            true
+        }
+        if (!shouldStart) return
+
+        Logger.d("SESSION_RESUMPTION: Hot-reconnecting session (reason=$reason, handle=${handle.take(8)}...)", "ARIS_GEMINI")
+        reconnectJob?.cancel()
+        reconnectJob = scope.launch(ioDispatcher) {
+            try {
+                val config = createModelConfig(sessionResumptionHandle = handle)
+                val resumedSession = resolveLiveClient().connect(config)
+
+                var accepted = false
+                var previousSession: LiveSessionTransport? = null
+                var shouldFlushPlayback = false
+                platformSynchronized(audioStateLock) {
+                    val stillActive = isActive &&
+                        !isStandbyPending &&
+                        _state.value != GeminiLiveState.Idle &&
+                        _state.value !is GeminiLiveState.Error
+                    if (stillActive) {
+                        previousSession = session
+                        session = resumedSession
+                        isResumingSession = false
+                        consecutiveReconnectFailures = 0
+                        discardAudioUntilTurnReset = false
+                        val playbackActive = hasReceivedAudioForTurn &&
+                            audioPlaybackEngine.playbackState.value != PlaybackState.Idle
+                        if (previousSession == null && _state.value == GeminiLiveState.Speaking) {
+                            shouldFlushPlayback = true
+                            hasReceivedAudioForTurn = false
+                            hasPlaybackEnteredActiveForTurn = false
+                            isServerTurnComplete = true
+                            _state.value = GeminiLiveState.Listening
+                            audioCaptureEngine.resumeRecording()
+                            resetSilenceTimeout()
+                        } else if (_state.value == GeminiLiveState.Speaking && playbackActive) {
+                            // Let buffered audio from the outgoing turn drain cleanly, then return to Listening
+                            isServerTurnComplete = true
+                        } else if (_state.value == GeminiLiveState.Speaking) {
+                            hasReceivedAudioForTurn = false
+                            hasPlaybackEnteredActiveForTurn = false
+                            isServerTurnComplete = true
+                            _state.value = GeminiLiveState.Listening
+                            audioCaptureEngine.resumeRecording()
+                            resetSilenceTimeout()
+                        }
+                        accepted = true
+                    } else {
+                        isResumingSession = false
+                    }
+                }
+
+                if (!accepted) {
+                    resumedSession.close()
+                    return@launch
+                }
+
+                if (shouldFlushPlayback) {
+                    audioPlaybackEngine.interruptPlayback()
+                }
+
+                audioPlaybackEngine.startConsumer()
+                ensureCaptureJobStarted()
+                startProtocolJob(resumedSession)
+
+                // Close replaced session if its protocolJob hadn't already closed it
+                if (previousSession != null && previousSession !== resumedSession) {
+                    runCatching { previousSession?.close() }
+                }
+                Logger.d("SESSION_RESUMPTION: Seamlessly resumed Gemini Live session with conversation memory intact.", "ARIS_GEMINI")
+            } catch (e: CancellationException) {
+                platformSynchronized(audioStateLock) {
+                    isResumingSession = false
+                }
+                throw e
+            } catch (e: Exception) {
+                Logger.w("SESSION_RESUMPTION: Resume failed ($reason): ${e.message}", "ARIS_GEMINI")
+                platformSynchronized(audioStateLock) {
+                    consecutiveReconnectFailures++
+                    resumptionHandle = null
+                    resumptionHandleSavedAtMillis = 0L
+                    isResumingSession = false
+                }
+                stopSession(reWarmup = false)
+            }
+        }
+    }
+
+    private fun ensureCaptureJobStarted() {
         platformSynchronized(audioStateLock) {
-            captureJob?.cancel()
+            if (captureJob?.isActive == true) return@platformSynchronized
             captureJob = scope.launch(ioDispatcher) {
                 try {
                     audioCaptureEngine.startCaptureStream().collect { chunk ->
                         val currentSession = session
-                        if (currentSession === activeSession && _state.value == GeminiLiveState.Listening) {
-                            currentSession.sendAudio(chunk)
+                        val canStreamAudio = currentSession != null &&
+                            !isResumingSession &&
+                            !isStandbyPending &&
+                            (_state.value == GeminiLiveState.Listening ||
+                                (bargeInEnabled && _state.value == GeminiLiveState.Speaking))
+                        if (canStreamAudio) {
+                            try {
+                                currentSession.sendAudio(chunk)
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                Logger.w("Audio chunk send skipped during transport transition: ${e.message}", "ARIS_GEMINI")
+                            }
                         }
                     }
                 } catch (e: CancellationException) {
@@ -580,19 +780,36 @@ class GeminiLiveManager(
                 Logger.e("PROTOCOL ERROR: ${e.message}", e, "ARIS_GEMINI")
             } finally {
                 Logger.w("PROTOCOL: Observer Finished.", "ARIS_GEMINI")
-                val droppedWhileActive = platformSynchronized(audioStateLock) {
+                var resumeHandleForDrop: String? = null
+                var droppedWithoutRecovery = false
+                platformSynchronized(audioStateLock) {
                     if (session === activeSession) {
                         session = null
                         val currentState = _state.value
-                        currentState != GeminiLiveState.Idle && currentState !is GeminiLiveState.Error
-                    } else {
-                        false
+                        val wasActive = currentState != GeminiLiveState.Idle && currentState !is GeminiLiveState.Error
+                        if (wasActive && !isResumingSession) {
+                            val candidateHandle = if (!isStandbyPending &&
+                                consecutiveReconnectFailures < MAX_RECONNECT_ATTEMPTS
+                            ) {
+                                validResumptionHandleLocked()
+                            } else {
+                                null
+                            }
+                            if (candidateHandle != null) {
+                                resumeHandleForDrop = candidateHandle
+                            } else {
+                                droppedWithoutRecovery = true
+                            }
+                        }
                     }
                 }
                 withContext(NonCancellable + ioDispatcher) {
                     activeSession.close()
                 }
-                if (droppedWhileActive) {
+                val handle = resumeHandleForDrop
+                if (handle != null) {
+                    resumeActiveSession(handle = handle, reason = "transport_drop")
+                } else if (droppedWithoutRecovery) {
                     withContext(NonCancellable) {
                         stopSession(reWarmup = false)
                     }
@@ -621,9 +838,57 @@ class GeminiLiveManager(
 
     private suspend fun handleProtocolEvent(event: LiveServerEvent) {
         when (event) {
+            is LiveServerEvent.SessionResumptionUpdate -> {
+                platformSynchronized(audioStateLock) {
+                    if (event.resumable && !event.newHandle.isNullOrBlank()) {
+                        resumptionHandle = event.newHandle
+                        resumptionHandleSavedAtMillis = currentTimeMillis()
+                        Logger.d(
+                            "SESSION_RESUMPTION: Updated resumption handle (${event.newHandle.take(8)}...)",
+                            "ARIS_GEMINI"
+                        )
+                    }
+                }
+            }
             is LiveServerEvent.ServerContent -> {
                 if (event.interrupted) {
-                    Logger.d("MIC LOCK IMMUNITY: Dropping server-side interruption to ensure complete speech output.", "ARIS_GEMINI")
+                    val shouldHandleBargeIn = platformSynchronized(audioStateLock) {
+                        if (isStandbyPending || !bargeInEnabled) {
+                            return@platformSynchronized false
+                        }
+                        unmuteJob?.cancel()
+                        unmuteJob = null
+                        discardAudioUntilTurnReset = false
+                        hasReceivedAudioForTurn = false
+                        hasPlaybackEnteredActiveForTurn = false
+                        isServerTurnComplete = true
+                        isWelcomeGreetingActive = false
+                        _state.value = GeminiLiveState.Listening
+                        audioCaptureEngine.resumeRecording()
+                        resetSilenceTimeout()
+                        true
+                    }
+                    if (shouldHandleBargeIn) {
+                        audioPlaybackEngine.interruptPlayback()
+                        Logger.d("BARGE_IN: Server detected guest speech interruption; playback flushed and listening.", "ARIS_GEMINI")
+                    } else {
+                        Logger.d("STANDBY/MIC LOCK: Ignoring server-side interruption while standby farewell completes.", "ARIS_GEMINI")
+                    }
+                    return
+                }
+
+                val droppedAsStaleTurn = platformSynchronized(audioStateLock) {
+                    if (!discardAudioUntilTurnReset) {
+                        false
+                    } else {
+                        if (event.turnComplete) {
+                            discardAudioUntilTurnReset = false
+                            isServerTurnComplete = true
+                        }
+                        true
+                    }
+                }
+                if (droppedAsStaleTurn) {
                     return
                 }
 
@@ -633,7 +898,11 @@ class GeminiLiveManager(
                         hasReceivedAudioForTurn = true
                         speakingEnteredAtMillis = currentTimeMillis()
                         unmuteJob?.cancel()
-                        audioCaptureEngine.pauseRecording()
+                        if (isStandbyPending || !bargeInEnabled) {
+                            audioCaptureEngine.pauseRecording()
+                        } else {
+                            audioCaptureEngine.resumeRecording()
+                        }
                         _state.value = GeminiLiveState.Speaking
                         startSpeakingWatchdog()
                     }
@@ -708,7 +977,10 @@ class GeminiLiveManager(
             }
             is LiveServerEvent.ToolCall -> {
                 platformSynchronized(audioStateLock) {
-                    audioCaptureEngine.pauseRecording()
+                    discardAudioUntilTurnReset = false
+                    if (isStandbyPending || !bargeInEnabled) {
+                        audioCaptureEngine.pauseRecording()
+                    }
                     pendingToolExecutions++
                     hasReceivedAudioForTurn = false
                     hasPlaybackEnteredActiveForTurn = false
@@ -718,21 +990,82 @@ class GeminiLiveManager(
                 }
                 executeToolCallSerialized(event)
             }
+            is LiveServerEvent.ToolCallCancellation -> {
+                Logger.d("BARGE_IN: Server cancelled tool calls: ${event.ids}", "ARIS_GEMINI")
+                platformSynchronized(audioStateLock) {
+                    if (event.ids.isEmpty()) {
+                        cancelledToolCallIds.addAll(activeToolJobsById.keys)
+                        activeToolJobsById.clear()
+                        activeToolJobs.forEach { it.cancel() }
+                        activeToolJobs.clear()
+                    } else {
+                        cancelledToolCallIds.addAll(event.ids)
+                        event.ids.forEach { cancelledId ->
+                            activeToolJobsById.remove(cancelledId)?.let { cancelledJob ->
+                                activeToolJobs.remove(cancelledJob)
+                                cancelledJob.cancel()
+                            }
+                        }
+                    }
+                    if (activeToolJobs.isEmpty() && !isStandbyPending && !hasReceivedAudioForTurn) {
+                        _state.value = GeminiLiveState.Listening
+                        audioCaptureEngine.resumeRecording()
+                        resetSilenceTimeout()
+                    }
+                }
+            }
             is LiveServerEvent.GoAway -> {
-                Logger.w("Gemini Live server sent GoAway (timeLeft=${event.timeLeft}). Closing session.", "ARIS_GEMINI")
-                stopSession()
+                var resumeHandle: String? = null
+                var shouldStop = false
+                var shouldRefreshWarmSession = false
+                platformSynchronized(audioStateLock) {
+                    when {
+                        isStandbyPending -> shouldStop = true
+                        _state.value == GeminiLiveState.Idle -> shouldRefreshWarmSession = true
+                        else -> {
+                            resumeHandle = validResumptionHandleLocked()
+                            if (resumeHandle == null) {
+                                shouldStop = true
+                            }
+                        }
+                    }
+                }
+                when {
+                    resumeHandle != null -> {
+                        Logger.w("Gemini Live server sent GoAway (timeLeft=${event.timeLeft}). Hot-resuming session.", "ARIS_GEMINI")
+                        resumeActiveSession(handle = resumeHandle!!, reason = "GoAway(timeLeft=${event.timeLeft})")
+                    }
+                    shouldRefreshWarmSession -> {
+                        Logger.d("HOT STANDBY: Pre-warmed session received GoAway (timeLeft=${event.timeLeft}). Re-warming fresh session.", "ARIS_GEMINI")
+                        stopSession(reWarmup = true)
+                    }
+                    shouldStop -> {
+                        Logger.w("Gemini Live server sent GoAway (timeLeft=${event.timeLeft}) without resumption handle. Closing session.", "ARIS_GEMINI")
+                        stopSession()
+                    }
+                }
             }
             else -> {}
         }
     }
 
     private fun executeToolCallSerialized(toolCallEvent: LiveServerEvent.ToolCall) {
+        val callIds = toolCallEvent.functionCalls.mapNotNull { it.id }
         lateinit var job: Job
         job = scope.launch(ioDispatcher) {
             toolExecutionMutex.withLock {
                 val responses = mutableListOf<LiveFunctionResponse>()
                 try {
                     for (toolCall in toolCallEvent.functionCalls) {
+                        val isCancelled = platformSynchronized(audioStateLock) {
+                            val id = toolCall.id
+                            id != null && cancelledToolCallIds.remove(id)
+                        }
+                        if (isCancelled) {
+                            Logger.d("BARGE_IN: Skipping cancelled tool call '${toolCall.name}' (id=${toolCall.id}).", "ARIS_GEMINI")
+                            continue
+                        }
+
                         var resultData: String? = null
                         if (toolDispatcher != null) {
                             when (val res = toolDispatcher.dispatch(toolCall.name, toolCall.args)) {
@@ -743,21 +1076,30 @@ class GeminiLiveManager(
                         if (resultData == null) {
                             resultData = fallbackDispatcher.executeFallbackTool(toolCall.name, toolCall.args)
                         }
-                        responses.add(
-                            LiveFunctionResponse(
-                                id = toolCall.id,
-                                name = toolCall.name,
-                                result = resultData
+
+                        val cancelledDuringExec = platformSynchronized(audioStateLock) {
+                            val id = toolCall.id
+                            id != null && cancelledToolCallIds.remove(id)
+                        }
+                        if (!cancelledDuringExec) {
+                            responses.add(
+                                LiveFunctionResponse(
+                                    id = toolCall.id,
+                                    name = toolCall.name,
+                                    result = resultData
+                                )
                             )
-                        )
+                        }
                     }
-                    platformSynchronized(audioStateLock) {
-                        isServerTurnComplete = false
-                        hasReceivedAudioForTurn = false
-                        hasPlaybackEnteredActiveForTurn = false
-                        speakingEnteredAtMillis = currentTimeMillis()
+                    if (responses.isNotEmpty()) {
+                        platformSynchronized(audioStateLock) {
+                            isServerTurnComplete = false
+                            hasReceivedAudioForTurn = false
+                            hasPlaybackEnteredActiveForTurn = false
+                            speakingEnteredAtMillis = currentTimeMillis()
+                        }
+                        session?.sendToolResponse(responses)
                     }
-                    session?.sendToolResponse(responses)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -775,15 +1117,21 @@ class GeminiLiveManager(
         }
         platformSynchronized(audioStateLock) {
             activeToolJobs.add(job)
+            callIds.forEach { id -> activeToolJobsById[id] = job }
         }
         job.invokeOnCompletion {
             platformSynchronized(audioStateLock) {
                 activeToolJobs.remove(job)
+                callIds.forEach { id ->
+                    if (activeToolJobsById[id] === job) {
+                        activeToolJobsById.remove(id)
+                    }
+                }
             }
         }
     }
 
-    fun stopSession(reWarmup: Boolean = true) {
+    fun stopSession(reWarmup: Boolean = true, clearResumptionHandle: Boolean = true) {
         val sessionToClose: LiveSessionTransport? = platformSynchronized(audioStateLock) {
             isStandbyPending = false
             awaitingStandbyToolResponseSend = false
@@ -793,14 +1141,25 @@ class GeminiLiveManager(
             isServerTurnComplete = true
             hasReceivedAudioForTurn = false
             isWelcomeGreetingActive = false
+            discardAudioUntilTurnReset = false
+            isResumingSession = false
+            consecutiveReconnectFailures = 0
+            if (clearResumptionHandle) {
+                resumptionHandle = null
+                resumptionHandleSavedAtMillis = 0L
+            }
             connectJob?.cancel()
             connectJob = null
+            reconnectJob?.cancel()
+            reconnectJob = null
             unmuteJob?.cancel()
             unmuteJob = null
             silenceTimeoutJob?.cancel()
             silenceTimeoutJob = null
             activeToolJobs.forEach { it.cancel() }
             activeToolJobs.clear()
+            activeToolJobsById.clear()
+            cancelledToolCallIds.clear()
             captureJob?.cancel()
             captureJob = null
             speakingWatchdogJob?.cancel()
@@ -830,7 +1189,7 @@ class GeminiLiveManager(
             scope.launch(ioDispatcher) {
                 delay(1000.milliseconds)
                 val skip = platformSynchronized(audioStateLock) {
-                    session != null || connectJob?.isActive == true || _state.value != GeminiLiveState.Idle
+                    session != null || connectJob?.isActive == true || isResumingSession || _state.value != GeminiLiveState.Idle
                 }
                 if (skip) return@launch
                 warmupSession()
@@ -839,7 +1198,7 @@ class GeminiLiveManager(
     }
 
     fun shutdown() {
-        stopSession(reWarmup = false)
+        stopSession(reWarmup = false, clearResumptionHandle = true)
         speakingWatchdogJob?.cancel()
         speakingWatchdogJob = null
         stateObserverJob?.cancel()

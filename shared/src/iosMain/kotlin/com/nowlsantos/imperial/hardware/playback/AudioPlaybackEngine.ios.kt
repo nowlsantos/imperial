@@ -32,7 +32,7 @@ import platform.AVFAudio.AVAudioSession
 import platform.AVFAudio.AVAudioSessionCategoryOptionAllowBluetooth
 import platform.AVFAudio.AVAudioSessionCategoryOptionDefaultToSpeaker
 import platform.AVFAudio.AVAudioSessionCategoryPlayAndRecord
-import platform.AVFAudio.AVAudioSessionModeDefault
+import platform.AVFAudio.AVAudioSessionModeVoiceChat
 import platform.AVFAudio.setActive
 import platform.posix.memcpy
 import kotlin.concurrent.atomics.AtomicInt
@@ -64,7 +64,7 @@ actual class AudioPlaybackEngine actual constructor(
             val session = AVAudioSession.sharedInstance()
             session.setCategory(
                 AVAudioSessionCategoryPlayAndRecord,
-                mode = AVAudioSessionModeDefault,
+                mode = AVAudioSessionModeVoiceChat,
                 options = AVAudioSessionCategoryOptionDefaultToSpeaker or AVAudioSessionCategoryOptionAllowBluetooth,
                 error = null
             )

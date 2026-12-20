@@ -378,9 +378,9 @@ class ConciergeViewModel(
 
     private fun toggleListening() {
         when (geminiLiveManager.state.value) {
+            is GeminiLiveState.Speaking -> geminiLiveManager.interruptAssistant()
             is GeminiLiveState.Listening,
-            is GeminiLiveState.Connecting,
-            is GeminiLiveState.Speaking -> geminiLiveManager.stopSession()
+            is GeminiLiveState.Connecting -> geminiLiveManager.stopSession()
             is GeminiLiveState.Idle,
             is GeminiLiveState.Error -> {
                 if (geminiLiveManager.hasRecordPermission()) {

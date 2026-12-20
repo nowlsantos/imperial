@@ -100,7 +100,7 @@ internal object ArisFeedback {
     fun weatherReport(weather: String) =
         "Status: SUCCESS. London weather: $weather."
     fun enteringStandby() =
-        "Status: SUCCESS. Entering standby mode. MANDATORY: Speak a warm, brief British standby confirmation aloud right now (for example: 'Certainly, I am entering standby now. Simply tap whenever you require my assistance.') before concluding."
+        "Status: SUCCESS. Entering standby mode. MANDATORY: Speak a warm, brief British standby confirmation aloud right now (vary your wording naturally, e.g. 'Very well, I shall rest on standby until you tap to summon me.') before concluding."
     fun selectionGroupToggled(groupTitle: String, expanded: Boolean, options: List<String> = emptyList()): String {
         val action = if (expanded) "Opened" else "Closed"
         val optionsHint = if (expanded && options.isNotEmpty()) {

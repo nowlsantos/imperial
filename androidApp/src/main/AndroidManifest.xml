@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
-    <!-- Audio Recording Permission for Gemini Live Voice Capture -->
+    <!-- Audio Recording & Full-Duplex AEC Routing for Gemini Live Voice Capture -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
 
     <!-- Network Permissions for Ktor Gemini Live & Weather Requests -->
     <uses-permission android:name="android.permission.INTERNET" />

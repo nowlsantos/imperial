@@ -2,10 +2,12 @@ package com.nowlsantos.imperial.hardware.playback
 
 import android.content.Context
 import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
 import android.media.AudioFocusRequest
 import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioTrack
+import android.os.Build
 import com.nowlsantos.imperial.platform.AndroidPlatformContext
 import com.nowlsantos.imperial.utils.Logger
 import kotlinx.coroutines.CoroutineScope
@@ -40,6 +42,10 @@ actual class AudioPlaybackEngine actual constructor(
     private var playbackJob: Job? = null
     private val totalBytesWritten = AtomicLong(0L)
     private val baseHeadPosition = AtomicLong(0L)
+    private val interruptionGeneration = AtomicLong(0L)
+
+    @Volatile
+    private var previousAudioMode: Int? = null
 
     @Volatile
     private var audioFocusRequest: AudioFocusRequest? = null
@@ -118,12 +124,67 @@ actual class AudioPlaybackEngine actual constructor(
         }
     }
 
+    private fun configureFullDuplexVoiceRoutingLocked() {
+        val manager = resolveAudioManager() ?: return
+        runCatching {
+            if (previousAudioMode == null) {
+                previousAudioMode = manager.mode
+            }
+            if (manager.mode != AudioManager.MODE_IN_COMMUNICATION) {
+                manager.mode = AudioManager.MODE_IN_COMMUNICATION
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val devices = manager.availableCommunicationDevices
+                val hasExternalHeadset = devices.any {
+                    it.type == AudioDeviceInfo.TYPE_WIRED_HEADSET ||
+                        it.type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES ||
+                        it.type == AudioDeviceInfo.TYPE_USB_HEADSET ||
+                        it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
+                        it.type == AudioDeviceInfo.TYPE_BLE_HEADSET
+                }
+                if (!hasExternalHeadset) {
+                    val speaker = devices.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
+                    if (speaker != null) {
+                        manager.setCommunicationDevice(speaker)
+                    }
+                }
+            } else {
+                @Suppress("DEPRECATION")
+                if (!manager.isWiredHeadsetOn && !manager.isBluetoothScoOn && !manager.isBluetoothA2dpOn) {
+                    manager.isSpeakerphoneOn = true
+                }
+            }
+        }.onFailure { e ->
+            Logger.w("Full-duplex voice routing fallback: ${e.message}", "AUDIO_PLAYBACK")
+        }
+    }
+
+    private fun restoreAudioRoutingLocked() {
+        val manager = resolveAudioManager() ?: return
+        runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                manager.clearCommunicationDevice()
+            } else {
+                @Suppress("DEPRECATION")
+                manager.isSpeakerphoneOn = false
+            }
+            previousAudioMode?.let { prevMode ->
+                manager.mode = prevMode
+                previousAudioMode = null
+            }
+        }.onFailure { e ->
+            Logger.w("Failed to restore audio routing: ${e.message}", "AUDIO_PLAYBACK")
+        }
+    }
+
     actual fun initAudioTrack() {
         synchronized(trackLock) {
             if (audioTrack != null) return
 
+            configureFullDuplexVoiceRoutingLocked()
+
             val attributes = AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_MEDIA)
+                .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                 .build()
 
@@ -264,6 +325,7 @@ actual class AudioPlaybackEngine actual constructor(
 
     private suspend fun drainHardwareBuffer() {
         try {
+            val startGen = interruptionGeneration.get()
             val totalFramesWritten: Long = totalBytesWritten.get() / 2L
             val startHead = baseHeadPosition.get()
             var currentHead: Long = synchronized(trackLock) {
@@ -282,8 +344,12 @@ actual class AudioPlaybackEngine actual constructor(
             var lastHead = currentHead
             var stalledSince = startTime
 
-            while (remainingFrames > 0L && (System.currentTimeMillis() - startTime) < maxWaitMs) {
+            while (remainingFrames > 0L &&
+                interruptionGeneration.get() == startGen &&
+                (System.currentTimeMillis() - startTime) < maxWaitMs
+            ) {
                 kotlinx.coroutines.delay(15.milliseconds)
+                if (interruptionGeneration.get() != startGen) return
                 val now = System.currentTimeMillis()
                 currentHead = synchronized(trackLock) {
                     val activeTrack = audioTrack
@@ -310,6 +376,7 @@ actual class AudioPlaybackEngine actual constructor(
     }
 
     actual fun interruptPlayback() {
+        interruptionGeneration.incrementAndGet()
         clearAudioQueue()
         synchronized(trackLock) {
             try {
@@ -331,6 +398,7 @@ actual class AudioPlaybackEngine actual constructor(
     }
 
     actual fun stopPlayback() {
+        interruptionGeneration.incrementAndGet()
         playbackJob?.cancel()
         playbackJob = null
         clearAudioQueue()
@@ -346,6 +414,7 @@ actual class AudioPlaybackEngine actual constructor(
                 }
                 audioTrack = null
                 abandonAudioFocusLocked()
+                restoreAudioRoutingLocked()
                 totalBytesWritten.set(0L)
                 baseHeadPosition.set(0L)
                 _playbackState.value = PlaybackState.Idle

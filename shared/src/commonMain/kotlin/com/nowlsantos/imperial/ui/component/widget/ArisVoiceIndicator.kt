@@ -39,7 +39,7 @@ import org.jetbrains.compose.resources.stringResource
 private val MIC_ICON_HEIGHT = 40.dp
 private val WAVEFORM_HEIGHT = 24.dp
 private val COLOR_TRANSITION_SPEC = tween<Color>(300)
-private const val CLICK_DEBOUNCE_MS = 500L
+private const val CLICK_DEBOUNCE_MS = 250L
 
 enum class VoiceIndicatorState {
     STANDBY,
@@ -98,7 +98,7 @@ fun ArisVoiceIndicator(
                 .height(MIC_ICON_HEIGHT)
                 .debouncedClick(
                     debounceTimeMs = CLICK_DEBOUNCE_MS,
-                    enabled = !isSpeaking && !isStreaming,
+                    enabled = !isStreaming,
                     role = Role.Button,
                     onClick = onClick
                 ),

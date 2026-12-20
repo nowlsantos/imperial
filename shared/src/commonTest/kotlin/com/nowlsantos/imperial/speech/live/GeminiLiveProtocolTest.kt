@@ -19,7 +19,7 @@ class GeminiLiveProtocolTest {
     private val json = Json { ignoreUnknownKeys = true }
 
     @Test
-    fun buildSetupMessage_targetsGemini38Live_andOmitsLegacyThinkingFields() {
+    fun buildSetupMessage_targetsGeminiLive1_setsEnGbSpeechConfig_andOmitsLegacyThinkingFields() {
         val raw = GeminiLiveProtocol.buildSetupMessage(
             GeminiLiveModelConfig(
                 systemInstruction = "You are Aris.",
@@ -28,7 +28,7 @@ class GeminiLiveProtocolTest {
         )
 
         val setup = json.parseToJsonElement(raw).jsonObject["setup"]!!.jsonObject
-        assertEquals("models/gemini-3.8-live", setup["model"]!!.jsonPrimitive.content)
+        assertEquals("models/gemini-live-1", setup["model"]!!.jsonPrimitive.content)
 
         val genConfig = setup["generationConfig"]!!.jsonObject
         assertFalse(genConfig.containsKey("thinkingConfig"))
@@ -36,9 +36,11 @@ class GeminiLiveProtocolTest {
         assertFalse(setup.containsKey("enable_affective_dialog"))
         assertEquals("AUDIO", genConfig["responseModalities"]!!.jsonArray[0].jsonPrimitive.content)
 
-        val voiceName = genConfig["speechConfig"]!!.jsonObject["voiceConfig"]!!.jsonObject["prebuiltVoiceConfig"]!!
+        val speechConfig = genConfig["speechConfig"]!!.jsonObject
+        val voiceName = speechConfig["voiceConfig"]!!.jsonObject["prebuiltVoiceConfig"]!!
             .jsonObject["voiceName"]!!.jsonPrimitive.content
         assertEquals("Puck", voiceName)
+        assertEquals("en-GB", speechConfig["languageCode"]!!.jsonPrimitive.content)
 
         val declarations = setup["tools"]!!.jsonArray[0].jsonObject["functionDeclarations"]!!.jsonArray
         assertEquals(GeminiToolDeclarations.ALL_DECLARATIONS.size, declarations.size)
@@ -124,5 +126,50 @@ class GeminiLiveProtocolTest {
         val goAwayEvent = GeminiLiveProtocol.parseServerEvent("""{"goAway":{"timeLeft":"10s"}}""") as LiveServerEvent.GoAway
         assertNotNull(goAwayEvent)
         assertEquals("10s", goAwayEvent.timeLeft)
+    }
+
+    @Test
+    fun buildSetupMessage_includesSessionResumptionCompressionAndBargeInVad() {
+        val freshRaw = GeminiLiveProtocol.buildSetupMessage(
+            GeminiLiveModelConfig(systemInstruction = "You are Aris.")
+        )
+        val freshSetup = json.parseToJsonElement(freshRaw).jsonObject["setup"]!!.jsonObject
+        val freshResumption = freshSetup["sessionResumption"]!!.jsonObject
+        assertFalse(freshResumption.containsKey("handle"))
+        assertTrue(freshSetup["contextWindowCompression"]!!.jsonObject.containsKey("slidingWindow"))
+
+        val realtimeConfig = freshSetup["realtimeInputConfig"]!!.jsonObject
+        assertEquals("START_OF_ACTIVITY_INTERRUPTS", realtimeConfig["activityHandling"]!!.jsonPrimitive.content)
+        val vad = realtimeConfig["automaticActivityDetection"]!!.jsonObject
+        assertFalse(vad["disabled"]!!.jsonPrimitive.boolean)
+        assertEquals("START_SENSITIVITY_LOW", vad["startOfSpeechSensitivity"]!!.jsonPrimitive.content)
+        assertEquals("END_SENSITIVITY_HIGH", vad["endOfSpeechSensitivity"]!!.jsonPrimitive.content)
+
+        val resumedRaw = GeminiLiveProtocol.buildSetupMessage(
+            GeminiLiveModelConfig(
+                systemInstruction = "You are Aris.",
+                sessionResumptionHandle = "handle_abc_123"
+            )
+        )
+        val resumedSetup = json.parseToJsonElement(resumedRaw).jsonObject["setup"]!!.jsonObject
+        assertEquals(
+            "handle_abc_123",
+            resumedSetup["sessionResumption"]!!.jsonObject["handle"]!!.jsonPrimitive.content
+        )
+    }
+
+    @Test
+    fun parseServerEvent_handlesSessionResumptionUpdate() {
+        val resumableEvent = GeminiLiveProtocol.parseServerEvent(
+            """{"sessionResumptionUpdate":{"newHandle":"tok_xyz_99","resumable":true}}"""
+        ) as LiveServerEvent.SessionResumptionUpdate
+        assertTrue(resumableEvent.resumable)
+        assertEquals("tok_xyz_99", resumableEvent.newHandle)
+
+        val nonResumableEvent = GeminiLiveProtocol.parseServerEvent(
+            """{"sessionResumptionUpdate":{"resumable":false}}"""
+        ) as LiveServerEvent.SessionResumptionUpdate
+        assertFalse(nonResumableEvent.resumable)
+        assertEquals(null, nonResumableEvent.newHandle)
     }
 }

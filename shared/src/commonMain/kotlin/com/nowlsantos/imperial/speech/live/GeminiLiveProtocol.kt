@@ -20,11 +20,17 @@ import kotlin.io.encoding.ExperimentalEncodingApi
 data class GeminiLiveModelConfig(
     val modelName: String = DEFAULT_MODEL_NAME,
     val voiceName: String = "Puck",
+    val languageCode: String? = DEFAULT_LANGUAGE_CODE,
     val systemInstruction: String,
-    val tools: List<GeminiFunctionDeclaration> = GeminiToolDeclarations.ALL_DECLARATIONS
+    val tools: List<GeminiFunctionDeclaration> = GeminiToolDeclarations.ALL_DECLARATIONS,
+    val sessionResumptionHandle: String? = null,
+    val enableSessionResumption: Boolean = true,
+    val enableContextWindowCompression: Boolean = true,
+    val enableBargeIn: Boolean = true
 ) {
     companion object {
-        const val DEFAULT_MODEL_NAME = "gemini-3.8-live"
+        const val DEFAULT_MODEL_NAME = "gemini-live-1"
+        const val DEFAULT_LANGUAGE_CODE = "en-GB"
     }
 }
 
@@ -62,6 +68,11 @@ sealed interface LiveServerEvent {
         val timeLeft: String?
     ) : LiveServerEvent
 
+    data class SessionResumptionUpdate(
+        val newHandle: String?,
+        val resumable: Boolean
+    ) : LiveServerEvent
+
     data object Unknown : LiveServerEvent
 }
 
@@ -92,6 +103,10 @@ object GeminiLiveProtocol {
                                 put("voiceName", config.voiceName)
                             })
                         })
+                        val lang = config.languageCode?.trim()
+                        if (!lang.isNullOrEmpty()) {
+                            put("languageCode", lang)
+                        }
                     })
                 })
                 if (config.systemInstruction.isNotBlank()) {
@@ -105,6 +120,31 @@ object GeminiLiveProtocol {
                 }
                 if (config.tools.isNotEmpty()) {
                     put("tools", GeminiToolDeclarations.toToolsJsonArray(config.tools))
+                }
+                if (config.enableSessionResumption) {
+                    put("sessionResumption", buildJsonObject {
+                        val handle = config.sessionResumptionHandle?.trim()
+                        if (!handle.isNullOrEmpty()) {
+                            put("handle", handle)
+                        }
+                    })
+                }
+                if (config.enableContextWindowCompression) {
+                    put("contextWindowCompression", buildJsonObject {
+                        put("slidingWindow", buildJsonObject {})
+                    })
+                }
+                if (config.enableBargeIn) {
+                    put("realtimeInputConfig", buildJsonObject {
+                        put("automaticActivityDetection", buildJsonObject {
+                            put("disabled", false)
+                            put("startOfSpeechSensitivity", "START_SENSITIVITY_LOW")
+                            put("endOfSpeechSensitivity", "END_SENSITIVITY_HIGH")
+                            put("prefixPaddingMs", 100)
+                            put("silenceDurationMs", 500)
+                        })
+                        put("activityHandling", "START_OF_ACTIVITY_INTERRUPTS")
+                    })
                 }
             })
         }
@@ -202,6 +242,17 @@ object GeminiLiveProtocol {
         root["goAway"]?.jsonObject?.let { goAwayObj ->
             val timeLeft = goAwayObj["timeLeft"]?.jsonPrimitive?.contentOrNull
             return LiveServerEvent.GoAway(timeLeft = timeLeft)
+        }
+
+        root["sessionResumptionUpdate"]?.jsonObject?.let { resumeObj ->
+            val newHandle = (resumeObj["newHandle"] ?: resumeObj["token"])
+                ?.jsonPrimitive?.contentOrNull
+                ?.takeIf { it.isNotBlank() }
+            val resumable = resumeObj["resumable"]?.jsonPrimitive?.booleanOrNull ?: (newHandle != null)
+            return LiveServerEvent.SessionResumptionUpdate(
+                newHandle = newHandle,
+                resumable = resumable
+            )
         }
 
         root["serverContent"]?.jsonObject?.let { contentObj ->

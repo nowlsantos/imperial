@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -198,23 +199,10 @@ fun CategoryBannerCard(
                 )
                 val borderRadius = CornerRadius((cornerPx - halfStroke).coerceAtLeast(0f))
                 val borderStroke = Stroke(width = strokePx)
-                val scrimBrush = if (bannerPhoto != null) {
-                    Brush.verticalGradient(
-                        0.35f to Transparent,
-                        1.0f to scrimColor,
-                        startY = 0f,
-                        endY = size.height
-                    )
-                } else {
-                    null
-                }
 
                 onDrawWithContent {
                     drawRoundRect(color = cardSurfaceColor, cornerRadius = fillRadius)
                     drawContent()
-                    if (scrimBrush != null) {
-                        drawRect(brush = scrimBrush)
-                    }
                     drawRoundRect(
                         color = borderColor,
                         topLeft = borderTopLeft,
@@ -236,6 +224,21 @@ fun CategoryBannerCard(
                     modifier = Modifier.fillMaxSize()
                 )
             }
+            Spacer(
+                modifier = Modifier
+                    .matchParentSize()
+                    .drawWithCache {
+                        val scrimBrush = Brush.verticalGradient(
+                            0.35f to Transparent,
+                            1.0f to scrimColor,
+                            startY = 0f,
+                            endY = size.height
+                        )
+                        onDrawBehind {
+                            drawRect(brush = scrimBrush)
+                        }
+                    }
+            )
         } else {
             val fallbackIcon = getCardImageResource(node)
             Image(
